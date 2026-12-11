@@ -1,0 +1,14 @@
+{
+  "label": "SYNTHETIC FIXTURE - NOT A LIVE QUOTE",
+  "provider": "AWS",
+  "region": "us-east-1",
+  "effective_date": "2026-01-01",
+  "currency": "USD",
+  "rates": {
+    "gp3_storage_gib_month": "0.08",
+    "gp3_iops_unit_month": "0.005",
+    "gp3_throughput_mib_s_unit_month": "0.040"
+  },
+  "source": "Synthetic deterministic fixture for M1 tests",
+  "purpose": "Schema and future TCO implementation only"
+}

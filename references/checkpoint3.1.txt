@@ -1,0 +1,30 @@
+Context : Captstone project : Capstone Project - Autonomous Enterprise Cloud & AI Infrastructure Due Diligence Engine.pdf
+
+Checkpoint 3.1 Directions
+Revisit your capstone agent from Required Capstone Checkpoints 1.1 and 2.1. Based on the problem your agent is solving, refine your design to incorporate retrieval decisions.
+
+In a short written submission and working agent update, address the following:
+
+Decide whether retrieval is required for your agent. Clearly explain your reasoning.
+If retrieval is required, describe how you will integrate a semantic retrieval mechanism using an external data source.
+Demonstrate that retrieval meaningfully influences the agent’s output (e.g., by explaining an example in which retrieved context changes or grounds the response).
+Briefly describe key retrieval design choices, such as data source selection, document segmentation, or chunking approaches, and how many results are retrieved.
+Identify one potential retrieval-related failure mode and explain how your design reduces or manages that risk.
+If you determine that retrieval is not required for your agent, provide a clear architectural justification for why a non-RAG design remains reliable for your use case.
+
+Focus on clarity of design reasoning and observable system behavior rather than implementation complexity. You will continue to refine this agent in future modules and ultimately demonstrate it in a recorded presentation.
+
+Grading criteria
+This criterion is linked to a Learning OutcomeTo receive a rating of “Complete,” your capstone checkpoint submission must include all of the following:
+• A clear architectural decision about whether retrieval is required for the agent, including justification for that decision
+• If retrieval is required, evidence that a semantic retrieval mechanism has been integrated using an external data source
+• Demonstration that retrieval meaningfully influences or grounds the agent’s output (e.g., through output comparison, system traces, or retrieval evidence)
+• A brief explanation of key retrieval design decisions, such as data source selection, document segmentation, or chunking strategies, and the number of retrieved results
+• Identification of at least one retrieval-related failure mode and a clear explanation of how the design mitigates or manages that risk
+If retrieval is determined not to be required, the submission must include a clear architectural justification explaining why a non-RAG design remains reliable for the selected use case.
+Submissions that are missing any of these elements will be marked Incomplete.
+
+Suggested word count: 600–900 words
+output format : word doc
+Constraint : No Hallucination
+

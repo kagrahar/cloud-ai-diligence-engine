@@ -1,0 +1,36 @@
+Context : Captstone project : Capstone Project - Autonomous Enterprise Cloud & AI Infrastructure Due Diligence Engine.pdf
+
+Checkpoint 4.1 Directions
+You will develop a structured architecture plan that outlines how your system will be organized as a multi-agent workflow. This includes defining the number of agents, assigning roles and responsibilities, and specifying how agents will interact through coordination and communication.
+
+Your design should reflect a clear understanding of trade-offs, including how coordination decisions impact system reliability, complexity, and performance.
+
+In your submission, address the following questions:
+
+What problem is your capstone agent designed to solve, and why does it require a multi-agent approach rather than a single agent? For instance, a research-heavy task may benefit from a planner agent, a researcher agent, and a writer agent working together.
+How many agents will your system include, and how did you determine the appropriate number? Consider task complexity, role separation, and diminishing returns from adding more agents.
+What are the defined roles and responsibilities of each agent?
+What coordination strategy will govern how agents interact (for example, sequential, iterative, graph-based, or hybrid)? Sequential workflows resemble assembly lines, while graph-based workflows resemble project networks with dependencies.
+How will agents communicate and exchange information throughout the workflow? One-way communication for efficiency, two-way for validation, or brainstorming for exploring multiple paths.
+What trade-offs did you consider in your design, particularly in terms of reliability, complexity, and coordination overhead? For example, adding feedback loops may improve reliability but increase latency.
+How does your proposed architecture support effective and scalable problem solving?
+Aim for one to two pages, focusing on clarity and rationale rather than implementation details. Include the following:
+
+A clear description of your multi-agent system design
+Defined agent roles and responsibilities
+A description of the coordination and communication strategy
+A rationale for your design decisions based on module concepts
+
+Grading criteria
+This criterion is linked to a Learning OutcomeTo receive a rating of “Complete,” your capstone checkpoint submission must include all of the following:
+• A clear description of the problem your agent is designed to solve and a justification for why a multi-agent approach is appropriate for this problem
+• A defined multi-agent architecture, including the number of agents and their respective roles and responsibilities
+• A clear explanation of the coordination strategy, including how agents interact and how execution flow is structured
+• A description of the communication approach, including how information is exchanged between agents
+• A rationale for key design decisions, including trade-offs related to reliability, complexity, and coordination overhead
+Submissions that are missing any of these elements will be marked as “Incomplete.”
+
+Suggested word count: 400-600 words
+output format : word doc
+Constraint : No Hallucination
+

@@ -1,0 +1,35 @@
+Context : Captstone project : Capstone Project - Autonomous Enterprise Cloud & AI Infrastructure Due Diligence Engine.pdf
+
+Checkpoint 4.1 Directions
+You will develop a structured safety and intervention plan for your capstone agent. This plan should explain how your system will reduce risk, how you will assess whether it is working as intended, and when human oversight will be required.
+
+In your submission, address the following questions:
+
+What is your capstone agent designed to do, and what safety or reliability risks could arise in its intended workflow?
+What guardrails will you use to constrain the behavior of your agent? Consider guardrails such as input checks, output constraints, source verification, tool access limits, escalation rules, or runtime monitoring.
+What evaluation metrics will you use to assess the performance of your agent? You may include metrics related to correctness, groundedness, calibration, safety, latency, fallback success, escalation rate, or other measures that fit your use case.
+Under what conditions should your system require human intervention rather than allowing the agent to proceed autonomously? Consider factors such as ambiguity, confidence, risk level, action impact, or policy sensitivity.
+How will guardrails, evaluation, and human intervention work together as part of an overall safety strategy for your capstone agent?
+What trade-offs did you consider in your design, particularly in terms of autonomy, reliability, efficiency, and oversight?
+How does your plan support safer and more dependable deployment of your agent in a real-world context?
+Aim for one to two pages, focusing on clarity and rationale rather than implementation detail. Include the following:
+
+A clear description of the safety risks relevant to your capstone agent
+Defined guardrails that constrain agent behavior
+A set of evaluation metrics appropriate to your workflow
+Clear criteria for when human intervention is required
+A rationale for your design decisions based on module concepts
+
+Grading criteria
+This criterion is linked to a Learning OutcomeTo receive a rating of “Complete,” your capstone checkpoint submission must include all of the following:
+• A clear description of the capstone agent’s purpose and the main safety or reliability risks in its intended workflow
+• Defined safety guardrails that explain how the agent’s behavior will be constrained, checked, or monitored
+• A set of evaluation metrics that are appropriate to the agent’s workflow and intended use
+• Clear criteria for when human intervention is required, including the kinds of conditions that should trigger review, escalation, or approval
+• A rationale for key design decisions, including trade-offs related to autonomy, reliability, efficiency, and oversight
+Submissions that are missing any of these elements will be marked incomplete.
+
+Suggested word count: 400-600 words
+output format : word doc
+Constraint : No Hallucination
+

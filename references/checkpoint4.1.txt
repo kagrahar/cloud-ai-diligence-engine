@@ -1,0 +1,70 @@
+Context : Captstone project : Capstone Project - Autonomous Enterprise Cloud & AI Infrastructure Due Diligence Engine.pdf
+
+Checkpoint 4.1 Directions
+In a short written submission, complete Item 1. Then complete either Item 2 or Item 3, depending on whether your project uses Tree of Thought (ToT) reasoning.
+
+Decide whether ToT reasoning is appropriate for your agent. (Required)
+Explain whether ToT reasoning would improve your capstone design or hinder it.
+ 
+If ToT is appropriate for your project, complete the following sections:
+Identify where ToT reasoning will be used within your capstone architecture.
+Describe the part of your workflow where ToT reasoning will be used.
+Explain why a linear chain of thought may fail in this area due to premature commitment, high branching, or constraint complexity.
+Define your ToT structure.
+Specify how reasoning will be represented as a tree.
+Include:
+What a “thought” represents in your system.
+What constitutes a node, a branch, and depth.
+What the expected branching factor and depth limit are.
+When the system terminates and selects a final output.
+Describe your search and evaluation strategy.
+Choose one primary search strategy and explain why it fits your use case:
+BFS.
+DFS.
+Beam search.
+Monte Carlo-style sampling.
+Explain how candidate branches will be assessed.
+Include:
+The evaluation criteria or scoring rubric.
+Who performs the evaluation (the critic agent, heuristic checks, tool calls, or a combination).
+Pruning thresholds and failure conditions.
+How ties are resolved (voting, reranking, or selection policy).
+How the strategy will be constrained by compute, latency, or cost.
+Map ToT roles to implementation tools.
+At a minimum, include:
+Thought generator.
+Critic or evaluator.
+Decision maker or controller.
+Memory or state manager.
+For each role, identify the implementation tool you plan to use and explain why:
+CrewAI (agent definition, task routing, role separation).
+LangChain (control flow, LCEL, tool integration, search orchestration).
+MCP (shared state, context passing, branch tracking).
+Identify one risk and one mitigation.
+Choose one risk relevant to your agent, such as:
+Branch explosion and high computational cost.
+Weak evaluation signals leading to pruning the best branch.
+Overexploitation that increases latency without accuracy gains.
+Inconsistent state management across branches.
+Describe one mitigation strategy you will apply.
+ 
+If ToT is not appropriate for your project, complete the following sections:
+Explain why ToT is not appropriate for your project. Your explanation should show that you considered ToT and made an intentional design decision not to use it.
+Identify the reasoning approach that best fits your project.
+Briefly explain why that approach supports your agent’s goal more effectively than ToT.
+
+Grading criteria
+This criterion is linked to a Learning OutcomeTo receive a rating of Complete, your capstone checkpoint submission must include all of the following:
+• A clear explanation of where ToT reasoning is required in the agent architecture, including justification for why a linear chain-of-thought approach would be insufficient for that portion of the workflow.
+• A concrete description of the proposed ToT structure, including what constitutes a reasoning state or “thought,” expected branching behavior, depth limits, and termination criteria.
+• A defined evaluation and pruning mechanism, including explicit scoring criteria or constraint checks, identification of which agent or component performs the evaluation, and how weak branches are discarded.
+• A justified selection of a search strategy, such as BFS, DFS, beam search, or stochastic sampling, including consideration of trade-offs related to compute, latency, and system complexity.
+• A clear mapping of the ToT roles to implementation tools, specifying how CrewAI, LangChain, and MCP will support the thought generator, critic or evaluator, decision maker, and state management components.
+• An updated architecture diagram or workflow description that clearly shows where ToT reasoning is integrated into the overall agent design.
+• Identification of at least one ToT-specific failure mode, such as branch explosion, weak evaluation signals, or premature pruning, along with a clear explanation of how the design mitigates or manages that risk.
+Submissions that are missing any of these elements will be marked Incomplete.
+
+Suggested word count: 750–110 words
+output format : word doc
+Constraint : No Hallucination
+

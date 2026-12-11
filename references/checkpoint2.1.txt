@@ -1,0 +1,16 @@
+Checkpoint 2.1 Directions
+Revisit your original capstone agent concept from Checkpoint 1.1. Using what you have learned in this module, refine the design to explain how the agent will reason, act, remember, and use tools to complete its task reliably.
+
+In a short written submission, address the following:
+
+Describe the reasoning loop your agent will use. This may be based on ReAct or a similar framework. Explain how reasoning steps guide actions and how observations influence subsequent decisions.
+Identify the type of memory your agent requires. Specify whether the task relies on short-term memory, long-term memory, or both, and explain when and why that memory is needed.
+Describe how your agent will use external tools. Identify at least one task in which tool usage is necessary and explain what limitation it addresses, such as computation retrieval or grounding.
+Explain how these additions improve the agent compared to a prompt-only approach. Reference a specific failure mode that your design resolves.
+Focus on clarity of design reasoning rather than implementation details. You will continue to evolve this design as you build and test your agent in later modules.
+
+Grading criteria
+This criterion is linked to a Learning OutcomeTo receive a rating of Complete, your capstone checkpoint submission must include all of the following: • A clear description of the refined agent concept and the task it is designed to complete • A well-defined reasoning loop that explains how the agent reasons and acts over multiple steps • An explicit identification of memory requirements, including whether short-term memory, long-term memory, or both are needed and when they apply • A clear explanation of how and when the agent will use external tools to address known model limitations • A justification for each added capability showing how reasoning loops, memory, and tools improve reliability compared to a prompt-only approach
+
+Suggested word count: 600–900 words
+

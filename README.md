@@ -1,0 +1,37 @@
+# Autonomous Enterprise Cloud & AI Infrastructure Due Diligence Engine
+
+M1 provides the repository foundation for an evidence-grounded, human-gated due diligence workflow. It currently includes typed domain schemas, SQLite state/evidence persistence, three synthetic workload fixtures, a deterministic offline model adapter, and deny-by-default tool policy.
+
+## Requirements
+
+- Python 3.11+
+- Windows PowerShell or another supported shell
+
+## Setup
+
+```powershell
+& .\.venv\Scripts\python.exe -m pip install -e "."
+& .\.venv\Scripts\python.exe -m pip install -e ".[dev]"
+```
+
+The repository currently has an isolated `.venv` prepared in the workspace.
+
+## M1 commands
+
+```powershell
+& .\.venv\Scripts\python.exe -m pytest
+& .\.venv\Scripts\python.exe -m diligence.cli smoke --workload storage
+& .\.venv\Scripts\python.exe -m diligence.cli fixtures
+```
+
+## Synthetic data
+
+The AWS pricing fixture in `data/pricing/synthetic-aws-rates.json` is synthetic and is not a live vendor quote. Workloads in `src/diligence/infrastructure/fixtures.py` are synthetic test cases, not recommendations.
+
+## Safety boundary
+
+M1 has no cloud provisioning, vendor selection, budget approval, or unrestricted execution. Human approval remains outside the automated workflow. Tool writes are deny-by-default.
+
+## Milestone status
+
+See [docs/milestone-status.md](docs/milestone-status.md).
