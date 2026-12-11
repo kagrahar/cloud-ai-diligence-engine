@@ -67,4 +67,69 @@ Final validation executed in this turn:
 
 ### M2 readiness
 
-M1 is ready for lead architect review: setup, smoke commands, and acceptance tests have passed. M2 must not start without explicit approval.
+M1 is complete: setup, smoke commands, and acceptance tests passed.
+
+## M2 - Single-Agent ReAct, Memory, and Deterministic Tools
+
+Status: Implemented on `feature/m2-react-tools`; acceptance tests and demo executed successfully.
+
+### Completed
+
+- GP3 capacity and storage sizing with exact additional IOPS/throughput units
+- Typed synthetic TCO calculation for storage line items
+- Missing-rate errors instead of zero substitution
+- Independent `675.36` monthly and `8104.32` yearly decimal spreadsheet fixture
+- Bounded ReAct observe/action/observation loop
+- SQLite case state and concise action-trace persistence
+- Durable budget pause and resume behavior
+- Wall-clock and tool-call limits
+- `diligence react` and `diligence resume` CLI commands
+- M2 ADR and baseline evaluation artifacts
+
+### Commands and actual results
+
+```text
+pytest tests/test_m2_acceptance.py -q
+6 passed in 3.29s
+
+pytest -q
+14 passed in 3.23s
+
+diligence.cli react --workload storage
+status=ready
+monthly_tco=675.36
+yearly_tco=8104.32
+
+diligence.cli react --max-tool-calls 1 --max-steps 1
+status=paused
+
+diligence.cli resume --case-id case-storage-aws-migration
+status=ready
+monthly_tco=675.36
+yearly_tco=8104.32
+```
+
+### Acceptance criteria
+
+- Reproducible single-agent CLI: passed
+- Trace demonstrates observation changing the next action: passed
+- State resume: passed
+- Timeout: passed
+- Decimal totals match the hand-built baseline: passed
+- Missing rates remain unknown: passed
+
+### Architectural decisions
+
+- ADR-0003: bounded Python ReAct engine for M2 before LangGraph orchestration
+
+### Known limitations
+
+- TCO implementation is synthetic and covers only the M2 storage slice
+- Compute, migration, operations, DR, reserved commitments, and licensing remain omissions in the result
+- Regional/DR conflict handling and human escalation are not implemented in M2
+- No retrieval, LangGraph, CrewAI, MCP, or live provider integration is included
+- State persistence is per case, but a separate approved long-term evidence-memory implementation remains future work
+
+### M3 readiness
+
+M2 is ready for lead architect review. M3 must not start without explicit approval.

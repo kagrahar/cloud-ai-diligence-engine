@@ -6,6 +6,10 @@
 | Typed evidence and claims | Implementation plan section 5 | `EvidenceRecord`, `Claim` | Evidence round-trip test |
 | Typed candidates/TCO/review/approval | Implementation plan section 5 | Domain schemas | Pydantic validation tests |
 | Durable case state | M1/M2 foundation | SQLite store | State round-trip test |
+| ReAct observe-act-observe loop | M2, Checkpoint 2.1 | `ReActEngine` | Trace action sequence test |
+| GP3 sizing and storage TCO | M2 | Typed sizing/TCO tools | Independent decimal reference test |
+| Bounded retries and timeout | M2 | Execution limits | Budget and timeout tests |
+| Durable pause/resume | M2 | SQLite state/action traces | Pause/resume CLI verification |
 | Offline scripted model | M1 acceptance | Scripted model adapter | CLI smoke test |
 | Three synthetic workloads | M1 acceptance | Infrastructure fixtures | Fixture test |
 | Synthetic priced data | M1 acceptance | JSON pricing fixture | Fixture labeling and test review |

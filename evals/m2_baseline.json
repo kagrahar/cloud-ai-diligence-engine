@@ -1,0 +1,17 @@
+{
+  "milestone": "M2",
+  "status": "offline acceptance baseline",
+  "captured_at": "2026-12-11",
+  "workload": "storage",
+  "monthly_tco_usd": "675.36",
+  "yearly_tco_usd": "8104.32",
+  "test_count": 14,
+  "test_result": "14 passed",
+  "pricing_source": "SYNTHETIC FIXTURE - NOT A LIVE QUOTE",
+  "limitations": [
+    "No live provider pricing",
+    "No LangGraph orchestration yet",
+    "No retrieval evidence integration",
+    "Reserved commitments and omitted cost categories remain explicitly unresolved"
+  ]
+}

@@ -22,6 +22,8 @@ The repository currently has an isolated `.venv` prepared in the workspace.
 & .\.venv\Scripts\python.exe -m pytest
 & .\.venv\Scripts\python.exe -m diligence.cli smoke --workload storage
 & .\.venv\Scripts\python.exe -m diligence.cli fixtures
+& .\.venv\Scripts\python.exe -m diligence.cli react --workload storage
+& .\.venv\Scripts\python.exe -m diligence.cli resume --case-id case-storage-aws-migration
 ```
 
 ## Synthetic data
