@@ -38,6 +38,19 @@ class SQLiteStore:
                 )
                 """
             )
+            connection.execute(
+                """
+                CREATE TABLE IF NOT EXISTS action_traces (
+                    trace_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    case_id TEXT NOT NULL,
+                    action TEXT NOT NULL,
+                    rationale TEXT NOT NULL,
+                    arguments_json TEXT NOT NULL,
+                    result_json TEXT NOT NULL,
+                    source_ids_json TEXT NOT NULL
+                )
+                """
+            )
 
     def save_state(self, state: AssessmentState) -> None:
         with self._connect() as connection:
@@ -79,6 +92,54 @@ class SQLiteStore:
                     evidence.verification_status.value,
                 ),
             )
+
+    def save_action_trace(
+        self,
+        case_id: str,
+        action: str,
+        rationale: str,
+        arguments: dict,
+        result: dict,
+        source_ids: tuple[str, ...] = (),
+    ) -> None:
+        with self._connect() as connection:
+            connection.execute(
+                """
+                INSERT INTO action_traces
+                    (case_id, action, rationale, arguments_json, result_json, source_ids_json)
+                VALUES (?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    case_id,
+                    action,
+                    rationale,
+                    json.dumps(arguments, default=str),
+                    json.dumps(result, default=str),
+                    json.dumps(list(source_ids)),
+                ),
+            )
+
+    def load_action_traces(self, case_id: str) -> list[dict]:
+        with self._connect() as connection:
+            rows = connection.execute(
+                """
+                SELECT action, rationale, arguments_json, result_json, source_ids_json
+                FROM action_traces
+                WHERE case_id = ?
+                ORDER BY trace_id
+                """,
+                (case_id,),
+            ).fetchall()
+        return [
+            {
+                "action": row[0],
+                "rationale": row[1],
+                "arguments": json.loads(row[2]),
+                "result": json.loads(row[3]),
+                "source_ids": json.loads(row[4]),
+            }
+            for row in rows
+        ]
 
     def get_evidence(self, evidence_id: str) -> EvidenceRecord:
         with self._connect() as connection:

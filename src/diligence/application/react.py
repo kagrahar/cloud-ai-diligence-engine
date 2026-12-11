@@ -1,0 +1,209 @@
+from __future__ import annotations
+
+from dataclasses import dataclass
+from decimal import Decimal
+import time
+
+from diligence.domain.schemas import AssessmentState, Candidate
+from diligence.infrastructure.sqlite_store import SQLiteStore
+from diligence.tools.sizing import gp3_capacity_sizing
+from diligence.tools.tco import calculate_synthetic_tco
+
+
+@dataclass(frozen=True)
+class ExecutionLimits:
+    max_steps: int = 6
+    max_tool_calls: int = 4
+    max_seconds: int = 120
+
+
+@dataclass(frozen=True)
+class ActionTrace:
+    action: str
+    rationale: str
+    arguments: dict
+    result: dict
+    source_ids: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class ReActResult:
+    state: AssessmentState
+    trace: tuple[ActionTrace, ...]
+    status: str
+
+
+class ReActEngine:
+    def __init__(self, store: SQLiteStore) -> None:
+        self.store = store
+
+    def run(self, state: AssessmentState, limits: ExecutionLimits) -> ReActResult:
+        trace: list[ActionTrace] = []
+        tool_calls = int(state.budget_counters.get("tool_calls", 0))
+        step_count = 0
+        deadline = time.monotonic() + limits.max_seconds
+
+        trace.append(self._observe(state, "Initial workload requirements loaded"))
+        self._persist_event(state.case_id, trace[-1])
+
+        if limits.max_seconds <= 0:
+            paused = state.model_copy(update={"status": "paused"})
+            event = ActionTrace(
+                action="pause_timeout",
+                rationale="Execution deadline expired before tool dispatch",
+                arguments={"max_seconds": limits.max_seconds},
+                result={"status": "paused"},
+            )
+            trace.append(event)
+            self._persist_event(state.case_id, event)
+            self.store.save_state(paused)
+            return ReActResult(paused, tuple(trace), "paused")
+
+        if "gp3_capacity_sizing" not in state.plan:
+            if tool_calls >= limits.max_tool_calls or step_count >= limits.max_steps:
+                return self._pause_budget(state, trace)
+
+            sizing = gp3_capacity_sizing(
+                state.requirements.iops.value,
+                state.requirements.throughput_mib_s.value,
+            )
+            tool_calls += 1
+            step_count += 1
+            sizing_result = {
+                "additional_iops": str(sizing.additional_iops),
+                "additional_throughput_mib_s": str(sizing.additional_throughput_mib_s),
+            }
+            event = ActionTrace(
+                action="gp3_capacity_sizing",
+                rationale="Observe storage demand beyond the synthetic gp3 baseline",
+                arguments={
+                    "required_iops": str(state.requirements.iops.value),
+                    "required_mib_s": str(state.requirements.throughput_mib_s.value),
+                },
+                result=sizing_result,
+                source_ids=("synthetic-gp3-baseline",),
+            )
+            trace.append(event)
+            self._persist_event(state.case_id, event)
+
+            state = state.model_copy(update={
+                "plan": state.plan + ("gp3_capacity_sizing",),
+                "budget_counters": {
+                    **state.budget_counters,
+                    "tool_calls": tool_calls,
+                },
+            })
+            trace.append(self._observe(state, "Sizing observation changes next action to TCO"))
+            self._persist_event(state.case_id, trace[-1])
+
+            if time.monotonic() >= deadline:
+                return self._pause_timeout(state, trace)
+            if tool_calls >= limits.max_tool_calls:
+                return self._pause_budget(state, trace)
+
+        if "synthetic_tco" not in state.plan:
+            if tool_calls >= limits.max_tool_calls or step_count >= limits.max_steps:
+                return self._pause_budget(state, trace)
+
+            tco = calculate_synthetic_tco(
+                workload=state.requirements,
+                rates={
+                    "gp3_storage_gib_month": Decimal("0.08"),
+                    "gp3_iops_unit_month": Decimal("0.005"),
+                    "gp3_throughput_mib_s_unit_month": Decimal("0.040"),
+                },
+                usage={"storage_gib": state.requirements.storage_gib.value},
+            )
+            tool_calls += 1
+            step_count += 1
+            candidate = Candidate(
+                candidate_id=f"candidate-{state.case_id}",
+                objective_profile="cost",
+                depth=0,
+                topology="synthetic gp3 storage candidate",
+                quantities={"storage_gib": int(state.requirements.storage_gib.value)},
+                evidence_ids=("synthetic-gp3-baseline",),
+                assumptions=("Synthetic pricing fixture; not a live quote",),
+                tco=tco,
+                status="pending",
+            )
+            event = ActionTrace(
+                action="synthetic_tco",
+                rationale="Calculate a deterministic monthly and yearly synthetic TCO",
+                arguments={"pricing_fixture": "data/pricing/synthetic-aws-rates.json"},
+                result={
+                    "monthly_total": str(tco.monthly_total),
+                    "yearly_total": str(tco.yearly_total),
+                },
+                source_ids=("synthetic-aws-rates",),
+            )
+            trace.append(event)
+            self._persist_event(state.case_id, event)
+
+            state = state.model_copy(update={
+                "plan": state.plan + ("synthetic_tco",),
+                "candidates": (candidate,),
+                "budget_counters": {
+                    **state.budget_counters,
+                    "tool_calls": tool_calls,
+                },
+            })
+            trace.append(self._observe(state, "TCO result observed; no further M2 tool is required"))
+            self._persist_event(state.case_id, trace[-1])
+
+        terminate = ActionTrace(
+            action="terminate",
+            rationale="Required M2 sizing and deterministic TCO observations are complete",
+            arguments={"status": "ready"},
+            result={"status": "ready"},
+        )
+        trace.append(terminate)
+        self._persist_event(state.case_id, terminate)
+        state = state.model_copy(update={"status": "ready_for_human", "case_version": "m2-v1"})
+        self.store.save_state(state)
+        return ReActResult(state, tuple(trace), "ready")
+
+    def _observe(self, state: AssessmentState, rationale: str) -> ActionTrace:
+        return ActionTrace(
+            action="observe",
+            rationale=rationale,
+            arguments={"workload_id": state.requirements.workload_id},
+            result={"missing_inputs": list(state.requirements.missing_inputs)},
+            source_ids=("workload-fixture",),
+        )
+
+    def _persist_event(self, case_id: str, event: ActionTrace) -> None:
+        self.store.save_action_trace(
+            case_id,
+            event.action,
+            event.rationale,
+            event.arguments,
+            event.result,
+            event.source_ids,
+        )
+
+    def _pause_budget(self, state: AssessmentState, trace: list[ActionTrace]) -> ReActResult:
+        event = ActionTrace(
+            action="pause_budget",
+            rationale="Configured step or tool-call limit was reached",
+            arguments={"budget_counters": dict(state.budget_counters)},
+            result={"status": "paused"},
+        )
+        trace.append(event)
+        self._persist_event(state.case_id, event)
+        paused = state.model_copy(update={"status": "paused", "case_version": "m2-v1"})
+        self.store.save_state(paused)
+        return ReActResult(paused, tuple(trace), "paused")
+
+    def _pause_timeout(self, state: AssessmentState, trace: list[ActionTrace]) -> ReActResult:
+        event = ActionTrace(
+            action="pause_timeout",
+            rationale="Configured execution deadline was reached",
+            arguments={"deadline_exceeded": True},
+            result={"status": "paused"},
+        )
+        trace.append(event)
+        self._persist_event(state.case_id, event)
+        paused = state.model_copy(update={"status": "paused", "case_version": "m2-v1"})
+        self.store.save_state(paused)
+        return ReActResult(paused, tuple(trace), "paused")

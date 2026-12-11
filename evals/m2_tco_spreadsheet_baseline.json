@@ -1,0 +1,18 @@
+{
+  "label": "INDEPENDENT HAND-BUILT SPREADSHEET BASELINE - SYNTHETIC",
+  "workload_id": "storage-aws-migration",
+  "gp3_baseline_iops": 3000,
+  "gp3_baseline_mib_s": 125,
+  "required_iops": 6000,
+  "required_mib_s": 250,
+  "additional_iops": 3000,
+  "additional_mib_s": 125,
+  "storage_gib": 8192,
+  "storage_gib_month_rate_usd": "0.08",
+  "iops_unit_month_rate_usd": "0.005",
+  "throughput_mib_s_unit_month_rate_usd": "0.040",
+  "monthly_expected_usd": "675.36",
+  "yearly_expected_usd": "8104.32",
+  "rounding": "ROUND_HALF_UP to 2 decimal places",
+  "formula": "8192 * 0.08 + 3000 * 0.005 + 125 * 0.040"
+}
