@@ -1,6 +1,9 @@
 from __future__ import annotations
 
 import argparse
+import json
+from datetime import date
+from pathlib import Path
 
 from diligence.infrastructure.fixtures import initial_state, workload_by_id
 from diligence.infrastructure.model_adapters import ScriptedModelAdapter
@@ -30,6 +33,13 @@ def build_parser() -> argparse.ArgumentParser:
     resume.add_argument("--max-steps", type=int, default=6)
     resume.add_argument("--max-tool-calls", type=int, default=4)
     resume.add_argument("--max-seconds", type=int, default=120)
+
+    retrieve = subcommands.add_parser("retrieve", help="Run the M3 offline hybrid retrieval demo")
+    retrieve.add_argument("--query", default="gp3 baseline IOPS throughput")
+    retrieve.add_argument("--sku", default="gp3")
+    retrieve.add_argument("--region", default="us-east-1")
+    retrieve.add_argument("--freshness-cutoff", default="2026-01-01")
+    retrieve.add_argument("--corpus", default="data/evidence/m3_synthetic_corpus.json")
     return parser
 
 
@@ -39,6 +49,32 @@ def main() -> int:
         for workload_id in ("storage", "gpu", "regional-dr"):
             workload = workload_by_id(workload_id)
             print(f"{workload_id}: {workload.workload_id}")
+        return 0
+
+    if args.command == "retrieve":
+        from diligence.retrieval.hybrid import BM25Index, HybridRetriever, TfidfDenseIndex
+
+        corpus_path = Path(args.corpus)
+        documents = json.loads(corpus_path.read_text(encoding="utf-8"))
+        retriever = HybridRetriever(BM25Index(), TfidfDenseIndex())
+        retriever.add_documents(documents)
+        results = retriever.search(
+            args.query,
+            sku=args.sku,
+            region=args.region,
+            freshness_cutoff=date.fromisoformat(args.freshness_cutoff),
+        )
+        print("M3 synthetic hybrid retrieval demo")
+        if not results:
+            print("status=escalate reason=no applicable verified evidence")
+            return 0
+        for result in results:
+            print(
+                f"{result.evidence_id}: sku={result.sku} region={result.region} "
+                f"date={result.effective_date.isoformat()} rrf={result.rrf_score:.6f}"
+            )
+            print(f"  source={result.source_url}")
+            print(f"  excerpt={result.excerpt}")
         return 0
 
     if args.command in ("react", "resume"):
