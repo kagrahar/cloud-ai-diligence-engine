@@ -10,6 +10,10 @@
 | GP3 sizing and storage TCO | M2 | Typed sizing/TCO tools | Independent decimal reference test |
 | Bounded retries and timeout | M2 | Execution limits | Budget and timeout tests |
 | Durable pause/resume | M2 | SQLite state/action traces | Pause/resume CLI verification |
+| Hybrid retrieval | M3, Checkpoint 3.1 | BM25 + TF-IDF cosine + RRF | Retrieval ranking test |
+| Exact SKU/region filtering | M3 | Retriever applicability filter | Wrong-SKU test |
+| Source freshness | M3 | Effective-date cutoff | Stale evidence test |
+| Conflict/missing evidence escalation | M3 | Arbitration rules | Conflict and missing tests |
 | Offline scripted model | M1 acceptance | Scripted model adapter | CLI smoke test |
 | Three synthetic workloads | M1 acceptance | Infrastructure fixtures | Fixture test |
 | Synthetic priced data | M1 acceptance | JSON pricing fixture | Fixture labeling and test review |

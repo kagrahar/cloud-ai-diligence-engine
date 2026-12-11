@@ -1,0 +1,15 @@
+{
+  "milestone": "M3",
+  "status": "offline synthetic retrieval baseline",
+  "captured_at": "2026-12-11",
+  "retrieval_modes": ["BM25", "TF-IDF dense-style cosine", "RRF fusion"],
+  "corpus_label": "SYNTHETIC EVIDENCE - NOT LIVE AWS DOCUMENTATION",
+  "test_count": 19,
+  "test_result": "19 passed in 3.15s",
+  "limitations": [
+    "No standalone retrieval prototype was found in the workspace",
+    "No live AWS source URL or publication excerpt was supplied",
+    "No sentence-transformer or Qdrant backend is included",
+    "No production verification rubric calibration was claimed"
+  ]
+}

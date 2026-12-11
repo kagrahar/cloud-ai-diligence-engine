@@ -130,6 +130,63 @@ yearly_tco=8104.32
 - No retrieval, LangGraph, CrewAI, MCP, or live provider integration is included
 - State persistence is per case, but a separate approved long-term evidence-memory implementation remains future work
 
-### M3 readiness
+M2 is complete: setup, smoke commands, acceptance tests, pause/resume, timeout, and TCO baseline passed.
 
-M2 is ready for lead architect review. M3 must not start without explicit approval.
+## M3 - Hybrid RAG and Source Arbitration
+
+Status: Implemented on `feature/m3-hybrid-rag`; offline acceptance tests and CLI demos executed successfully.
+
+### Completed
+
+- Pure-Python BM25 sparse retrieval
+- TF-IDF dense-style cosine retrieval
+- Reciprocal-rank fusion over top dense/BM25 results
+- Exact SKU, region, freshness, and verification filtering
+- Conservative conflict escalation
+- Missing-evidence escalation
+- Labeled synthetic evidence corpus
+- `diligence retrieve` CLI demo
+- M3 ADR and retrieval baseline artifact
+
+### Commands and actual results
+
+```text
+pytest tests/test_m3_acceptance.py -q
+5 passed
+
+pytest -q
+19 passed in 3.15s
+
+diligence.cli retrieve --query "gp3 baseline IOPS throughput" --sku gp3 --region us-east-1
+M3 synthetic hybrid retrieval demo
+ev-gp3-synthetic: rrf=0.032787
+
+wrong-SKU query
+status=escalate reason=no applicable verified evidence
+```
+
+### Acceptance criteria
+
+- Hybrid retrieval: passed on labeled corpus
+- Retrieval influences output: passed
+- Wrong-SKU rejection: passed
+- Stale evidence rejection: passed
+- Conflict escalation: passed
+- Missing-evidence escalation: passed
+- No live evidence claim: passed
+
+### Architectural decisions
+
+- ADR-0004: offline BM25 plus TF-IDF retrieval before Qdrant and embedding integration
+
+### Known limitations
+
+- No standalone `checkpoint_3_1_retrieval_demo.py` was found in the workspace
+- No verified live AWS source excerpt or URL was supplied
+- The corpus is synthetic and cannot substantiate live AWS technical claims
+- TF-IDF is a semantic-style local dense approximation, not sentence-transformer embeddings
+- Qdrant and production embedding integration remain for a later implementation boundary
+
+### M4 readiness
+
+M3 is ready for lead architect review. M4 must not start without explicit approval.

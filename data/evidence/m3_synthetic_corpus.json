@@ -1,0 +1,38 @@
+[
+  {
+    "label": "SYNTHETIC EVIDENCE - NOT LIVE AWS DOCUMENTATION",
+    "evidence_id": "ev-gp3-synthetic",
+    "provider": "Synthetic AWS-style corpus",
+    "sku": "gp3",
+    "region": "us-east-1",
+    "effective_date": "2026-01-01",
+    "tier": "tier-1",
+    "excerpt": "Synthetic gp3 baseline: 3000 IOPS and 125 MiB/s per volume.",
+    "source_url": "synthetic://gp3-baseline",
+    "verification_status": "verified"
+  },
+  {
+    "label": "SYNTHETIC EVIDENCE - NOT LIVE AWS DOCUMENTATION",
+    "evidence_id": "ev-io2-synthetic",
+    "provider": "Synthetic AWS-style corpus",
+    "sku": "io2",
+    "region": "us-east-1",
+    "effective_date": "2026-01-01",
+    "tier": "tier-1",
+    "excerpt": "Synthetic io2 provisioned IOPS benchmark for storage comparison.",
+    "source_url": "synthetic://io2-baseline",
+    "verification_status": "verified"
+  },
+  {
+    "label": "SYNTHETIC STALE EVIDENCE - NOT LIVE AWS DOCUMENTATION",
+    "evidence_id": "ev-gp3-old-synthetic",
+    "provider": "Synthetic stale corpus",
+    "sku": "gp3",
+    "region": "us-east-1",
+    "effective_date": "2024-01-01",
+    "tier": "tier-1",
+    "excerpt": "Synthetic old gp3 limits and pricing snapshot.",
+    "source_url": "synthetic://gp3-old",
+    "verification_status": "verified"
+  }
+]

@@ -24,6 +24,7 @@ The repository currently has an isolated `.venv` prepared in the workspace.
 & .\.venv\Scripts\python.exe -m diligence.cli fixtures
 & .\.venv\Scripts\python.exe -m diligence.cli react --workload storage
 & .\.venv\Scripts\python.exe -m diligence.cli resume --case-id case-storage-aws-migration
+& .\.venv\Scripts\python.exe -m diligence.cli retrieve --query "gp3 baseline IOPS throughput" --sku gp3 --region us-east-1
 ```
 
 ## Synthetic data
