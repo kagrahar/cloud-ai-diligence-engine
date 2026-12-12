@@ -1,0 +1,17 @@
+{
+  "milestone": "M5",
+  "status": "offline multi-agent orchestration baseline",
+  "captured_at": "2026-12-12",
+  "controller": "LangGraph StateGraph",
+  "logical_roles": 5,
+  "fanout_profiles": 3,
+  "revision_cap": 2,
+  "test_count": 35,
+  "test_result": "35 passed in 12.38s",
+  "limitations": [
+    "No external model provider integration",
+    "MCP evidence lookup is an in-process typed adapter",
+    "No real Docker/Qdrant or network-backed MCP server",
+    "Human approval remains intentionally absent"
+  ]
+}

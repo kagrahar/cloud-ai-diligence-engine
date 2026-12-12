@@ -26,6 +26,7 @@ The repository currently has an isolated `.venv` prepared in the workspace.
 & .\.venv\Scripts\python.exe -m diligence.cli resume --case-id case-storage-aws-migration
 & .\.venv\Scripts\python.exe -m diligence.cli retrieve --query "gp3 baseline IOPS throughput" --sku gp3 --region us-east-1
 & .\.venv\Scripts\python.exe -m diligence.cli tot --max-depth 3 --max-nodes 30
+& .\.venv\Scripts\python.exe -m diligence.cli multi-agent --case-id m5-storage
 ```
 
 ## Synthetic data
