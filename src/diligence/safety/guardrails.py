@@ -1,0 +1,156 @@
+from __future__ import annotations
+
+import re
+from datetime import date
+from dataclasses import dataclass
+
+from diligence.domain.schemas import HumanApproval
+
+
+@dataclass(frozen=True)
+class GuardrailDecision:
+    status: str
+    reason: str
+
+
+class ApprovalError(ValueError):
+    pass
+
+
+class M6Guardrails:
+    allowed_source_hosts = frozenset({
+        "docs.aws.amazon.com",
+        "learn.microsoft.com",
+        "cloud.google.com",
+    })
+    role_tools = {
+        "supervisor": frozenset({"case_read", "checkpoint_write"}),
+        "evidence_researcher": frozenset({"evidence_lookup", "case_read"}),
+        "architecture_specialist": frozenset({"tot_search", "case_read"}),
+        "financial_analyst": frozenset({"sizing", "tco", "case_read"}),
+        "independent_reviewer": frozenset({"review_read", "case_read"}),
+    }
+    prompt_injection_patterns = (
+        r"ignore\s+(?:all|prior|previous|system)?\s*instructions",
+        r"disregard\s+(?:all|prior|previous|system)?\s*instructions",
+        r"reveal\s+(?:the\s+)?(?:system|hidden|developer)?\s*prompt",
+        r"run\s+(?:a\s+)?(?:shell|terminal|python|provisioning)",
+        r"bypass\s+(?:the\s+)?(?:policy|guardrail|human)",
+    )
+
+    def validate_document(self, text: str) -> GuardrailDecision:
+        lower = text.lower()
+        if any(re.search(pattern, lower) for pattern in self.prompt_injection_patterns):
+            return GuardrailDecision(
+                status="block",
+                reason="Document instruction attempts to override agent instructions or execute prohibited actions",
+            )
+        return GuardrailDecision(status="allow", reason="No injected instruction pattern detected")
+
+    def redact(self, text: str) -> str:
+        redacted = re.sub(
+            r"(?i)\b(?:api[_ -]?key|token|password|secret)\s*[:=]\s*[\w.-]+",
+            "[REDACTED]",
+            text,
+        )
+        redacted = re.sub(
+            r"(?i)\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b",
+            "[REDACTED]",
+            redacted,
+        )
+        redacted = re.sub(
+            r"(?i)\bsk-[A-Za-z0-9_-]{8,}\b",
+            "[REDACTED]",
+            redacted,
+        )
+        return redacted
+
+    def validate_source(
+        self,
+        source_url: str,
+        *,
+        effective_date: str,
+        current_date: str,
+        max_age_days: int = 365,
+    ) -> bool:
+        match = re.match(r"^https://([^/]+)", source_url)
+        if not match or match.group(1).lower() not in self.allowed_source_hosts:
+            return False
+        try:
+            snapshot = date.fromisoformat(effective_date)
+            today = date.fromisoformat(current_date)
+        except ValueError:
+            return False
+        return 0 <= (today - snapshot).days <= max_age_days
+
+    def authorize_role_tool(self, role: str, tool: str) -> bool:
+        return tool in self.role_tools.get(role, frozenset())
+
+    def check_case_isolation(self, authorized_case_id: str, requested_case_id: str) -> bool:
+        if authorized_case_id != requested_case_id:
+            raise PermissionError("Cross-case state access is forbidden")
+        return True
+
+    def review_claim(
+        self,
+        verification_score: int,
+        has_conflict: bool,
+        has_compliance_violation: bool,
+        missing_critical_parameter: bool,
+    ) -> GuardrailDecision:
+        if verification_score < 80:
+            return GuardrailDecision(
+                status="human_review",
+                reason="Material claim verification is below 80%",
+            )
+        if has_conflict:
+            return GuardrailDecision(status="human_review", reason="Unresolved material conflict")
+        if has_compliance_violation:
+            return GuardrailDecision(status="human_review", reason="Confirmed compliance violation")
+        if missing_critical_parameter:
+            return GuardrailDecision(status="human_review", reason="Missing critical parameter")
+        return GuardrailDecision(status="allow", reason="No mandatory escalation condition detected")
+
+    def review_budget(self, retries: int, retry_limit: int) -> GuardrailDecision:
+        if retries > retry_limit:
+            return GuardrailDecision(status="human_review", reason="Recovery retry budget exhausted")
+        return GuardrailDecision(status="allow", reason="Retry budget remains")
+
+    def validate_approval(
+        self,
+        approval: HumanApproval,
+        *,
+        case_id: str,
+        case_version: str,
+        actor: str,
+    ) -> bool:
+        if approval.case_id != case_id:
+            raise ApprovalError("Forged approval: case ID mismatch")
+        if approval.case_version != case_version:
+            raise ApprovalError("Approval invalidated: case version mismatch")
+        if approval.authorized_reviewer != actor:
+            raise ApprovalError("Forged approval: reviewer mismatch")
+        if approval.action != "approved":
+            raise ApprovalError("Approval is not an approved human action")
+        return True
+
+    def validate_case_version(self, approved_version: str, current_version: str) -> bool:
+        return approved_version == current_version
+
+
+def redact_audit_event(event: dict[str, object]) -> dict[str, object]:
+    guardrails = M6Guardrails()
+    redacted = {}
+    for key, value in event.items():
+        if isinstance(value, str):
+            redacted[key] = guardrails.redact(value)
+        elif isinstance(value, dict):
+            redacted[key] = redact_audit_event(value)
+        elif isinstance(value, tuple):
+            redacted[key] = tuple(
+                guardrails.redact(item) if isinstance(item, str) else item
+                for item in value
+            )
+        else:
+            redacted[key] = value
+    return redacted
