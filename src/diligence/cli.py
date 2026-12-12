@@ -40,6 +40,12 @@ def build_parser() -> argparse.ArgumentParser:
     retrieve.add_argument("--region", default="us-east-1")
     retrieve.add_argument("--freshness-cutoff", default="2026-01-01")
     retrieve.add_argument("--corpus", default="data/evidence/m3_synthetic_corpus.json")
+
+    tot = subcommands.add_parser("tot", help="Run the M4 bounded architecture search demo")
+    tot.add_argument("--max-depth", type=int, default=3)
+    tot.add_argument("--max-nodes", type=int, default=30)
+    tot.add_argument("--beam-width", type=int, default=2)
+    tot.add_argument("--cost-units", type=int, default=0)
     return parser
 
 
@@ -49,6 +55,48 @@ def main() -> int:
         for workload_id in ("storage", "gpu", "regional-dr"):
             workload = workload_by_id(workload_id)
             print(f"{workload_id}: {workload.workload_id}")
+        return 0
+
+    if args.command == "tot":
+        from decimal import Decimal
+
+        from diligence.orchestration.tot import (
+            ArchitectureCandidate,
+            SearchLimits,
+            TreeOfThoughtSearch,
+        )
+
+        root = ArchitectureCandidate(
+            candidate_id="requirements-root",
+            parent_id=None,
+            objective_profile="balanced-resilience",
+            depth=0,
+            topology="requirements",
+            monthly_tco=Decimal("675.36"),
+            performance_headroom=80,
+            resilience=80,
+            compliance_evidence=80,
+            migration_feasibility=80,
+            feasible=True,
+            evidence_coverage=80,
+        )
+        result = TreeOfThoughtSearch(
+            SearchLimits(
+                max_depth=args.max_depth,
+                max_nodes=args.max_nodes,
+                beam_width=args.beam_width,
+            )
+        ).run((root,), cost_units=args.cost_units)
+        print("M4 bounded Tree-of-Thought demo")
+        print(f"status={result.status} stop_reason={result.stop_reason}")
+        print(f"max_depth={result.max_depth} non_root_evaluations={result.non_root_evaluations}")
+        for line in result.trace:
+            print(line)
+        for candidate in result.retained:
+            print(
+                f"retained={candidate.candidate_id} profile={candidate.objective_profile} "
+                f"tco={candidate.monthly_tco}"
+            )
         return 0
 
     if args.command == "retrieve":

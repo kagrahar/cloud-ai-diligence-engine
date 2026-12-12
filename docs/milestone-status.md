@@ -187,6 +187,62 @@ status=escalate reason=no applicable verified evidence
 - TF-IDF is a semantic-style local dense approximation, not sentence-transformer embeddings
 - Qdrant and production embedding integration remain for a later implementation boundary
 
-### M4 readiness
+M3 is complete: offline retrieval, wrong-SKU/stale/conflict/missing evidence behavior passed.
 
-M3 is ready for lead architect review. M4 must not start without explicit approval.
+## M4 - Bounded Tree-of-Thought
+
+Status: Implemented on `feature/m4-bounded-tot`; acceptance tests and CLI trace executed successfully.
+
+### Completed
+
+- Bounded depth 3 breadth-wise stratified beam search
+- Three objective profiles at depth 1
+- Up to three configurations at depth 2
+- Up to three refinements at depth 3
+- Maximum 30 non-root node evaluations
+- Hard-constraint, pending-evidence, and low-score pruning
+- Deterministic weighted critic
+- Evidence, lower-TCO, stable-ID tie-break
+- Pareto dominance detection
+- Deadline and cost-budget incomplete states
+- `diligence tot` CLI trace
+- M4 ADR and baseline artifact
+
+### Commands and actual results
+
+```text
+pytest tests/test_m4_acceptance.py -q
+8 passed
+
+pytest -q
+27 passed in 8.87s
+
+diligence.cli tot --max-depth 3 --max-nodes 30 --beam-width 2
+status=incomplete stop_reason=node_limit
+max_depth=3 non_root_evaluations=30
+```
+
+### Acceptance criteria
+
+- Node/depth cap: passed
+- Beam and profile breadth: passed
+- Hard-constraint pruning: passed
+- Tie-break: passed
+- Pending evidence: passed
+- Deadline/cost budget: passed
+- Pareto/no-feasible behavior: passed
+
+### Architectural decisions
+
+- ADR-0005: bounded breadth-wise ToT with deterministic local critic
+
+### Known limitations
+
+- Pure-Python implementation precedes LangGraph orchestration
+- No CrewAI role definitions or MCP branch-state adapter in M4
+- Synthetic candidate metrics do not represent live architecture feasibility
+- M4 node-limit run is correctly reported incomplete rather than complete
+
+### M5 readiness
+
+M4 is ready for lead architect review. M5 must not start without explicit approval.

@@ -14,6 +14,9 @@
 | Exact SKU/region filtering | M3 | Retriever applicability filter | Wrong-SKU test |
 | Source freshness | M3 | Effective-date cutoff | Stale evidence test |
 | Conflict/missing evidence escalation | M3 | Arbitration rules | Conflict and missing tests |
+| Bounded breadth-wise ToT | M4, Checkpoint 4.1 | Stratified beam search | Node/depth/hard-pruning tests |
+| Weighted critic and Pareto analysis | M4 | Deterministic score and dominance rules | Tie/Pareto/no-feasible tests |
+| Search timeout/cost bounds | M4 | Execution limits and incomplete status | Deadline/cost tests |
 | Offline scripted model | M1 acceptance | Scripted model adapter | CLI smoke test |
 | Three synthetic workloads | M1 acceptance | Infrastructure fixtures | Fixture test |
 | Synthetic priced data | M1 acceptance | JSON pricing fixture | Fixture labeling and test review |

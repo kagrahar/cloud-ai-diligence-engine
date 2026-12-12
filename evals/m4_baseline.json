@@ -1,0 +1,17 @@
+{
+  "milestone": "M4",
+  "status": "offline bounded ToT baseline",
+  "captured_at": "2026-12-12",
+  "strategy": "breadth-wise stratified beam search",
+  "max_depth": 3,
+  "max_non_root_nodes": 30,
+  "profiles": ["cost", "performance", "balanced-resilience"],
+  "test_count": 27,
+  "test_result": "27 passed in 8.87s",
+  "limitations": [
+    "No LangGraph controller yet",
+    "No CrewAI role definitions yet",
+    "No MCP branch-state adapter yet",
+    "Synthetic candidate inputs do not represent live architecture feasibility"
+  ]
+}
