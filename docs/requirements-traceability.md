@@ -22,6 +22,11 @@
 | Independent review revision cap | M5 | Reviewer loop | Revision and escalation tests |
 | Mandatory human gate | M5 | Human-gate terminal state | Human bypass test |
 | MCP evidence lookup | M5 | Scoped typed evidence adapter | MCP lookup test |
+| Prompt-injection and secret redaction | M6, Checkpoint 6.1 | Safety guardrails | Adversarial input tests |
+| Source allowlist and stale evidence | M6 | Source and snapshot validators | Source/staleness tests |
+| Per-role least privilege | M6 | Role tool allowlist | Role authorization test |
+| Human escalation and forged approval | M6 | Guardrail decisions and approval binding | Escalation/approval tests |
+| Cross-case isolation | M6 | Case ID identity check | Isolation test |
 | Offline scripted model | M1 acceptance | Scripted model adapter | CLI smoke test |
 | Three synthetic workloads | M1 acceptance | Infrastructure fixtures | Fixture test |
 | Synthetic priced data | M1 acceptance | JSON pricing fixture | Fixture labeling and test review |

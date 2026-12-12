@@ -303,6 +303,62 @@ status=escalated revisions=2
 - Qdrant and real sentence embeddings remain outside M5
 - Human approval is absent by design and escalations pause for review
 
-### M6 readiness
+## M6 - Safety, Guardrails, and Human Oversight
+
+Status: Implemented on `feature/m6-safety`; offline guardrail tests and CLI demo executed successfully.
+
+### Completed
+
+- Prompt-injection document blocking
+- Secret and PII redaction for audit events
+- Source host allowlisting and snapshot freshness checks
+- Per-role tool authorization
+- Cross-case state isolation
+- Mandatory human-review triggers below 80%, conflicts, compliance, or missing parameters
+- Retry-budget exhaustion escalation
+- Forged and version-invalidated approval rejection
+- Threat model and M6 ADR
+- `diligence safety-check` CLI demo
+
+### Commands and actual results
+
+```text
+pytest tests/test_m6_acceptance.py -q
+12 passed
+
+pytest -q
+47 passed in 18.36s
+
+diligence.cli safety-check --verification-score 79
+document=block
+claim=human_review
+source_allowed=true
+```
+
+### Acceptance criteria
+
+- Prompt-injection input: passed
+- Blocked shell/write tools: passed
+- Secret redaction: passed
+- Cross-case isolation: passed
+- Low verification/conflict/compliance/missing-parameter escalation: passed
+- Retry exhaustion: passed
+- Forged and mismatched approval: passed
+- Invalidated approval by case version: passed
+
+### Architectural decisions
+
+- ADR-0007: deterministic defense-in-depth safety gates
+
+### Known limitations
+
+- Prompt-injection detection is pattern-based, not a production classifier
+- Source allowlisting is not live authority verification
+- No enterprise secret manager or identity provider integration is included
+- M6 does not determine legal compliance
+
+### M7 readiness
+
+M6 is ready for lead architect review. M7 must not start without explicit approval.
 
 M5 is ready for lead architect review. M6 must not start without explicit approval.
