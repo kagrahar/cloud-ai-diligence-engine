@@ -243,6 +243,66 @@ max_depth=3 non_root_evaluations=30
 - Synthetic candidate metrics do not represent live architecture feasibility
 - M4 node-limit run is correctly reported incomplete rather than complete
 
-### M5 readiness
+## M5 - Multi-Agent Orchestration
 
-M4 is ready for lead architect review. M5 must not start without explicit approval.
+Status: Implemented on `feature/m5-multi-agent`; offline acceptance tests and CLI demos executed successfully.
+
+### Completed
+
+- Exactly five typed logical role contracts
+- LangGraph `StateGraph` controller
+- Supervisor, evidence, fan-out, fan-in, memo, reviewer, and human-gate sequence
+- Three-profile bounded fan-out and single fan-in batch
+- Independent reviewer with a two-revision cap
+- Seeded discrepancy recovery and persistent discrepancy escalation
+- Typed MCP-style evidence lookup adapter
+- Duplicate-event idempotency
+- SQLite case checkpoint and action-trace persistence
+- M5 architecture diagram and ADR
+
+### Commands and actual results
+
+```text
+pytest tests/test_m5_acceptance.py -q
+8 passed
+
+pytest -q
+35 passed in 12.38s
+
+diligence.cli multi-agent --case-id m5-demo
+status=ready_for_human revisions=0
+fanout=3 fanin=1
+
+diligence.cli multi-agent --case-id m5-review --seed-error
+status=ready_for_human revisions=1
+
+diligence.cli multi-agent --case-id m5-escalate --seed-error --persistent-error
+status=escalated revisions=2
+```
+
+### Acceptance criteria
+
+- Five role contracts: passed
+- Graph trace: passed
+- Real bounded fan-out/fan-in: passed
+- Failure/recovery: passed
+- Two-revision cap: passed
+- Reviewer catches seeded error: passed
+- Human gate cannot be bypassed: passed
+- MCP lookup demonstrated: passed
+- Idempotent event IDs: passed
+
+### Architectural decisions
+
+- ADR-0006: LangGraph StateGraph for exactly five logical roles
+
+### Known limitations
+
+- MCP evidence lookup is in-process and synthetic, not a network/server integration
+- No external model or provider adapter is used in M5
+- Qdrant and real sentence embeddings remain outside M5
+- Human approval is absent by design and escalations pause for review
+
+### M6 readiness
+
+M5 is ready for lead architect review. M6 must not start without explicit approval.

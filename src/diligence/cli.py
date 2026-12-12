@@ -46,6 +46,12 @@ def build_parser() -> argparse.ArgumentParser:
     tot.add_argument("--max-nodes", type=int, default=30)
     tot.add_argument("--beam-width", type=int, default=2)
     tot.add_argument("--cost-units", type=int, default=0)
+
+    multi_agent = subcommands.add_parser("multi-agent", help="Run the M5 five-role orchestration demo")
+    multi_agent.add_argument("--db", default=".data/diligence.sqlite3")
+    multi_agent.add_argument("--case-id", default="m5-storage")
+    multi_agent.add_argument("--seed-error", action="store_true")
+    multi_agent.add_argument("--persistent-error", action="store_true")
     return parser
 
 
@@ -55,6 +61,39 @@ def main() -> int:
         for workload_id in ("storage", "gpu", "regional-dr"):
             workload = workload_by_id(workload_id)
             print(f"{workload_id}: {workload.workload_id}")
+        return 0
+
+    if args.command == "multi-agent":
+        from diligence.orchestration.multi_agent import MultiAgentGraph
+
+        store = SQLiteStore(args.db)
+        result = MultiAgentGraph().run(
+            case_id=args.case_id,
+            workload_id="storage",
+            seed_error=args.seed_error,
+            persistent_error=args.persistent_error,
+        )
+        state = initial_state("storage").model_copy(update={
+            "case_id": args.case_id,
+            "case_version": "m5-v1",
+            "status": "ready_for_human" if result.status == "ready_for_human" else "paused",
+            "audit_references": tuple(event.event_id for event in result.events),
+        })
+        store.save_state(state)
+        for event in result.events:
+            store.save_action_trace(
+                args.case_id,
+                event.stage,
+                event.rationale,
+                {"event_id": event.event_id},
+                {"result": event.result},
+                ("ev-gp3-synthetic",),
+            )
+        print("M5 five-role multi-agent demo")
+        print(f"status={result.status} revisions={result.revision_count}")
+        print(f"fanout={result.fanout_count} fanin={result.fanin_count}")
+        for event in result.events:
+            print(f"{event.stage}: {event.result}")
         return 0
 
     if args.command == "tot":

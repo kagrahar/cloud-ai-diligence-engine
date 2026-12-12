@@ -17,6 +17,11 @@
 | Bounded breadth-wise ToT | M4, Checkpoint 4.1 | Stratified beam search | Node/depth/hard-pruning tests |
 | Weighted critic and Pareto analysis | M4 | Deterministic score and dominance rules | Tie/Pareto/no-feasible tests |
 | Search timeout/cost bounds | M4 | Execution limits and incomplete status | Deadline/cost tests |
+| Exactly five logical agents | M5, Checkpoint 5.1 | Typed role contracts | Role contract test |
+| LangGraph fan-out/fan-in | M5 | `StateGraph` orchestration | Graph trace and fanout/fanin tests |
+| Independent review revision cap | M5 | Reviewer loop | Revision and escalation tests |
+| Mandatory human gate | M5 | Human-gate terminal state | Human bypass test |
+| MCP evidence lookup | M5 | Scoped typed evidence adapter | MCP lookup test |
 | Offline scripted model | M1 acceptance | Scripted model adapter | CLI smoke test |
 | Three synthetic workloads | M1 acceptance | Infrastructure fixtures | Fixture test |
 | Synthetic priced data | M1 acceptance | JSON pricing fixture | Fixture labeling and test review |
