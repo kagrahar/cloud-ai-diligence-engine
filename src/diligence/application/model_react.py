@@ -51,7 +51,9 @@ _ACTION_DOCS = {
     "retrieve_evidence": '- retrieve_evidence: {"query": "<search text you write>", "sku": "<storage SKU, e.g. gp3>"}  '
                          "Hybrid search over the authoritative evidence corpus; returns accepted and rejected passages.",
     "calculate_sizing": '- calculate_sizing: {"sku": "<SKU>", "required_iops": <int>, "required_throughput_mib_s": <int>}  '
-                        "Deterministic sizing of performance above the evidence-derived included baseline. Supported SKUs: "
+                        "Pass the workload's TOTAL required IOPS and MiB/s exactly as in WORKLOAD (not the additional amount); "
+                        "the tool derives the included baseline from accepted evidence and returns the additional "
+                        "performance. Supported SKUs: "
                         + ", ".join(SIZING_SUPPORTED_SKUS) + ".",
     "escalate": '- escalate: {"reason": "<why human review is required>", "missing_evidence": ["<item>"]}',
     "finish": '- finish: {"status": "conditional", "final_response": "<grounded recommendation>", '
@@ -170,7 +172,7 @@ _SATISFIES = re.compile(
 )
 _UNVERIFIED_CONSTRAINT = re.compile(
     r"\b(?:residency|resident|sovereign(?:ty)?|RTO|RPO|recovery|latency|availability|uptime|SLA|GPU|VRAM|"
-    r"complian(?:ce|t)|regulat\w*|constraints?|budget|cost|price|pricing|continuity|disaster|DR|failover|"
+    r"complian(?:ce|t)|regulat\w*|constraints?|budget|continuity|disaster|DR|failover|"
     r"replication|encrypt\w*|security|durability)\b",
     re.IGNORECASE,
 )
@@ -206,8 +208,11 @@ def unverified_assertions(final_response: str, ignore_terms: tuple[str, ...] = (
         if _SATISFIES.search(sentence) and _UNVERIFIED_CONSTRAINT.search(sentence) and not _NEGATED.search(sentence)
     ]
     if asserted:
+        triggers = sorted({match.group(0) for sentence in asserted for match in _UNVERIFIED_CONSTRAINT.finditer(sentence)},
+                          key=str.lower)
         problems.append("asserts that constraints no tool verified are satisfied (only IOPS/throughput sizing "
-                        "was verified; state the rest as unverified): " + " | ".join(repr(sentence) for sentence in asserted))
+                        "was verified; state the rest as unverified). Unverified terms: " + ", ".join(triggers)
+                        + ". Sentence(s): " + " | ".join(repr(sentence) for sentence in asserted))
     return problems
 
 
@@ -435,7 +440,9 @@ class ModelDrivenReAct:
         workload_iops = int(requirements.iops.value)
         workload_throughput = int(requirements.throughput_mib_s.value)
         if required_iops != workload_iops or required_throughput != workload_throughput:
-            return self._reject(ctx, step, "required_iops and required_throughput_mib_s must be integers equal to the workload requirements "
+            return self._reject(ctx, step, "required_iops and required_throughput_mib_s must be the workload's TOTAL "
+                                f"requirements (WORKLOAD iops={workload_iops}, throughput_mib_s={workload_throughput}), "
+                                "not additional amounts; the tool computes the additional performance "
                                 f"(got {arguments.get('required_iops')!r}, {arguments.get('required_throughput_mib_s')!r})")
         if ctx.sizing is not None:
             return self._reject(ctx, step, "sizing was already calculated for these requirements; use the existing observation")

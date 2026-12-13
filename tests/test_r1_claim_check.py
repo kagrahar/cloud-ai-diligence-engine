@@ -13,6 +13,7 @@ from diligence.application.model_react import unverified_assertions
 
 
 TRACE_DIR = Path("docs/remediation/r1-live-qwen3.5-9b-run1")
+RUN2_DIR = Path("docs/remediation/r1-live-qwen3.5-9b-run2")
 
 
 def _observed_final_responses():
@@ -67,3 +68,35 @@ def test_unverified_constraint_satisfaction_is_rejected(text):
 ])
 def test_verified_or_hedged_statements_pass(text):
     assert unverified_assertions(text, ignore_terms=("approved_evidence_snapshot",)) == []
+
+
+def _run2_proposed_finals():
+    """Every final_response qwen3.5:9b proposed in run 2 (accepted or rejected at the time)."""
+    proposals = []
+    for path in sorted(RUN2_DIR.glob("r1-live-*.json")):
+        for event in json.loads(path.read_text(encoding="utf-8"))["trace"]:
+            arguments = event["result"].get("tool_arguments") or {}
+            if event["action"] == "model_decision" and event["result"].get("action") == "finish":
+                proposals.append((path.stem, arguments.get("final_response", "")))
+    return proposals
+
+
+def test_run2_unverified_gpu_claim_is_still_rejected():
+    rejected = [text for stem, text in _run2_proposed_finals()
+                if "satisfies the hard constraints for GPU VRAM" in text]
+    assert len(rejected) == 1
+    assert unverified_assertions(rejected[0])
+
+
+def test_run2_hedged_and_performance_only_responses_pass():
+    """Includes the unseen-workload sentence that a 'price' term falsely rejected in run 2."""
+    acceptable = [(stem, text) for stem, text in _run2_proposed_finals()
+                  if "satisfies the hard constraints for GPU VRAM" not in text]
+    assert len(acceptable) == 6
+    for stem, text in acceptable:
+        assert unverified_assertions(text, ignore_terms=("approved_evidence_snapshot",)) == [], (stem, text)
+
+
+def test_feedback_names_the_triggering_terms():
+    problems = unverified_assertions("The design satisfies the RPO and budget.")
+    assert "Unverified terms: budget, RPO" in problems[0]

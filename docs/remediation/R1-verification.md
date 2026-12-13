@@ -1,8 +1,9 @@
 # R1 - Model-Driven ReAct: Validation and Verification
 
 Status: **IMPLEMENTED AND LIVE-VERIFIED ON THE DEFAULT MODEL `qwen3.5:9b`. AWAITING LEAD ARCHITECT
-REVIEW.** The defect found in that run (unverified constraint-compliance and approval claims, section 4.1) has a
-deterministic fix implemented (section 2) that **has not yet been re-verified live**. R1 is not declared
+REVIEW.** The compliance/approval defect found in run 1 (section 4.1) is fixed and was confirmed live in run 2
+(section 4.1b); run 2 exposed a false positive and an unclear tool description, both fixed but **not yet
+re-verified live** (run 3 pending). R1 is not declared
 complete by this report.
 
 Branches: Copilot implementation `feature/r1-real-react` (commit `4d9b4ad`); validation fixes
@@ -68,7 +69,7 @@ against the R1 requirements:
 
 ## 3. Automated tests
 
-`139 passed, 1 skipped` (skip = opt-in live test, `R1_LIVE_OLLAMA=1`). New tests verify behaviour, not
+`142 passed, 1 skipped` (skip = opt-in live test, `R1_LIVE_OLLAMA=1`). New tests verify behaviour, not
 traces: observation text reaches the next prompt; no directive strings in prompts; masking; model-written
 query executed verbatim; feedback on invalid arguments; fabricated citations, costs and untraceable
 numbers rejected; evidence accumulates; renamed/re-valued passages change extraction (anti-answer-key);
@@ -107,6 +108,32 @@ Findings:
   and the system must not approve deployments. The lexical claim check passes them because every
   number appears in the workload.
 - Total wall time for six scenarios: 3 min 33 s (vs ~40 min for `qwen3:4b` on the local CPU).
+
+### 4.1b Default model `qwen3.5:9b`, run 2 (with compliance/approval check) - `docs/remediation/r1-live-qwen3.5-9b-run2/`
+
+Same environment and model digest as run 1; code at commit `8ea197d`; run 2026-12-13 23:46:15-23:50:18 UTC.
+
+| Scenario | Outcome | Model calls | Invalid | Sizing | Notes |
+|---|---|---|---|---|---|
+| storage 6000/250 | finish, `ready_with_open_issues` | 3 | 0 | 3000 / 125 | Text states residency, RTO/RPO, latency are unverified and must be confirmed; budget not verifiable |
+| modified 8000/400 | finish, `ready_with_open_issues` | 3 | 0 | 5000 / 275 | Hedged: constraints and budget fit "remain unverified" |
+| missing evidence | **escalated by model** | 2 | 0 | not attempted | Correct outcome; stated reason emphasises missing pricing rather than the removed baseline passages |
+| gpu | finish, `ready` | 4 | 1 | 17000 / 375 | **Check rejected** "satisfies the hard constraints for GPU VRAM >= 48 GiB and latency <= 100 ms"; model rewrote it as "remain unverified" and finished |
+| regional-dr | paused (invalid-decision budget) | 4 | 3 | not calculated | Sent `sku: null`, then twice passed the *additional* amounts 7000/175 instead of workload totals 10000/300; the feedback did not explain the distinction. Run 1 escalated instead (run-to-run variation) |
+| unseen 2500/100 | paused (invalid-decision budget) | 5 | 3 | 0 / 0 | **False positive of the new check:** "required IOPS (2500) and throughput (100 MiB/s) are satisfied by the gp3 baseline performance included in the storage price" is tool-verified, but the term "price" triggered rejection; feedback did not name the term, so the model repeated it |
+
+Run-2 follow-up fixes (commit after `8ea197d`, not yet live-verified):
+
+- `price`/`cost`/`pricing` removed from the unverified-constraint vocabulary (monetary amounts remain
+  blocked by the currency check; `budget` remains); rejection feedback names the triggering terms.
+- `calculate_sizing` documentation and rejection feedback state that the arguments are the workload's
+  TOTAL requirements (with the workload values) and that the tool computes the additional amount.
+- Regression tests replay every run-2 proposed final response: the GPU compliance claim is still
+  rejected; the six hedged/performance-only responses (including the unseen false positive) pass.
+
+**Method caveat:** the claim check has now been adjusted twice against outputs from these same six
+scenarios. Its precision/recall on unseen responses is therefore unmeasured; R5 must evaluate it on
+held-out cases.
 
 ### 4.2 Small model `qwen3:4b` (local CPU, supplementary)
 

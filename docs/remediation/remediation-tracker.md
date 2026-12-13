@@ -2,7 +2,7 @@
 
 | Milestone | Status | Evidence |
 |---|---|---|
-| R1 - Actual Ollama ReAct | LIVE-VERIFIED ON qwen3.5:9b - AWAITING ARCHITECT REVIEW (compliance-claim fix implemented; live rerun pending) | `R1-verification.md`; traces in `docs/remediation/r1-live-qwen3.5-9b-run1/` |
+| R1 - Actual Ollama ReAct | LIVE-VERIFIED ON qwen3.5:9b - AWAITING ARCHITECT REVIEW (compliance check live-verified in run 2; run-2 follow-up fixes pending run 3) | `R1-verification.md`; traces in `docs/remediation/r1-live-qwen3.5-9b-run1/`, `-run2/` |
 | R2 - Evidence-based ToT | NOT STARTED | Requires R1 approval |
 | R3 - Functional five-agent orchestration | NOT STARTED | Requires R2 approval |
 | R4 - Functional Streamlit | NOT STARTED | Requires R3 approval |
