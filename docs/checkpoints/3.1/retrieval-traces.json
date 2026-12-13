@@ -368,7 +368,7 @@
       "additional_throughput_mib_s": null,
       "response_status": "human_review",
       "response": "Authoritative gp3 IOPS and throughput baseline passages are not both available; bounded retry or human review is required.",
-      "duration_ms": 14
+      "duration_ms": 24
     },
     "conflicting_vendor_claim": {
       "ranked_results": [

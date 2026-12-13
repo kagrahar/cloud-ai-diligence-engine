@@ -1,0 +1,224 @@
+{
+  "actual_live_llm_execution": false,
+  "reason": "No live model credential or configured provider is available in the workspace",
+  "executions": {
+    "retrieval_off": {
+      "agent_status": "paused",
+      "action_trace": [
+        {
+          "action": "observe",
+          "rationale": "Interpret gp3 workload: 6000 IOPS and 250 MiB/s",
+          "arguments": {
+            "storage_type": "gp3",
+            "required_iops": 6000,
+            "required_throughput_mib_s": 250
+          },
+          "result": {
+            "missing_evidence": [
+              "verified gp3 baseline IOPS",
+              "verified gp3 baseline throughput"
+            ]
+          },
+          "source_ids": [
+            "workload-fixture"
+          ]
+        },
+        {
+          "action": "checkpoint31_retrieval",
+          "rationale": "Retrieval disabled by execution policy",
+          "arguments": {
+            "retrieval_enabled": false
+          },
+          "result": {
+            "status": "blocked",
+            "accepted_chunks": []
+          },
+          "source_ids": []
+        }
+      ],
+      "model_execution": {
+        "mode": "offline",
+        "provider": "scripted",
+        "model": "deterministic-scripted-v1",
+        "status": "success",
+        "latency_ms": 0,
+        "response_present": true
+      }
+    },
+    "retrieval_on": {
+      "agent_status": "ready",
+      "action_trace": [
+        {
+          "action": "observe",
+          "rationale": "Interpret gp3 workload: 6000 IOPS and 250 MiB/s",
+          "arguments": {
+            "storage_type": "gp3",
+            "required_iops": 6000,
+            "required_throughput_mib_s": 250
+          },
+          "result": {
+            "missing_evidence": [
+              "verified gp3 baseline IOPS",
+              "verified gp3 baseline throughput"
+            ]
+          },
+          "source_ids": [
+            "workload-fixture"
+          ]
+        },
+        {
+          "action": "checkpoint31_retrieval",
+          "rationale": "Retrieve and apply source/SKU/tier applicability controls",
+          "arguments": {
+            "query": "gp3 baseline IOPS throughput included with storage price",
+            "sku": "gp3",
+            "evidence_removed": []
+          },
+          "result": {
+            "status": "conditional",
+            "ranked_chunk_ids": [
+              "aws-gp3-throughput-1",
+              "vendor-gp3-untrue-1",
+              "aws-gp3-iops-1",
+              "aws-gp3-migration-cost-1",
+              "aws-io2-contrast-1"
+            ],
+            "passed_chunk_ids": [
+              "aws-gp3-throughput-1",
+              "aws-gp3-iops-1",
+              "aws-gp3-migration-cost-1"
+            ]
+          },
+          "source_ids": [
+            "https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html",
+            "https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html",
+            "https://docs.aws.amazon.com/prescriptive-guidance/latest/optimize-costs-microsoft-workloads/ebs-migrate-gp2-gp3.html"
+          ]
+        },
+        {
+          "action": "checkpoint31_calculation",
+          "rationale": "Calculate additional performance only from accepted evidence-derived baselines",
+          "arguments": {
+            "required_iops": 6000,
+            "baseline_iops": 3000,
+            "required_throughput_mib_s": 250,
+            "baseline_throughput_mib_s": 125,
+            "iops_evidence_id": "aws-gp3-iops-1",
+            "throughput_evidence_id": "aws-gp3-throughput-1",
+            "evidence_ids": [
+              "aws-gp3-throughput-1",
+              "aws-gp3-iops-1",
+              "aws-gp3-migration-cost-1"
+            ]
+          },
+          "result": {
+            "additional_iops": 3000,
+            "additional_throughput_mib_s": 125
+          },
+          "source_ids": [
+            "https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html",
+            "https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html",
+            "https://docs.aws.amazon.com/prescriptive-guidance/latest/optimize-costs-microsoft-workloads/ebs-migrate-gp2-gp3.html"
+          ]
+        },
+        {
+          "action": "terminate",
+          "rationale": "Evidence-grounded recommendation is conditional on instance, volume and pricing constraints",
+          "arguments": {
+            "status": "ready"
+          },
+          "result": {
+            "status": "ready",
+            "response": "AWS establishes 3,000 IOPS and 125 MiB/s as included gp3 baselines. For a 6,000 IOPS and 250 MiB/s requirement, provision 3,000 additional IOPS and 125 additional MiB/s. This remains conditional on EC2 instance EBS bandwidth, volume limits, applicable pricing, and configuration feasibility."
+          },
+          "source_ids": [
+            "https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html",
+            "https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html",
+            "https://docs.aws.amazon.com/prescriptive-guidance/latest/optimize-costs-microsoft-workloads/ebs-migrate-gp2-gp3.html"
+          ]
+        }
+      ],
+      "model_execution": {
+        "mode": "offline",
+        "provider": "scripted",
+        "model": "deterministic-scripted-v1",
+        "status": "success",
+        "latency_ms": 0,
+        "response_present": true
+      }
+    },
+    "evidence_removed": {
+      "agent_status": "paused",
+      "action_trace": [
+        {
+          "action": "observe",
+          "rationale": "Interpret gp3 workload: 6000 IOPS and 250 MiB/s",
+          "arguments": {
+            "storage_type": "gp3",
+            "required_iops": 6000,
+            "required_throughput_mib_s": 250
+          },
+          "result": {
+            "missing_evidence": [
+              "verified gp3 baseline IOPS",
+              "verified gp3 baseline throughput"
+            ]
+          },
+          "source_ids": [
+            "workload-fixture"
+          ]
+        },
+        {
+          "action": "checkpoint31_retrieval",
+          "rationale": "Retrieve and apply source/SKU/tier applicability controls",
+          "arguments": {
+            "query": "gp3 baseline IOPS throughput included with storage price",
+            "sku": "gp3",
+            "evidence_removed": [
+              "aws-gp3-iops-1",
+              "aws-gp3-throughput-1"
+            ]
+          },
+          "result": {
+            "status": "human_review",
+            "ranked_chunk_ids": [
+              "aws-gp3-throughput-1",
+              "vendor-gp3-untrue-1",
+              "aws-gp3-iops-1",
+              "aws-gp3-migration-cost-1",
+              "aws-io2-contrast-1"
+            ],
+            "passed_chunk_ids": [
+              "aws-gp3-migration-cost-1"
+            ]
+          },
+          "source_ids": [
+            "https://docs.aws.amazon.com/prescriptive-guidance/latest/optimize-costs-microsoft-workloads/ebs-migrate-gp2-gp3.html"
+          ]
+        },
+        {
+          "action": "pause_missing_evidence",
+          "rationale": "Both validated baseline parameters are required before sizing",
+          "arguments": {
+            "evidence_removed": [
+              "aws-gp3-iops-1",
+              "aws-gp3-throughput-1"
+            ]
+          },
+          "result": {
+            "status": "human_review"
+          },
+          "source_ids": []
+        }
+      ],
+      "model_execution": {
+        "mode": "offline",
+        "provider": "scripted",
+        "model": "deterministic-scripted-v1",
+        "status": "success",
+        "latency_ms": 0,
+        "response_present": true
+      }
+    }
+  }
+}

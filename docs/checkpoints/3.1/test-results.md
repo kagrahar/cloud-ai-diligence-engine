@@ -42,6 +42,6 @@ The focused test and CLI refresh executed the allowlisted AWS URLs. The generate
 
 - Citation support: 1.0
 
-The full project suite is 62 passed in 22.30s.
+The full project suite is 74 passed in 23.19s.
 
 These are small checkpoint-specific measurements, not production guarantees or the proposed final evaluation targets.

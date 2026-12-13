@@ -21,7 +21,8 @@
 
 ## Agent and model
 
-- The demonstration has no LLM API credential dependency and uses a deterministic response composer.
+- The offline demonstration uses a deterministic response composer.
+- The provider abstraction supports OpenAI and Anthropic, but no credential or SDK configuration was available in the verification environment; live model output is unverified.
 - OFF/ON causality is therefore demonstrated through evidence consumption and deterministic sizing, not a live generative model response.
 
 ## Financial and architecture constraints
@@ -32,4 +33,4 @@
 
 ## Missing course artifacts
 
-- The supplied workspace did not contain `Checkpoint_2_1.docx`, `Checkpoint_3_1.docx`, `Module-3-RAG-Final.pdf`, or `checkpoint_3_1_retrieval_demo.py`. Verification is based on the locally available proposal, implementation plan, checkpoint3.1.txt and live AWS pages.
+- `Module-3-RAG-Final.pdf` and `checkpoint_3_1_retrieval_demo.py` remain unavailable in the workspace. `Checkpoint_2_1.docx` and `Checkpoint_3_1.docx` are available and reconciled above. Verification otherwise uses the proposal, implementation plan, checkpoint3.1.txt and live AWS pages.
