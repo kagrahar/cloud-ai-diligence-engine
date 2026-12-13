@@ -357,8 +357,66 @@ source_allowed=true
 - No enterprise secret manager or identity provider integration is included
 - M6 does not determine legal compliance
 
-### M7 readiness
+M6 is complete: safety, redaction, source, approval, and escalation tests passed.
 
-M6 is ready for lead architect review. M7 must not start without explicit approval.
+## M7 - Streamlit Experience and Diligence Memo
+
+Status: Implemented on `feature/m7-ui-memo`; offline export tests and full suite executed successfully.
+
+### Completed
+
+- Streamlit due-diligence workspace
+- Synthetic workload and evidence labels
+- Requirements, findings, assumptions, open issues, alternatives, and review panels
+- Markdown memo export
+- DOCX memo export
+- DRAFT-only labeling for exports
+- Human-review request state
+- Case-version-scoped approval validation
+- Unverified material finding release block
+- M7 runbook and ADR
+
+### Commands and actual results
+
+```text
+pytest tests/test_m7_acceptance.py -q
+4 passed
+
+pytest -q
+51 passed in 7.81s
+
+diligence.cli export-memo --output-dir .data/m7
+markdown=.data/m7/memo.md
+docx=.data/m7/memo.docx
+status=DRAFT
+
+streamlit run src/diligence/ui/app.py
+Runbook: docs/m7-runbook.md
+```
+
+### Acceptance criteria
+
+- Streamlit experience: implemented
+- Markdown/DOCX export: passed
+- Evidence IDs preserved: passed
+- DRAFT never presented as APPROVED: passed
+- Unverified material claims block release: passed
+- Approval scoped to case/version: passed
+
+### Architectural decisions
+
+- ADR-0008: draft memo UI with external human gate
+
+### Known limitations
+
+- No PDF export
+- No PDF/text upload workflow
+- No live evidence or live pricing panel
+- No browser screenshot or automated UI interaction run claimed
+- Human approval remains external
+
+### M8 readiness
+
+M7 is ready for lead architect review. M8 must not start without explicit approval.
 
 M5 is ready for lead architect review. M6 must not start without explicit approval.

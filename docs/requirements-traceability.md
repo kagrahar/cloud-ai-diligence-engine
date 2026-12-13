@@ -23,6 +23,9 @@
 | Mandatory human gate | M5 | Human-gate terminal state | Human bypass test |
 | MCP evidence lookup | M5 | Scoped typed evidence adapter | MCP lookup test |
 | Prompt-injection and secret redaction | M6, Checkpoint 6.1 | Safety guardrails | Adversarial input tests |
+| Streamlit case and human-review experience | M7 | Draft memo UI | Browser runbook and export tests |
+| Markdown and DOCX export | M7 | Reporting exporters | Markdown/DOCX tests |
+| Draft-only release and scoped approval | M7 | Release gate | Evidence and case-version tests |
 | Source allowlist and stale evidence | M6 | Source and snapshot validators | Source/staleness tests |
 | Per-role least privilege | M6 | Role tool allowlist | Role authorization test |
 | Human escalation and forged approval | M6 | Guardrail decisions and approval binding | Escalation/approval tests |

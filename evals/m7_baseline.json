@@ -1,0 +1,16 @@
+{
+  "milestone": "M7",
+  "status": "offline Streamlit and memo-export baseline",
+  "captured_at": "2026-12-12",
+  "test_count": 51,
+  "test_result": "51 passed in 7.81s",
+  "ui_entrypoint": "src/diligence/ui/app.py",
+  "export_formats": ["Markdown", "DOCX"],
+  "limitations": [
+    "No PDF export",
+    "No file upload workflow",
+    "No live evidence panel integration",
+    "No synthesized human approval",
+    "Screenshots and browser automation are not claimed"
+  ]
+}
