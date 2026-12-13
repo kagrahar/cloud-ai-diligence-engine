@@ -20,7 +20,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     fixtures = subcommands.add_parser("fixtures", help="List synthetic workload fixtures")
 
-    react = subcommands.add_parser("react", help="Run the M2 bounded ReAct baseline")
+    react = subcommands.add_parser("react", help="Run the M2 OFFLINE scripted ReAct baseline (not model-driven; see r1-react)")
     react.add_argument("--db", default=".data/diligence.sqlite3")
     react.add_argument("--workload", choices=("storage", "gpu", "regional-dr"), default="storage")
     react.add_argument("--max-steps", type=int, default=6)
@@ -69,15 +69,26 @@ def build_parser() -> argparse.ArgumentParser:
     evaluate.add_argument("--cases", default="data/evals/m8_labeled_cases.json")
     evaluate.add_argument("--output", default="evals/m8_actual_results.json")
 
-    r1 = subcommands.add_parser("r1-react", help="Run the R1 actual model-driven ReAct gp3 assessment")
-    r1.add_argument("--provider", choices=("ollama", "scripted", "openai", "anthropic"), default=None)
-    r1.add_argument("--model", default=None)
-    r1.add_argument("--base-url", default="http://127.0.0.1:11434")
-    r1.add_argument("--required-iops", type=int, default=6000)
-    r1.add_argument("--required-throughput", type=int, default=250)
+    r1 = subcommands.add_parser("r1-react", help="Run the R1 model-driven ReAct assessment (live model inference)")
+    source = r1.add_mutually_exclusive_group()
+    source.add_argument("--workload", choices=("storage", "gpu", "regional-dr"), default="storage")
+    source.add_argument("--workload-file", default=None, help="JSON WorkloadRequirements for a custom/unseen synthetic workload")
+    r1.add_argument("--required-iops", type=int, default=None, help="Override the workload IOPS requirement")
+    r1.add_argument("--required-throughput", type=int, default=None, help="Override the workload MiB/s requirement")
     r1.add_argument("--remove-evidence", action="append", default=[])
+    r1.add_argument("--provider", choices=("ollama", "openai", "anthropic"), default="ollama")
+    r1.add_argument("--model", default=None)
+    r1.add_argument("--base-url", default=None)
+    r1.add_argument("--context-window", type=int, default=None)
+    r1.add_argument("--timeout", type=int, default=None, help="Per-request model timeout in seconds")
+    r1.add_argument("--max-steps", type=int, default=None, help="Maximum model decisions (default OLLAMA_MAX_ITERATIONS or 6)")
+    r1.add_argument("--max-tool-calls", type=int, default=6)
+    r1.add_argument("--max-invalid-decisions", type=int, default=2)
+    r1.add_argument("--max-seconds", type=int, default=1800, help="Wall-clock budget for the whole run")
+    r1.add_argument("--case-id", default=None)
+    r1.add_argument("--db", default=".data/r1-react.sqlite3")
+    r1.add_argument("--corpus", default="data/evidence/checkpoint31/aws-gp3-evidence.json")
     r1.add_argument("--output", default="docs/remediation/r1-actual-traces.json")
-    r1.add_argument("--timeout", type=int, default=600)
     return parser
 
 
@@ -95,49 +106,64 @@ def main() -> int:
         from decimal import Decimal
 
         from diligence.application.react import ExecutionLimits, ReActEngine
-        from diligence.infrastructure.fixtures import initial_state
+        from diligence.infrastructure.fixtures import load_workload_file, state_for_requirements
         from diligence.infrastructure.model_adapters import ConfiguredModelAdapter
-        from diligence.infrastructure.sqlite_store import SQLiteStore
         from diligence.retrieval.checkpoint31 import Checkpoint31Retriever
 
-        if args.provider:
-            os.environ["DILIGENCE_MODEL"] = args.provider
+        os.environ["DILIGENCE_MODEL"] = args.provider
+        model_variable = {"ollama": "OLLAMA_MODEL", "openai": "OPENAI_MODEL", "anthropic": "ANTHROPIC_MODEL"}[args.provider]
         if args.model:
-            if os.environ.get("DILIGENCE_MODEL", "ollama") == "ollama":
-                os.environ["OLLAMA_MODEL"] = args.model
-            elif os.environ.get("DILIGENCE_MODEL") == "openai":
-                os.environ["OPENAI_MODEL"] = args.model
-            elif os.environ.get("DILIGENCE_MODEL") == "anthropic":
-                os.environ["ANTHROPIC_MODEL"] = args.model
-        os.environ["OLLAMA_BASE_URL"] = args.base_url
-        os.environ["OLLAMA_TIMEOUT_SECONDS"] = str(args.timeout)
+            os.environ[model_variable] = args.model
+        if args.base_url:
+            os.environ["OLLAMA_BASE_URL"] = args.base_url
+        if args.context_window:
+            os.environ["OLLAMA_CONTEXT_WINDOW"] = str(args.context_window)
+        if args.timeout:
+            os.environ["OLLAMA_TIMEOUT_SECONDS"] = str(args.timeout)
+        max_steps = args.max_steps or int(os.getenv("OLLAMA_MAX_ITERATIONS", "6"))
 
-        retriever = Checkpoint31Retriever("data/evidence/checkpoint31/aws-gp3-evidence.json")
-        state = initial_state("storage").model_copy(update={
-            "case_id": "r1-gp3-live",
-            "case_version": "r1-v1",
-        })
-        state_requirements = state.requirements.model_copy(update={
-            "iops": state.requirements.iops.model_copy(update={"value": Decimal(args.required_iops)}),
-            "throughput_mib_s": state.requirements.throughput_mib_s.model_copy(update={"value": Decimal(args.required_throughput)}),
-        })
-        state = state.model_copy(update={"requirements": state_requirements})
+        requirements = load_workload_file(args.workload_file) if args.workload_file else workload_by_id(args.workload)
+        overrides = {}
+        if args.required_iops is not None:
+            overrides["iops"] = {"value": str(args.required_iops), "unit": "IOPS"}
+        if args.required_throughput is not None:
+            overrides["throughput_mib_s"] = {"value": str(args.required_throughput), "unit": "MiB/s"}
+        if overrides:
+            requirements = type(requirements).model_validate({**requirements.model_dump(mode="json"), **overrides})
+        state = state_for_requirements(requirements, case_id=args.case_id or f"r1-{requirements.workload_id}")
 
-        result = ReActEngine(SQLiteStore(".data/r1-react.sqlite3")).run_model_driven(
+        limits = ExecutionLimits(
+            max_steps=max_steps,
+            max_tool_calls=args.max_tool_calls,
+            max_seconds=args.max_seconds,
+            max_invalid_decisions=args.max_invalid_decisions,
+        )
+        result = ReActEngine(SQLiteStore(args.db)).run_model_driven(
             state,
-            retriever=retriever,
+            retriever=Checkpoint31Retriever(args.corpus),
             model_adapter=ConfiguredModelAdapter(),
-            limits=ExecutionLimits(max_steps=6, max_tool_calls=6, max_seconds=args.timeout),
+            limits=limits,
             evidence_removed=tuple(args.remove_evidence),
         )
 
+        model_events = [event for event in result.trace if event.action == "model_decision"]
+        blocked = [event for event in result.trace if event.action == "model_blocked"]
+        terminal = result.trace[-1]
         payload = {
+            "label": "R1 model-driven ReAct run on a SYNTHETIC workload; pricing/TCO is out of R1 scope",
             "status": result.status,
-            "provider_environment": os.environ.get("DILIGENCE_MODEL", "scripted"),
-            "model_environment": os.environ.get("OLLAMA_MODEL", os.environ.get("OPENAI_MODEL", os.environ.get("ANTHROPIC_MODEL", "n/a"))),
-            "required_iops": args.required_iops,
-            "required_throughput_mib_s": args.required_throughput,
+            "provider": os.environ["DILIGENCE_MODEL"],
+            "model_requested": os.environ.get(model_variable, "adapter default"),
+            "models_reported": sorted({str(event.result.get("model")) for event in model_events}
+                                      | {str(event.arguments.get("model")) for event in blocked}),
+            "workload": requirements.model_dump(mode="json", exclude_none=True),
             "evidence_removed": list(args.remove_evidence),
+            "limits": {"max_steps": limits.max_steps, "max_tool_calls": limits.max_tool_calls,
+                       "max_seconds": limits.max_seconds, "max_invalid_decisions": limits.max_invalid_decisions},
+            "budget_counters": result.state.budget_counters,
+            "model_latency_ms_total": sum(int(event.result.get("latency_ms") or 0) for event in model_events),
+            "action_sequence": [event.action for event in result.trace],
+            "terminal_event": {"action": terminal.action, "arguments": terminal.arguments, "result": terminal.result},
             "trace": [
                 {
                     "action": event.action,
@@ -152,7 +178,8 @@ def main() -> int:
         output = Path(args.output)
         output.parent.mkdir(parents=True, exist_ok=True)
         output.write_text(json.dumps(payload, indent=2), encoding="utf-8")
-        print(json.dumps(payload, indent=2))
+        summary = {key: payload[key] for key in ("status", "provider", "models_reported", "action_sequence", "budget_counters", "model_latency_ms_total", "terminal_event")}
+        print(json.dumps(summary, indent=2))
         print(f"trace={output}")
         return 0
 

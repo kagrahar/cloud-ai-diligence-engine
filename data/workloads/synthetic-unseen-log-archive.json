@@ -1,0 +1,21 @@
+{
+  "workload_id": "synthetic-unseen-log-archive",
+  "allowed_regions": ["eu-west-1"],
+  "cpu_vcpu": {"value": "8", "unit": "vcpu"},
+  "ram_gib": {"value": "32", "unit": "GiB"},
+  "storage_type": "gp3",
+  "storage_gib": {"value": "3072", "unit": "GiB"},
+  "iops": {"value": "2500", "unit": "IOPS"},
+  "throughput_mib_s": {"value": "100", "unit": "MiB/s"},
+  "network_traffic_gib_per_month": {"value": "500", "unit": "GiB"},
+  "availability_percent": {"value": "99.5", "unit": "percent"},
+  "rto_hours": {"value": "24", "unit": "hours"},
+  "rpo_hours": {"value": "12", "unit": "hours"},
+  "data_sovereignty": ["EU"],
+  "budget_usd": "400.00",
+  "currency": "USD",
+  "term_months": 36,
+  "hard_constraints": ["EU data residency", "RPO <= 12 hours"],
+  "preferences": ["SYNTHETIC workload created for R1 unseen-input verification; not customer data"],
+  "missing_inputs": []
+}
