@@ -68,6 +68,16 @@ def build_parser() -> argparse.ArgumentParser:
     evaluate = subcommands.add_parser("evaluate-m8", help="Run the M8 offline labeled evaluation baseline")
     evaluate.add_argument("--cases", default="data/evals/m8_labeled_cases.json")
     evaluate.add_argument("--output", default="evals/m8_actual_results.json")
+
+    r1 = subcommands.add_parser("r1-react", help="Run the R1 actual model-driven ReAct gp3 assessment")
+    r1.add_argument("--provider", choices=("ollama", "scripted", "openai", "anthropic"), default=None)
+    r1.add_argument("--model", default=None)
+    r1.add_argument("--base-url", default="http://127.0.0.1:11434")
+    r1.add_argument("--required-iops", type=int, default=6000)
+    r1.add_argument("--required-throughput", type=int, default=250)
+    r1.add_argument("--remove-evidence", action="append", default=[])
+    r1.add_argument("--output", default="docs/remediation/r1-actual-traces.json")
+    r1.add_argument("--timeout", type=int, default=600)
     return parser
 
 
@@ -77,6 +87,73 @@ def main() -> int:
         for workload_id in ("storage", "gpu", "regional-dr"):
             workload = workload_by_id(workload_id)
             print(f"{workload_id}: {workload.workload_id}")
+        return 0
+
+    if args.command == "r1-react":
+        import json
+        import os
+        from decimal import Decimal
+
+        from diligence.application.react import ExecutionLimits, ReActEngine
+        from diligence.infrastructure.fixtures import initial_state
+        from diligence.infrastructure.model_adapters import ConfiguredModelAdapter
+        from diligence.infrastructure.sqlite_store import SQLiteStore
+        from diligence.retrieval.checkpoint31 import Checkpoint31Retriever
+
+        if args.provider:
+            os.environ["DILIGENCE_MODEL"] = args.provider
+        if args.model:
+            if os.environ.get("DILIGENCE_MODEL", "ollama") == "ollama":
+                os.environ["OLLAMA_MODEL"] = args.model
+            elif os.environ.get("DILIGENCE_MODEL") == "openai":
+                os.environ["OPENAI_MODEL"] = args.model
+            elif os.environ.get("DILIGENCE_MODEL") == "anthropic":
+                os.environ["ANTHROPIC_MODEL"] = args.model
+        os.environ["OLLAMA_BASE_URL"] = args.base_url
+        os.environ["OLLAMA_TIMEOUT_SECONDS"] = str(args.timeout)
+
+        retriever = Checkpoint31Retriever("data/evidence/checkpoint31/aws-gp3-evidence.json")
+        state = initial_state("storage").model_copy(update={
+            "case_id": "r1-gp3-live",
+            "case_version": "r1-v1",
+        })
+        state_requirements = state.requirements.model_copy(update={
+            "iops": state.requirements.iops.model_copy(update={"value": Decimal(args.required_iops)}),
+            "throughput_mib_s": state.requirements.throughput_mib_s.model_copy(update={"value": Decimal(args.required_throughput)}),
+        })
+        state = state.model_copy(update={"requirements": state_requirements})
+
+        result = ReActEngine(SQLiteStore(".data/r1-react.sqlite3")).run_model_driven(
+            state,
+            retriever=retriever,
+            model_adapter=ConfiguredModelAdapter(),
+            limits=ExecutionLimits(max_steps=6, max_tool_calls=6, max_seconds=args.timeout),
+            evidence_removed=tuple(args.remove_evidence),
+        )
+
+        payload = {
+            "status": result.status,
+            "provider_environment": os.environ.get("DILIGENCE_MODEL", "scripted"),
+            "model_environment": os.environ.get("OLLAMA_MODEL", os.environ.get("OPENAI_MODEL", os.environ.get("ANTHROPIC_MODEL", "n/a"))),
+            "required_iops": args.required_iops,
+            "required_throughput_mib_s": args.required_throughput,
+            "evidence_removed": list(args.remove_evidence),
+            "trace": [
+                {
+                    "action": event.action,
+                    "rationale": event.rationale,
+                    "arguments": event.arguments,
+                    "result": event.result,
+                    "source_ids": list(event.source_ids),
+                }
+                for event in result.trace
+            ],
+        }
+        output = Path(args.output)
+        output.parent.mkdir(parents=True, exist_ok=True)
+        output.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+        print(json.dumps(payload, indent=2))
+        print(f"trace={output}")
         return 0
 
     if args.command == "evaluate-m8":

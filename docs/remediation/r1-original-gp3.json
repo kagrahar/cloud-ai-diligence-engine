@@ -1,0 +1,156 @@
+{
+  "status": "ready",
+  "provider_environment": "ollama",
+  "model_environment": "qwen3:4b",
+  "required_iops": 6000,
+  "required_throughput_mib_s": 250,
+  "evidence_removed": [],
+  "trace": [
+    {
+      "action": "observe",
+      "rationale": "Structured workload requirements loaded for model planning",
+      "arguments": {
+        "workload_id": "storage-aws-migration",
+        "storage_gib": "8192",
+        "required_iops": "6000",
+        "required_throughput_mib_s": "250",
+        "allowed_regions": [
+          "us-east-1"
+        ]
+      },
+      "result": {
+        "missing_evidence": [
+          "approved_evidence_snapshot"
+        ]
+      },
+      "source_ids": [
+        "workload-fixture"
+      ]
+    },
+    {
+      "action": "model_decision",
+      "rationale": "Actual model selected the next bounded action",
+      "arguments": {
+        "action": "retrieve_evidence",
+        "tool_arguments": {
+          "query": "What is the required IOPS and throughput for the given storage type?",
+          "sku": "gp3"
+        }
+      },
+      "result": {
+        "decision_summary": "Missing evidence: Required IOPS and throughput values are not provided in the current context. Need to retrieve evidence to proceed with sizing calculation.",
+        "provider": "ollama",
+        "model": "qwen3:4b",
+        "mode": "live",
+        "latency_ms": 19124
+      },
+      "source_ids": []
+    },
+    {
+      "action": "retrieve_evidence",
+      "rationale": "Execute model-generated retrieval query",
+      "arguments": {
+        "query": "What is the required IOPS and throughput for the given storage type?",
+        "sku": "gp3"
+      },
+      "result": {
+        "ranked_chunk_ids": [
+          "aws-gp3-throughput-1",
+          "aws-gp3-migration-cost-1",
+          "aws-gp3-iops-1",
+          "vendor-gp3-untrue-1",
+          "aws-io2-contrast-1"
+        ],
+        "accepted_chunk_ids": [
+          "aws-gp3-throughput-1",
+          "aws-gp3-migration-cost-1",
+          "aws-gp3-iops-1"
+        ],
+        "rejected_chunks": [
+          {
+            "chunk_id": "vendor-gp3-untrue-1",
+            "reason": "Tier 3 vendor evidence cannot establish a material claim"
+          },
+          {
+            "chunk_id": "aws-io2-contrast-1",
+            "reason": "wrong SKU: expected gp3, found io2"
+          }
+        ]
+      },
+      "source_ids": [
+        "https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html",
+        "https://docs.aws.amazon.com/prescriptive-guidance/latest/optimize-costs-microsoft-workloads/ebs-migrate-gp2-gp3.html",
+        "https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html"
+      ]
+    },
+    {
+      "action": "model_decision",
+      "rationale": "Actual model selected the next bounded action",
+      "arguments": {
+        "action": "calculate_sizing",
+        "tool_arguments": {
+          "required_iops": "6000",
+          "required_throughput_mib_s": "250",
+          "sku": "gp3"
+        }
+      },
+      "result": {
+        "decision_summary": "Calculating sizing for gp3 with 600:00 IOPS and 250 MiB/s throughput. Evidence shows aws-gp3-throughput-1, aws-gp3-migration-cost-1, and aws-gp3-iops-1 are available for reference.",
+        "provider": "ollama",
+        "model": "qwen3:4b",
+        "mode": "live",
+        "latency_ms": 29003
+      },
+      "source_ids": []
+    },
+    {
+      "action": "calculate_sizing",
+      "rationale": "Execute evidence-derived deterministic sizing",
+      "arguments": {
+        "required_iops": 6000,
+        "required_throughput_mib_s": 250,
+        "sku": "gp3"
+      },
+      "result": {
+        "sku": "gp3",
+        "required_iops": 6000,
+        "required_throughput_mib_s": 250,
+        "baseline_iops": 3000,
+        "baseline_throughput_mib_s": 125,
+        "additional_iops": 3000,
+        "additional_throughput_mib_s": 125,
+        "iops_evidence_id": "aws-gp3-iops-1",
+        "throughput_evidence_id": "aws-gp3-throughput-1"
+      },
+      "source_ids": [
+        "https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html",
+        "https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html"
+      ]
+    },
+    {
+      "action": "finish",
+      "rationale": "Evidence-derived sizing completed; no further model action is needed",
+      "arguments": {
+        "status": "conditional"
+      },
+      "result": {
+        "status": "ready",
+        "sizing": {
+          "sku": "gp3",
+          "required_iops": 6000,
+          "required_throughput_mib_s": 250,
+          "baseline_iops": 3000,
+          "baseline_throughput_mib_s": 125,
+          "additional_iops": 3000,
+          "additional_throughput_mib_s": 125,
+          "iops_evidence_id": "aws-gp3-iops-1",
+          "throughput_evidence_id": "aws-gp3-throughput-1"
+        }
+      },
+      "source_ids": [
+        "https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html",
+        "https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html"
+      ]
+    }
+  ]
+}
