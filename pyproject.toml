@@ -19,6 +19,8 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8,<9", "pytest-cov>=6,<7"]
+live-openai = ["openai>=2,<3"]
+live-anthropic = ["anthropic>=0.75,<1"]
 
 [project.scripts]
 diligence = "diligence.cli:main"

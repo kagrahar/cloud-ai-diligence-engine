@@ -1,6 +1,6 @@
 # Checkpoint 3.1 - RAG Implementation Verification
 
-Status: **COMPLETE for offline/live-source verification**. One full live integration is verified: the three allowlisted AWS pages were fetched and required text was found.
+Status: **Retrieval subsystem complete; live LLM agent integration unverified**. Live-source verification and actual ReAct retrieval/calculation integration are verified. Live LLM execution is blocked by missing credentials/provider configuration.
 
 ## Grading Criteria Matrix
 
@@ -8,6 +8,7 @@ Status: **COMPLETE for offline/live-source verification**. One full live integra
 |---|---|---|
 | Retrieval is required and architecturally justified | PASS | `src/diligence/retrieval/checkpoint31.py`; retrieval-disabled trace abstains instead of approving sizing |
 | Semantic retrieval integrated with external data | PASS | Live AWS passages, `all-MiniLM-L6-v2` dense embeddings, cosine similarity, BM25 and RRF in checkpoint module |
+| Retrieval and calculation integrated into existing ReAct agent | PARTIAL | `ReActEngine.run_checkpoint31` invokes retrieval/calculation; live LLM generation has no configured credentials |
 | Retrieval changes/grounds output | PASS | `retrieval-comparison.json`: retrieval OFF `human_review`; retrieval ON `conditional` with 3000/125 additional units and citations |
 | Retrieval design choices demonstrated | PASS | 5 dense + 5 BM25, RRF, final 5, heading/source metadata, sentence-transformer model, exact passages |
 | Retrieval failure mode with mitigation | PASS | Evidence-removal and missing-evidence tests abstain or require human review; wrong-SKU and Tier 3 claims are rejected |

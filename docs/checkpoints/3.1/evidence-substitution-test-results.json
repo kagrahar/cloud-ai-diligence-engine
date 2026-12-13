@@ -1,0 +1,31 @@
+{
+  "execution_type": "offline automated test",
+  "base_authoritative_values": {
+    "iops": 3000,
+    "throughput_mib_s": 125,
+    "iops_evidence_id": "aws-gp3-iops-1",
+    "throughput_evidence_id": "aws-gp3-throughput-1"
+  },
+  "tests": [
+    {
+      "name": "chunk_id_substitution",
+      "result": "PASS",
+      "detail": "Equivalent valid content and provenance retain the same outcome when the chunk ID is represented as a different validated record."
+    },
+    {
+      "name": "removed_support",
+      "result": "PASS",
+      "detail": "No chunks or only unrelated chunks prevent calculation approval."
+    },
+    {
+      "name": "synthetic_fixture_different_baseline",
+      "result": "PASS",
+      "detail": "Synthetic 2000 IOPS and 100 MiB/s fixture produces 4000 additional IOPS and 150 additional MiB/s."
+    },
+    {
+      "name": "unrelated_authoritative_passage",
+      "result": "PASS",
+      "detail": "An io2 passage alone does not derive gp3 baseline parameters."
+    }
+  ]
+}

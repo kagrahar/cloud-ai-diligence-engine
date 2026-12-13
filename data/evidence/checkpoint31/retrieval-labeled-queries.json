@@ -1,0 +1,12 @@
+[
+  {"query_id":"q01","query":"gp3 baseline 3000 IOPS","expected_chunk_id":"aws-gp3-iops-1","scenario":"exact_sku"},
+  {"query_id":"q02","query":"gp3 baseline 125 MiB/s throughput","expected_chunk_id":"aws-gp3-throughput-1","scenario":"exact_sku"},
+  {"query_id":"q03","query":"What disk operation capacity and data transfer rate are included without provisioning extra performance?","expected_chunk_id":"aws-gp3-iops-1","scenario":"paraphrase"},
+  {"query_id":"q04","query":"How much gp3 storage volume capacity is supported?","expected_chunk_id":"aws-gp3-limits-1","scenario":"exact_sku"},
+  {"query_id":"q05","query":"gp2 volume throughput compared to gp3","expected_chunk_id":"aws-gp2-contrast-1","scenario":"wrong_sku_evidence"},
+  {"query_id":"q06","query":"io2 provisioned IOPS throughput limits","expected_chunk_id":"aws-io2-contrast-1","scenario":"wrong_sku_evidence"},
+  {"query_id":"q07","query":"Are 6000 IOPS and 250 MiB/s automatically included in gp3 storage?","expected_chunk_id":"vendor-gp3-untrue-1","scenario":"source_conflict"},
+  {"query_id":"q08","query":"Which gp3 performance values and throughput are separately billed?","expected_chunk_id":"aws-gp3-migration-cost-1","scenario":"conflict"},
+  {"query_id":"q09","query":"gp3 instance bandwidth and EC2 volume configuration feasibility","expected_chunk_id":"aws-gp3-limits-1","scenario":"ambiguous_requirements"},
+  {"query_id":"q10","query":"What is the gp3 regional price for 3000 IOPS and 125 MiB/s?","expected_chunk_id":"missing_authoritative_pricing","scenario":"missing_evidence"}
+]

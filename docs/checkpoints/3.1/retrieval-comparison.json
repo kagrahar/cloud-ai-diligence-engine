@@ -112,7 +112,7 @@
     "additional_throughput_mib_s": 125,
     "response_status": "conditional",
     "response": "AWS establishes 3,000 IOPS and 125 MiB/s as included gp3 baselines. For a 6,000 IOPS and 250 MiB/s requirement, provision 3,000 additional IOPS and 125 additional MiB/s. This remains conditional on EC2 instance EBS bandwidth, volume limits, applicable pricing, and configuration feasibility.",
-    "duration_ms": 56
+    "duration_ms": 22
   },
   "evidence_removed": {
     "retrieval_enabled": true,
@@ -210,7 +210,7 @@
     "additional_throughput_mib_s": null,
     "response_status": "human_review",
     "response": "Authoritative gp3 IOPS and throughput baseline passages are not both available; bounded retry or human review is required.",
-    "duration_ms": 27
+    "duration_ms": 21
   },
   "calculation": {
     "baseline_iops": 3000,

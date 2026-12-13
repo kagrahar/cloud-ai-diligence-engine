@@ -173,6 +173,65 @@ def main(argv: list[str] | None = None) -> int:
         json.dumps(traces, indent=2), encoding="utf-8"
     )
 
+    from diligence.application.react import ExecutionLimits, ReActEngine
+    from diligence.infrastructure.fixtures import initial_state
+    from diligence.infrastructure.model_adapters import ConfiguredModelAdapter
+    from diligence.infrastructure.sqlite_store import SQLiteStore
+
+    agent_store = SQLiteStore(args.output / "agent-traces.sqlite3")
+    engine = ReActEngine(agent_store)
+
+    offline_results = {}
+    for name, retrieval_enabled, removed in (
+        ("retrieval_off", False, ()),
+        ("retrieval_on", True, ()),
+        ("evidence_removed", True, ("aws-gp3-iops-1", "aws-gp3-throughput-1")),
+    ):
+        state = initial_state("storage").model_copy(update={"case_id": f"checkpoint31-{name}"})
+        agent_result = engine.run_checkpoint31(
+            state,
+            retriever=retriever,
+            retrieval_enabled=retrieval_enabled,
+            evidence_removed=removed,
+            limits=ExecutionLimits(),
+        )
+        model_prompt = (
+            "Summarize this evidence-grounded gp3 assessment. "
+            "Do not approve unsupported sizing. "
+            + ("Retrieval output: " + json.dumps(comparison[name], default=str) if name in comparison else "")
+        )
+        model_execution = ConfiguredModelAdapter().complete(model_prompt)
+        offline_results[name] = {
+            "agent_status": agent_result.status,
+            "action_trace": [
+                {
+                    "action": event.action,
+                    "rationale": event.rationale,
+                    "arguments": event.arguments,
+                    "result": event.result,
+                    "source_ids": list(event.source_ids),
+                }
+                for event in agent_result.trace
+            ],
+            "model_execution": {
+                "mode": model_execution.mode,
+                "provider": model_execution.provider,
+                "model": model_execution.model,
+                "status": model_execution.status,
+                "latency_ms": model_execution.latency_ms,
+                "response_present": bool(model_execution.response),
+            },
+        }
+
+    (args.output / "live-agent-trace.json").write_text(
+        json.dumps({
+            "actual_live_llm_execution": False,
+            "reason": "No live model credential or configured provider is available in the workspace",
+            "executions": offline_results,
+        }, indent=2),
+        encoding="utf-8",
+    )
+
     print(json.dumps(comparison, indent=2))
     return 0
 

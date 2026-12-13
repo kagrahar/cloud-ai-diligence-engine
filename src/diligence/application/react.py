@@ -163,6 +163,153 @@ class ReActEngine:
         self.store.save_state(state)
         return ReActResult(state, tuple(trace), "ready")
 
+    def run_checkpoint31(
+        self,
+        state: AssessmentState,
+        retriever,
+        retrieval_enabled: bool,
+        limits: ExecutionLimits,
+        evidence_removed: tuple[str, ...] = (),
+    ) -> ReActResult:
+        trace: list[ActionTrace] = []
+        tool_calls = int(state.budget_counters.get("tool_calls", 0))
+
+        observe = ActionTrace(
+            action="observe",
+            rationale="Interpret gp3 workload: 6000 IOPS and 250 MiB/s",
+            arguments={"storage_type": "gp3", "required_iops": 6000, "required_throughput_mib_s": 250},
+            result={"missing_evidence": ["verified gp3 baseline IOPS", "verified gp3 baseline throughput"]},
+            source_ids=("workload-fixture",),
+        )
+        trace.append(observe)
+        self._persist_event(state.case_id, observe)
+
+        if not retrieval_enabled:
+            event = ActionTrace(
+                action="checkpoint31_retrieval",
+                rationale="Retrieval disabled by execution policy",
+                arguments={"retrieval_enabled": False},
+                result={"status": "blocked", "accepted_chunks": []},
+                source_ids=(),
+            )
+            trace.append(event)
+            self._persist_event(state.case_id, event)
+            paused = state.model_copy(update={"status": "paused", "case_version": "checkpoint31-v1"})
+            self.store.save_state(paused)
+            return ReActResult(paused, tuple(trace), "paused")
+
+        trace_query = "gp3 baseline IOPS throughput included with storage price"
+        assessment = retriever.assess(
+            trace_query,
+            retrieval_enabled=True,
+            evidence_removed=evidence_removed,
+        )
+        tool_calls += 1
+        retrieval_event = ActionTrace(
+            action="checkpoint31_retrieval",
+            rationale="Retrieve and apply source/SKU/tier applicability controls",
+            arguments={"query": trace_query, "sku": "gp3", "evidence_removed": list(evidence_removed)},
+            result={
+                "status": assessment.response_status,
+                "ranked_chunk_ids": [item.chunk.chunk_id for item in assessment.ranked],
+                "passed_chunk_ids": [chunk.chunk_id for chunk in assessment.passed_chunks],
+            },
+            source_ids=tuple(chunk.source_url for chunk in assessment.passed_chunks),
+        )
+        trace.append(retrieval_event)
+        self._persist_event(state.case_id, retrieval_event)
+
+        if assessment.additional_iops is None or assessment.additional_throughput is None:
+            paused_event = ActionTrace(
+                action="pause_missing_evidence",
+                rationale="Both validated baseline parameters are required before sizing",
+                arguments={"evidence_removed": list(evidence_removed)},
+                result={"status": "human_review"},
+            )
+            trace.append(paused_event)
+            self._persist_event(state.case_id, paused_event)
+            paused = state.model_copy(update={
+                "status": "paused",
+                "case_version": "checkpoint31-v1",
+                "budget_counters": {**state.budget_counters, "tool_calls": tool_calls},
+            })
+            self.store.save_state(paused)
+            return ReActResult(paused, tuple(trace), "paused")
+
+        from diligence.retrieval.evidence_calculation import derive_gp3_baselines
+
+        baselines = derive_gp3_baselines(tuple(assessment.passed_chunks))
+        if baselines is None:
+            paused_event = ActionTrace(
+                action="pause_missing_evidence_parameters",
+                rationale="Accepted evidence does not contain both valid gp3 baseline parameters",
+                arguments={"required_parameters": ["baseline_iops", "baseline_throughput"]},
+                result={"status": "human_review"},
+            )
+            trace.append(paused_event)
+            self._persist_event(state.case_id, paused_event)
+            paused = state.model_copy(update={
+                "status": "paused",
+                "case_version": "checkpoint31-v1",
+                "budget_counters": {**state.budget_counters, "tool_calls": tool_calls},
+            })
+            self.store.save_state(paused)
+            return ReActResult(paused, tuple(trace), "paused")
+
+        additional_iops = 6000 - baselines.iops.value
+        additional_throughput = 250 - baselines.throughput.value
+        if additional_iops < 0 or additional_throughput < 0:
+            paused_event = ActionTrace(
+                action="pause_invalid_requirement",
+                rationale="Required performance is below an evidence-derived baseline",
+                arguments={"baseline_iops": baselines.iops.value, "baseline_throughput": baselines.throughput.value},
+                result={"status": "human_review"},
+            )
+            trace.append(paused_event)
+            self._persist_event(state.case_id, paused_event)
+            paused = state.model_copy(update={"status": "paused", "case_version": "checkpoint31-v1"})
+            self.store.save_state(paused)
+            return ReActResult(paused, tuple(trace), "paused")
+
+        calculation_event = ActionTrace(
+            action="checkpoint31_calculation",
+            rationale="Calculate additional performance only from accepted evidence-derived baselines",
+            arguments={
+                "required_iops": 6000,
+                "baseline_iops": baselines.iops.value,
+                "required_throughput_mib_s": 250,
+                "baseline_throughput_mib_s": baselines.throughput.value,
+                "iops_evidence_id": baselines.iops.evidence_id,
+                "throughput_evidence_id": baselines.throughput.evidence_id,
+                "evidence_ids": [chunk.chunk_id for chunk in assessment.passed_chunks],
+            },
+            result={
+                "additional_iops": additional_iops,
+                "additional_throughput_mib_s": additional_throughput,
+            },
+            source_ids=tuple(chunk.source_url for chunk in assessment.passed_chunks),
+        )
+        trace.append(calculation_event)
+        self._persist_event(state.case_id, calculation_event)
+
+        terminate = ActionTrace(
+            action="terminate",
+            rationale="Evidence-grounded recommendation is conditional on instance, volume and pricing constraints",
+            arguments={"status": "ready"},
+            result={"status": "ready", "response": assessment.response},
+            source_ids=tuple(chunk.source_url for chunk in assessment.passed_chunks),
+        )
+        trace.append(terminate)
+        self._persist_event(state.case_id, terminate)
+
+        ready = state.model_copy(update={
+            "status": "ready_for_human",
+            "case_version": "checkpoint31-v1",
+            "budget_counters": {**state.budget_counters, "tool_calls": tool_calls + 1},
+        })
+        self.store.save_state(ready)
+        return ReActResult(ready, tuple(trace), "ready")
+
     def _observe(self, state: AssessmentState, rationale: str) -> ActionTrace:
         return ActionTrace(
             action="observe",
