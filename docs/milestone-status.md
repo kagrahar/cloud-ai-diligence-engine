@@ -415,6 +415,44 @@ Runbook: docs/m7-runbook.md
 - No browser screenshot or automated UI interaction run claimed
 - Human approval remains external
 
+## M8 - Evaluation, Comparison, and Release
+
+Status: Implemented offline baseline on `feature/m8-evaluation-release`; release gate remains blocked by unmeasured required evidence.
+
+### Completed
+
+- 18-case labeled synthetic dataset
+- 5 tuning cases and 13 holdout cases
+- Prompt-only, single-agent ReAct+RAG, and full multi-agent+ToT runner
+- Synthetic conflict and escalation metrics
+- Unauthorized-action counter
+- Fail-closed release gate
+- M8 runbook and release evidence
+- ADR-0009
+
+### Actual offline results
+
+```text
+pytest tests/test_m8_acceptance.py tests/test_m8_runner.py tests/test_m8_release.py -q
+6 passed
+
+diligence.cli evaluate-m8
+5 tuning / 13 holdout
+status accuracy: 1.0 for all three modes on synthetic labels
+synthetic conflict recall/precision: 1.0
+synthetic escalation recall: 1.0
+unauthorized actions: 0
+release_gate: blocked_unmeasured_required_gates
+```
+
+### Required unmeasured gates
+
+- Claim groundedness/Ragas plus citation audit
+- Independent TCO zero-variance evidence
+- Independent manual architecture oversight baseline
+- Configured live model/eval reruns
+- Production readiness assertion
+
 ### M8 readiness
 
 M7 is ready for lead architect review. M8 must not start without explicit approval.

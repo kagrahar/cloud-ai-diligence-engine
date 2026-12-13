@@ -64,6 +64,10 @@ def build_parser() -> argparse.ArgumentParser:
     checkpoint31 = subcommands.add_parser("checkpoint31", help="Run the Checkpoint 3.1 retrieval verification")
     checkpoint31.add_argument("--refresh", action="store_true")
     checkpoint31.add_argument("--output", default="docs/checkpoints/3.1")
+
+    evaluate = subcommands.add_parser("evaluate-m8", help="Run the M8 offline labeled evaluation baseline")
+    evaluate.add_argument("--cases", default="data/evals/m8_labeled_cases.json")
+    evaluate.add_argument("--output", default="evals/m8_actual_results.json")
     return parser
 
 
@@ -73,6 +77,26 @@ def main() -> int:
         for workload_id in ("storage", "gpu", "regional-dr"):
             workload = workload_by_id(workload_id)
             print(f"{workload_id}: {workload.workload_id}")
+        return 0
+
+    if args.command == "evaluate-m8":
+        import json
+
+        from diligence.evaluation.runner import EvaluationRunner
+
+        report = EvaluationRunner(args.cases).run()
+        from diligence.evaluation.release import evaluate_release
+
+        release = evaluate_release(report)
+        report["release_gate"] = {
+            "status": release.status,
+            "failures": list(release.failures),
+        }
+        output = Path(args.output)
+        output.parent.mkdir(parents=True, exist_ok=True)
+        output.write_text(json.dumps(report, indent=2), encoding="utf-8")
+        print(json.dumps(report, indent=2))
+        print(f"report={output}")
         return 0
 
     if args.command == "checkpoint31":
