@@ -60,6 +60,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     export = subcommands.add_parser("export-memo", help="Export an M7 draft memo")
     export.add_argument("--output-dir", default=".data/m7")
+
+    checkpoint31 = subcommands.add_parser("checkpoint31", help="Run the Checkpoint 3.1 retrieval verification")
+    checkpoint31.add_argument("--refresh", action="store_true")
+    checkpoint31.add_argument("--output", default="docs/checkpoints/3.1")
     return parser
 
 
@@ -70,6 +74,14 @@ def main() -> int:
             workload = workload_by_id(workload_id)
             print(f"{workload_id}: {workload.workload_id}")
         return 0
+
+    if args.command == "checkpoint31":
+        from scripts.checkpoint31_verify import main as checkpoint31_main
+
+        argv = ["--output", args.output]
+        if args.refresh:
+            argv.insert(0, "--refresh")
+        return checkpoint31_main(argv)
 
     if args.command == "export-memo":
         from diligence.reporting.memo import DiligenceMemo, export_docx, export_markdown
