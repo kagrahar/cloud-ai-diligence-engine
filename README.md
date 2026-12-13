@@ -28,6 +28,8 @@ The repository currently has an isolated `.venv` prepared in the workspace.
 & .\.venv\Scripts\python.exe -m diligence.cli tot --max-depth 3 --max-nodes 30
 & .\.venv\Scripts\python.exe -m diligence.cli multi-agent --case-id m5-storage
 & .\.venv\Scripts\python.exe -m diligence.cli safety-check
+& .\.venv\Scripts\python.exe -m diligence.cli export-memo --output-dir .data/m7
+& .\.venv\Scripts\python.exe -m streamlit run src/diligence/ui/app.py
 ```
 
 ## Synthetic data
