@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+    <html xmlns="http://www.w3.org/1999/xhtml" lang="en-US"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8" /><title>Amazon EBS General Purpose SSD volumes - Amazon EBS</title><meta name="viewport" content="width=device-width,initial-scale=1" /><meta name="assets_root" content="/assets" /><meta name="target_state" content="general-purpose" /><meta name="default_state" content="general-purpose" /><link rel="icon" type="image/ico" href="/assets/images/favicon.ico" /><link rel="shortcut icon" type="image/ico" href="/assets/images/favicon.ico" /><link rel="canonical" href="https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html" /><link rel="alternate" type="text/markdown" href="https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.md" title="Markdown version" /><meta name="description" content="Learn about the performance characteristics of Amazon EBS General Purpose SSD (gp2 and gp3) volumes." /><meta name="deployment_region" content="IAD" /><meta name="product" content="Amazon EBS" /><meta name="guide" content="User Guide" /><meta name="abstract" content="Insert abstract text" /><meta name="guide-locale" content="en_us" /><meta name="tocs" content="toc-contents.json" /><link rel="canonical" href="https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html" /><link rel="alternate" href="https://docs.aws.amazon.com/id_id/ebs/latest/userguide/general-purpose.html" hreflang="id-id" /><link rel="alternate" href="https://docs.aws.amazon.com/id_id/ebs/latest/userguide/general-purpose.html" hreflang="id" /><link rel="alternate" href="https://docs.aws.amazon.com/de_de/ebs/latest/userguide/general-purpose.html" hreflang="de-de" /><link rel="alternate" href="https://docs.aws.amazon.com/de_de/ebs/latest/userguide/general-purpose.html" hreflang="de" /><link rel="alternate" href="https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html" hreflang="en-us" /><link rel="alternate" href="https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html" hreflang="en" /><link rel="alternate" href="https://docs.aws.amazon.com/es_es/ebs/latest/userguide/general-purpose.html" hreflang="es-es" /><link rel="alternate" href="https://docs.aws.amazon.com/es_es/ebs/latest/userguide/general-purpose.html" hreflang="es" /><link rel="alternate" href="https://docs.aws.amazon.com/fr_fr/ebs/latest/userguide/general-purpose.html" hreflang="fr-fr" /><link rel="alternate" href="https://docs.aws.amazon.com/fr_fr/ebs/latest/userguide/general-purpose.html" hreflang="fr" /><link rel="alternate" href="https://docs.aws.amazon.com/it_it/ebs/latest/userguide/general-purpose.html" hreflang="it-it" /><link rel="alternate" href="https://docs.aws.amazon.com/it_it/ebs/latest/userguide/general-purpose.html" hreflang="it" /><link rel="alternate" href="https://docs.aws.amazon.com/ja_jp/ebs/latest/userguide/general-purpose.html" hreflang="ja-jp" /><link rel="alternate" href="https://docs.aws.amazon.com/ja_jp/ebs/latest/userguide/general-purpose.html" hreflang="ja" /><link rel="alternate" href="https://docs.aws.amazon.com/ko_kr/ebs/latest/userguide/general-purpose.html" hreflang="ko-kr" /><link rel="alternate" href="https://docs.aws.amazon.com/ko_kr/ebs/latest/userguide/general-purpose.html" hreflang="ko" /><link rel="alternate" href="https://docs.aws.amazon.com/pt_br/ebs/latest/userguide/general-purpose.html" hreflang="pt-br" /><link rel="alternate" href="https://docs.aws.amazon.com/pt_br/ebs/latest/userguide/general-purpose.html" hreflang="pt" /><link rel="alternate" href="https://docs.aws.amazon.com/zh_cn/ebs/latest/userguide/general-purpose.html" hreflang="zh-cn" /><link rel="alternate" href="https://docs.aws.amazon.com/zh_tw/ebs/latest/userguide/general-purpose.html" hreflang="zh-tw" /><link rel="alternate" href="https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html" hreflang="x-default" /><meta name="feedback-item" content="EBS" /><meta name="this_doc_product" content="Amazon EBS" /><meta name="this_doc_guide" content="User Guide" /><head xmlns="http://www.w3.org/1999/xhtml"> <script defer="" src="/assets/r/awsdocs-doc-page.2.0.0.js"></script><link href="/assets/r/awsdocs-doc-page.2.0.0.css" rel="stylesheet"/></head>
+<script defer="" id="awsc-panorama-bundle" type="text/javascript" src="https://prod.pa.cdn.uis.awsstatic.com/panorama-nav-init.js" data-config="{'appEntity':'aws-documentation','region':'us-east-1','service':'ebs'}"></script><meta id="panorama-serviceSubSection" value="User Guide" /><meta id="panorama-serviceConsolePage" value="Amazon EBS General Purpose SSD volumes" /></head><body class="awsdocs awsui"><div class="awsdocs-container"><p><a href="general-purpose.md">View a markdown version of this page</a></p><awsdocs-header></awsdocs-header><awsui-app-layout id="app-layout" class="awsui-util-no-gutters" ng-controller="ContentController as $ctrl" header-selector="awsdocs-header" navigation-hide="false" navigation-width="$ctrl.navWidth" navigation-open="$ctrl.navOpen" navigation-change="$ctrl.onNavChange($event)" tools-hide="$ctrl.hideTools" tools-width="$ctrl.toolsWidth" tools-open="$ctrl.toolsOpen" tools-change="$ctrl.onToolsChange($event)"><div id="guide-toc" dom-region="navigation"><awsdocs-toc></awsdocs-toc></div><div id="main-column" dom-region="content" tabindex="-1"><awsdocs-view class="awsdocs-view"><div id="awsdocs-content"><head><title>Amazon EBS General Purpose SSD volumes - Amazon EBS</title><meta name="pdf" content="/pdfs/ebs/latest/userguide/ebs-ug.pdf#general-purpose" /><meta name="rss" content="amazon-ebs-user-guide-updates.rss" /><meta name="forums" content="https://repost.aws/tags/TAQngny0JOSqmKzdPtGiZZ2w" /><meta name="feedback" content="https://docs.aws.amazon.com/forms/aws-doc-feedback?hidden_service_name=EBS&amp;topic_url=https://docs.aws.amazon.com/en_us/ebs/latest/userguide/general-purpose.html" /><meta name="feedback-yes" content="feedbackyes.html?topic_url=https://docs.aws.amazon.com/en_us/ebs/latest/userguide/general-purpose.html" /><meta name="feedback-no" content="feedbackno.html?topic_url=https://docs.aws.amazon.com/en_us/ebs/latest/userguide/general-purpose.html" /><meta name="keywords" content="Amazon EBS,ebs,EBS volume,EBS storage,Block storage for EC2 instance,Block-level storage for EC2,hard drive for EC2 instance,EBS volume types,gp3,gp2,io2,Block Express,io1,st1,sc1,SSD EBS storage,HDD EBS storage,EBS general purpose,EBS General Purpose SSD volumes,General Purpose SSD volumes,gp3 volumes,gp2 volumes" /><script type="application/ld+json">
+{
+    "@context" : "https://schema.org",
+    "@type" : "BreadcrumbList",
+    "itemListElement" : [
+      {
+        "@type" : "ListItem",
+        "position" : 1,
+        "name" : "AWS",
+        "item" : "https://aws.amazon.com"
+      },
+      {
+        "@type" : "ListItem",
+        "position" : 2,
+        "name" : "Amazon EBS",
+        "item" : "https://docs.aws.amazon.com/ebs/index.html"
+      },
+      {
+        "@type" : "ListItem",
+        "position" : 3,
+        "name" : "User Guide",
+        "item" : "https://docs.aws.amazon.com/ebs/latest/userguide"
+      },
+      {
+        "@type" : "ListItem",
+        "position" : 4,
+        "name" : "Amazon EBS volumes",
+        "item" : "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-volumes.html"
+      },
+      {
+        "@type" : "ListItem",
+        "position" : 5,
+        "name" : "Amazon EBS volume types",
+        "item" : "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-volume-types.html"
+      },
+      {
+        "@type" : "ListItem",
+        "position" : 6,
+        "name" : "Amazon EBS General Purpose SSD volumes",
+        "item" : "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-volume-types.html"
+      }
+    ]
+}
+</script></head><body><div id="main"><div style="display: none"><a href="/pdfs/ebs/latest/userguide/ebs-ug.pdf#general-purpose" target="_blank" rel="noopener noreferrer" title="Open PDF"></a></div><div id="breadcrumbs" class="breadcrumb"><a href="/index.html">Documentation</a><a href="/ebs/index.html">Amazon EBS</a><a href="what-is-ebs.html">User Guide</a></div><div id="page-toc-src"><a href="#gp3a-ebs-volume-type">General Purpose Adaptive SSD (gp3a) volumes</a><a href="#gp3-ebs-volume-type">General Purpose SSD (gp3) volumes</a><a href="#EBSVolumeTypes_gp2">General Purpose SSD (gp2) volumes</a></div><div id="main-content" class="awsui-util-container"><div id="main-col-body"><awsdocs-language-banner data-service="$ctrl.pageService"></awsdocs-language-banner><h1 class="topictitle" id="general-purpose">Amazon EBS General Purpose SSD volumes</h1><div class="awsdocs-page-header-container"><awsdocs-page-header></awsdocs-page-header><awsdocs-filter-selector id="awsdocs-filter-selector"></awsdocs-filter-selector></div><p>General Purpose (<code class="code">gp3</code> and <code class="code">gp2</code>) and General Purpose Adaptive (<code class="code">gp3a</code>)
+        volumes are backed by solid-state drives (SSD). They balance price and performance for a wide
+        variety of transactional workloads. We recommend these volumes for most workloads.</p><p>Amazon EBS offers the following types of General Purpose SSD volumes:</p><div class="highlights" id="inline-topiclist"><h2 class="awsdocs-topiclist-title">Types</h2><ul><li><p><a href="#gp3a-ebs-volume-type">General Purpose Adaptive SSD (gp3a) volumes</a></p></li><li><p><a href="#gp3-ebs-volume-type">General Purpose SSD (gp3) volumes</a></p></li><li><p><a href="#EBSVolumeTypes_gp2">General Purpose SSD (gp2) volumes</a></p></li></ul></div>
+        <h2 id="gp3a-ebs-volume-type">General Purpose Adaptive SSD (gp3a) volumes</h2>
+        <p>General Purpose Adaptive Volumes (<code class="code">gp3a</code>) are suited for a wide variety of
+          general purpose workloads and charge only for the storage that you use, not the provisioned
+          volume size. This lets you size a volume for future growth without paying for unused storage.
+          It also means that you don't need to constantly grow your volume using Elastic Volumes as the
+          data grows, or shrink it through complex copy operations. You can provision and scale IOPS and
+          throughput independent of the volume size. <code class="code">gp3a</code> volumes are a companion to
+          <code class="code">gp3</code> volumes. They're designed for long-running workloads that have cyclical
+          storage patterns, or whose storage growth is hard to predict. To choose between them, consider
+          your application, your typical storage utilization, and your performance requirements. For more
+          information, see <a href="#choose-gp3a-gp3">How to choose between gp3a and gp3 volumes</a>.</p>
+        
+         
+          <h6 class="awsdocs-block-title">Billing model</h6>
+          <p><code class="code">gp3a</code> volumes are billed for the storage that you use, in two tiers. When
+            the used storage on a volume passes 500 GiB, the per-GiB rate drops, so <code class="code">gp3a</code>
+            volumes become more cost-effective as they grow. Unlike <code class="code">gp3</code> volumes,
+            <code class="code">gp3a</code> volumes don't include baseline IOPS or throughput, which are billed
+            separately, based on the values that you provision. For more information, see
+            <a href="https://aws.amazon.com/ebs/pricing/" rel="noopener noreferrer" target="_blank"><span>Amazon EBS Pricing</span><awsui-icon class="awsdocs-link-icon" name="external"></awsui-icon></a>.</p>
+         
+        
+         
+          <h6 class="awsdocs-block-title">Durability and Latency</h6>
+          <p><code class="code">gp3a</code> volumes provide single-digit millisecond latency and 99.8 percent to
+            99.9 percent volume durability with an annual failure rate (AFR) no higher than 0.2
+            percent, which translates to a maximum of two volume failures per 1,000 running volumes
+            over a one-year period. AWS designs <code class="code">gp3a</code> volumes to deliver their
+            provisioned performance 99 percent of the time. These characteristics are the same as for
+            <code class="code">gp3</code> volumes.</p>
+         
+        
+        <div class="awsdocs-note awsdocs-tip"><div class="awsdocs-note-title"><awsui-icon name="status-info" variant="link"></awsui-icon><div class="awsdocs-block-title">Tip</div></div><div class="awsdocs-note-text"><p>For latency-sensitive workloads, we recommend that you use <code class="code">io2a</code> volumes. 
+            <code class="code">io2a</code> volumes are designed to deliver an average latency of under 500
+            microseconds for 16KiB I/O operations. <code class="code">io2a</code> volumes also deliver better
+            outlier latency compared to General Purpose volumes, reducing the frequency of I/Os
+            exceeding 800 microseconds by over 10 times. For more information, see <a href="./provisioned-iops.html#io2a-ebs-volume-type">Provisioned IOPS Adaptive SSD (io2a) volumes</a>.</p></div></div>
+        
+         
+          <h6 class="awsdocs-block-title">Volume specifications</h6>
+          <p><code class="code">gp3a</code> volumes support the same specifications as <code class="code">gp3</code> volumes:
+            volume sizes up to 64 TiB, up to 80,000 IOPS, and up to 2,000 MiB/s of throughput.</p>
+         
+        
+        <p><code class="code">gp3a</code> volumes differ from <code class="code">gp3</code> volumes in the following
+          ways:</p>
+        <div class="itemizedlist">
+           
+           
+           
+        <ul class="itemizedlist"><li class="listitem">
+            <p>Storage is billed based on the amount of data stored on the volume (used storage),
+              not the provisioned volume size.</p>
+          </li><li class="listitem">
+            <p>Unlike <code class="code">gp3</code> volumes, <code class="code">gp3a</code> volumes do not include baseline
+              IOPS or throughput with the price of storage. You provision IOPS and throughput
+              separately and are billed for the values that you provision. <code class="code">gp3a</code> volumes
+              have a minimum of 1,000 provisioned IOPS and 125 MiB/s provisioned throughput.</p>
+          </li><li class="listitem">
+            <p><code class="code">gp3a</code> volumes are not available as Multi-AZ volumes. If you need a
+              Multi-AZ volume, use a <code class="code">gp3</code> volume instead.</p>
+          </li></ul></div>
+        
+         
+          <h6 class="awsdocs-block-title">Migrate to gp3a from gp3</h6>
+          <p>You can change a <code class="code">gp3</code> volume to <code class="code">gp3a</code> by using Elastic Volumes.
+            Once the modification is completed, the billing model changes and it doesn't interrupt your
+            Amazon EC2 instance. For more information, see <a href="./ebs-modify-volume.html">Modify an Amazon EBS volume using Elastic Volumes operations</a>.</p>
+         
+        
+        <p>When you modify a volume from <code class="code">gp3</code> to <code class="code">gp3a</code>, the TrimOnAttach
+          property is set to enabled by default, unless you override it. However, the change takes
+          effect only after a one-time detach and reattach of the volume. Once TRIM is enabled on the
+          volume and your operating system issues TRIM for deleted data, Amazon EBS can exclude deleted
+          blocks from your bill. For more information, see <a href="./ebs-trim.html">Amazon EBS volumes TRIM support</a>.</p>
+        
+         
+          <h3 id="choose-gp3a-gp3">How to choose between gp3a and gp3 volumes</h3>
+          <p>Use the following guidelines:</p>
+          <div class="itemizedlist">
+             
+             
+             
+             
+             
+          <ul class="itemizedlist"><li class="listitem">
+              <p>Volumes smaller than 250 GiB provisioned size: use <code class="code">gp3</code>. For more
+                information, see <a href="#gp3-ebs-volume-type">General Purpose SSD (gp3) volumes</a>.</p>
+            </li><li class="listitem">
+              <p>Volumes larger than 1.5 TiB provisioned size: use <code class="code">gp3a</code>.</p>
+            </li><li class="listitem">
+              <p>Volumes with more than 250 GiB of unused space typically: use
+                <code class="code">gp3a</code>.</p>
+            </li><li class="listitem">
+              <p>All other volumes: use <code class="code">gp3</code>.</p>
+            </li><li class="listitem">
+              <p>For more detailed recommendations for which volumes would be more cost-effective on
+                <code class="code">gp3a</code> across your account, use AWS Compute Optimizer. For more
+                information, see <a href="https://docs.aws.amazon.com/compute-optimizer/latest/ug/view-ebs-recommendations.html">Viewing Amazon EBS volume
+                  recommendations</a> in the <a href="https://docs.aws.amazon.com/compute-optimizer/latest/ug/what-is-compute-optimizer.html">AWS Compute
+                  Optimizer User Guide</a>.</p>
+            </li></ul></div>
+         
+       
+        <h2 id="gp3-ebs-volume-type">General Purpose SSD (gp3) volumes</h2>
+        <p>General Purpose SSD (gp3) volumes help to provide the right balance of price and performance for most
+          applications. You can scale volume performance independently of volume size, so you can
+          provision the performance you need without adding storage capacity. Additionally, gp3
+          volumes offer a 20 percent lower price per GiB than General Purpose SSD (gp2) volumes.</p>
+        
+        <p>Use <code class="code">gp3</code> volumes for small volumes, ephemeral workloads, and boot volumes.
+          For larger volumes, or for long-running workloads with cyclical or hard-to-predict storage
+          growth, consider <code class="code">gp3a</code> volumes instead. For more information, see <a href="#gp3a-ebs-volume-type">General Purpose Adaptive SSD (gp3a) volumes</a>.</p>
+        
+        <p>gp3 volumes provide single-digit millisecond latency and 99.8 percent to 99.9 percent
+          volume durability with an annual failure rate (AFR) no higher than 0.2 percent, which
+          translates to a maximum of two volume failures per 1,000 running volumes over a one-year
+          period. AWS designs gp3 volumes to deliver their provisioned performance 99 percent of
+          the time.</p>
+        
+        <div class="highlights" id="inline-topiclist"><h2 class="awsdocs-topiclist-title">Contents</h2><ul><li><p><a href="#gp3-performance">gp3 volume performance</a></p></li><li><p><a href="#gp3-sie">gp3 volume size</a></p></li><li><p><a href="#migrate-to-gp3">Migrate to gp3 from gp2</a></p></li></ul></div>
+        
+         
+          <h3 id="gp3-performance">gp3 volume performance</h3>
+          
+          <div class="awsdocs-note awsdocs-tip"><div class="awsdocs-note-title"><awsui-icon name="status-info" variant="link"></awsui-icon><div class="awsdocs-block-title">Tip</div></div><div class="awsdocs-note-text"><p>gp3 volumes do not use burst performance. They can indefinitely sustain their full
+              provisioned IOPS and throughput performance.</p></div></div>
+          
+           
+            <h6 class="awsdocs-block-title">IOPS performance</h6>
+            <p>gp3 volumes deliver a consistent baseline IOPS performance of 3,000 IOPS, which is 
+              included with the price of storage. You can provision additional IOPS (up to a maximum 
+              of 80,000) for an additional cost at a ratio of 500 IOPS per GiB of volume size. Maximum 
+              IOPS can be provisioned for volumes 160 GiB or larger (500 IOPS per GiB × 160 GiB = 80,000 
+              IOPS).</p>
+           
+          
+           
+            <h6 class="awsdocs-block-title">Throughput performance</h6>
+            <p>gp3 volumes deliver a consistent baseline throughput performance of 125 MiB/s,
+              which is included with the price of storage. You can provision additional throughput
+              (up to a maximum of 2,000 MiB/s) for an additional cost at a ratio of 0.25 MiB/s per
+              provisioned IOPS. Maximum throughput can be provisioned at 8,000 IOPS or higher and 16
+              GiB or larger (8,000 IOPS × 0.25 MiB/s per IOPS = 2,000 MiB/s).</p>
+           
+          
+          <div class="awsdocs-note"><div class="awsdocs-note-title"><awsui-icon name="status-info" variant="link"></awsui-icon><div class="awsdocs-block-title">Note</div></div><div class="awsdocs-note-text"><p>On Outposts, gp3 volumes support sizes up to 16 TiB, IOPS up to 16,000, and throughput 
+              up to 1,000 MiB/s.</p></div></div>
+          
+          
+         
+        
+        
+         
+          <h3 id="gp3-sie">gp3 volume size</h3>
+          <p>A gp3 volume can range in size from 1 GiB to 64 TiB.</p>
+         
+        
+        
+        
+         
+          <h3 id="migrate-to-gp3">Migrate to gp3 from gp2</h3>
+          <p>If you are currently using gp2 volumes, you can migrate your volumes to gp3 using 
+            <a href="./ebs-modify-volume.html">Modify an Amazon EBS volume using Elastic Volumes operations</a> operations. You can use 
+            Amazon EBS Elastic Volumes operations to modify the volume type, IOPS, and throughput of your 
+            existing volumes without interrupting your Amazon EC2 instances. When using the console to create 
+            a volume or to create an AMI from a snapshot, General Purpose SSD <code class="code">gp3</code> is the default selection for volume 
+            type. In other cases, <code class="code">gp2</code> is the default selection. In these cases, you can select <code class="code">gp3</code> as 
+            the volume type instead of using <code class="code">gp2</code>.</p>
+          
+          <p>To find out how much you can save by migrating your gp2 volumes to gp3, use the 
+            <a href="https://d1.awsstatic.com/product-marketing/Storage/EBS/gp2_gp3_CostOptimizer.dd5eac2187ef7678f4922fcc3d96982992964ba5.xlsx" rel="noopener noreferrer" target="_blank"><span>Amazon EBS gp2 to gp3 migration cost savings 
+            calculator</span><awsui-icon class="awsdocs-link-icon" name="external"></awsui-icon></a>.</p>
+         
+       
+        <h2 id="EBSVolumeTypes_gp2">General Purpose SSD (gp2) volumes</h2>
+        <p>They offer cost-effective storage that is ideal for a broad range of transactional 
+          workloads. With <code class="code">gp2</code> volumes, performance scales with volume size.</p>
+        
+        <div class="awsdocs-note awsdocs-tip"><div class="awsdocs-note-title"><awsui-icon name="status-info" variant="link"></awsui-icon><div class="awsdocs-block-title">Tip</div></div><div class="awsdocs-note-text"><p><code class="code">gp3</code> volumes are the latest generation of General Purpose SSD volumes. They offer more predictable
+            performance scaling and prices that are up to 20 percent lower than <code class="code">gp2</code> volumes. For
+            more information, see <a href="#gp3-ebs-volume-type">General Purpose SSD (gp3) volumes</a>. </p><p>To find out how much you can save by migrating your <code class="code">gp2</code> volumes to <code class="code">gp3</code>, use the 
+            <a href="https://d1.awsstatic.com/product-marketing/Storage/EBS/gp2_gp3_CostOptimizer.dd5eac2187ef7678f4922fcc3d96982992964ba5.xlsx" rel="noopener noreferrer" target="_blank"><span>Amazon EBS gp2 to gp3 migration cost savings 
+              calculator</span><awsui-icon class="awsdocs-link-icon" name="external"></awsui-icon></a>.</p></div></div>
+        
+        <p><code class="code">gp2</code> volumes provide single-digit millisecond latency and 99.8 percent to 99.9
+          percent volume durability with an annual failure rate (AFR) no higher than 0.2 percent,
+          which translates to a maximum of two volume failures per 1,000 running volumes over a
+          one-year period. AWS designs <code class="code">gp2</code> volumes to deliver their provisioned performance 99
+          percent of the time.</p>
+        
+        <div class="highlights" id="inline-topiclist"><h2 class="awsdocs-topiclist-title">Contents</h2><ul><li><p><a href="#gp2-performance">gp2 volume performance</a></p></li><li><p><a href="#gp2-size">gp2 volume size</a></p></li></ul></div>
+        
+         
+          <h3 id="gp2-performance"><code class="code">gp2</code> volume performance</h3>
+           
+            <h6 class="awsdocs-block-title">IOPS performance</h6>
+            <p>Baseline IOPS performance scales linearly between a minimum of 100 
+              and a maximum of 16,000 at a rate of 3 IOPS per GiB of 
+              volume size. IOPS performance is provisioned as follows:</p>
+           
+          <div class="itemizedlist">
+             
+             
+             
+          <ul class="itemizedlist"><li class="listitem">
+              <p>Volumes 33.33 GiB and smaller are provisioned with the minimum of 100 IOPS.</p>
+            </li><li class="listitem">
+              <p>Volumes larger than 33.33 GiB are provisioned with 3 IOPS per GiB of volume size 
+                up to the maximum of 16,000 IOPS, which is reached at 5,334 GiB (3 X 5,334).</p>
+            </li><li class="listitem">
+              <p>Volumes 5,334 GiB and larger are provisioned with 16,000 IOPS.</p>
+            </li></ul></div>
+          
+          <p><code class="code">gp2</code> volumes smaller than 1 TiB (and that are provisioned with less than 3,000
+            IOPS) can <b>burst</b> to 3,000 IOPS when needed for an
+            extended period of time. A volume's ability to burst is governed by I/O credits. When
+            I/O demand is greater than baseline performance, the volume <b>spends
+              I/O credits</b> to burst to the required performance level (up to 3,000 IOPS).
+            While bursting, I/O credits are not accumulated and they are spent at the rate of IOPS 
+            that is being used above baseline IOPS (spend rate = burst IOPS - baseline IOPS). The 
+            more I/O credits a volume has accrued, the longer it can sustain its burst performance. 
+            You can calculate <b>Burst duration</b> as follows:</p>
+          <pre class="programlisting"><div class="code-btn-container"></div><!--DEBUG: cli (none)--><code class="nohighlight">                        (I/O credit balance)
+Burst duration  =  ------------------------------
+                   (Burst IOPS) - (Baseline IOPS)</code></pre>
+          
+          <p>When I/O demand drops to baseline performance level or lower, the volume starts to
+            <b>earn I/O credits</b> at a rate of 3 I/O credits per GiB of 
+            volume size per second. Volumes have an <b>I/O credit accrual 
+              limit</b> of 5.4 million I/O credits, which is enough to sustain the maximum 
+            burst performance of 3,000 IOPS for at least 30 minutes.</p>
+          
+          <div class="awsdocs-note"><div class="awsdocs-note-title"><awsui-icon name="status-info" variant="link"></awsui-icon><div class="awsdocs-block-title">Note</div></div><div class="awsdocs-note-text"><p>Each volume receives an initial I/O credit balance of 5.4 million I/O credits, which
+              provides a fast initial boot cycle for boot volumes and a good bootstrapping experience 
+              for other applications.</p></div></div>
+          
+          <p>The following table lists example volume sizes and the associated baseline performance
+            of the volume, the burst duration (when starting with 5.4 million I/O credits), and the
+            time needed to refill an empty I/O credits balance.</p>
+          <div class="table-container"><div class="table-contents"><table id="d0e1"><thead>
+                <tr>
+                  <th>Volume size (GiB)</th>
+                  <th>Baseline performance (IOPS)</th>
+                  <th>Burst duration at 3,000 IOPS (seconds)</th>
+                  <th>Time to refill empty credit balance (seconds)</th>
+                </tr>
+              </thead>
+                <tr>
+                  <td tabindex="-1">
+                    <p>1 to 33.33</p>
+                  </td>
+                  <td tabindex="-1">
+                    <p>100</p>
+                  </td>
+                  <td tabindex="-1">
+                    <p>1,862</p>
+                  </td>
+                  <td tabindex="-1">54,000</td>
+                </tr>
+                <tr>
+                  <td tabindex="-1">
+                    <p>100</p>
+                  </td>
+                  <td tabindex="-1">
+                    <p>300</p>
+                  </td>
+                  <td tabindex="-1">
+                    <p>2,000</p>
+                  </td>
+                  <td tabindex="-1">18,000</td>
+                </tr>
+                <tr>
+                  <td tabindex="-1">
+                    <p>334 (min size for max throughput)</p>
+                  </td>
+                  <td tabindex="-1">1,002</td>
+                  <td tabindex="-1">
+                    <p>2,703</p>
+                  </td>
+                  <td tabindex="-1">
+                    <p>5,389</p>
+                  </td>
+                </tr>
+               
+                <tr>
+                  <td tabindex="-1">
+                    <p>750</p>
+                  </td>
+                  <td tabindex="-1">
+                    <p>2,250</p>
+                  </td>
+                  <td tabindex="-1">
+                    <p>7,200</p>
+                  </td>
+                  <td tabindex="-1">2,400</td>
+                </tr>
+                <tr>
+                  <td tabindex="-1">
+                    <p>1,000</p>
+                  </td>
+                  <td tabindex="-1">
+                    <p>3,000</p>
+                  </td>
+                  <td tabindex="-1">
+                    <p>N/A*</p>
+                  </td>
+                  <td tabindex="-1">
+                    <p>N/A*</p>
+                  </td>
+                </tr>
+                <tr>
+                  <td tabindex="-1">
+                    <p>5,334 (min size for max IOPS) and larger</p>
+                  </td>
+                  <td tabindex="-1">
+                    <p>16,000</p>
+                  </td>
+                  <td tabindex="-1">
+                    <p>N/A*</p>
+                  </td>
+                  <td tabindex="-1">
+                    <p>N/A*</p>
+                  </td>
+                </tr>
+              </table></div></div>
+          <p>* The baseline performance of the volume exceeds the maximum burst performance.</p>
+          <p>You can monitor the I/O credit balance for a volume using the Amazon EBS
+              <code class="code">BurstBalance</code> metric in Amazon CloudWatch. This metric shows the percentage of I/O
+            credits for <code class="code">gp2</code> remaining. For more information, see <a href="./ebs-io-characteristics.html">Amazon EBS I/O characteristics and monitoring</a>. You can set
+            an alarm that notifies you when the <code class="code">BurstBalance</code> value falls to a certain
+            level. For more information, see <a href="https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/AlarmThatSendsEmail.html">
+              Creating CloudWatch Alarms</a>.</p>
+          
+           
+            <h6 class="awsdocs-block-title">Throughput performance</h6>
+            <p></p>
+           
+          <p><code class="code">gp2</code> volumes deliver throughput between 128 MiB/s and 250 MiB/s, depending on the 
+            volume size. Throughput performance is provisioned as follows:</p>
+          <div class="itemizedlist">
+             
+             
+             
+          <ul class="itemizedlist"><li class="listitem">
+              <p>Volumes that are 170 GiB and smaller deliver a maximum throughput of 128 MiB/s.</p>
+            </li><li class="listitem">
+              <p>Volumes larger than 170 GiB but smaller than 334 GiB can burst to a maximum 
+                throughput of 250 MiB/s.</p>
+            </li><li class="listitem">
+              <p>Volumes that are 334 GiB and larger deliver 250 MiB/s.</p>
+            </li></ul></div>
+          <p>Throughput for a <code class="code">gp2</code> volume can be calculated using the following formula, up to the
+            throughput limit of 250 MiB/s:</p>
+          <pre class="programlisting"><div class="code-btn-container"><div class="btn-copy-code" title="Copy"><awsui-icon name="copy"></awsui-icon></div></div><!--DEBUG: cli (none)--><code class="nohighlight">Throughput in MiB/s = IOPS performance × I/O size in KiB / 1,024</code></pre>
+         
+        
+         
+          <h3 id="gp2-size"><code class="code">gp2</code> volume size</h3>
+          <p>A <code class="code">gp2</code> volume can range in size from 1 GiB to 16 TiB. Keep in mind that volume 
+            performance scales linearly with the volume size.</p>
+         
+        
+      <awsdocs-copyright class="copyright-print"></awsdocs-copyright><awsdocs-thumb-feedback right-edge="{{$ctrl.thumbFeedbackRightEdge}}"></awsdocs-thumb-feedback></div><noscript><div><div><div><div id="js_error_message"><p><img src="https://d1ge0kk1l5kms0.cloudfront.net/images/G/01/webservices/console/warning.png" alt="Warning" /> <strong>Javascript is disabled or is unavailable in your browser.</strong></p><p>To use the Amazon Web Services Documentation, Javascript must be enabled. Please refer to your browser's Help pages for instructions.</p></div></div></div></div></noscript><div id="main-col-footer" class="awsui-util-font-size-0"><div id="doc-conventions"><a target="_top" href="/general/latest/gr/docconventions.html">Document Conventions</a></div><div class="prev-next"><div id="previous" class="prev-link" accesskey="p" href="./ebs-volume-types.html">EBS volume types</div><div id="next" class="next-link" accesskey="n" href="./provisioned-iops.html">Provisioned IOPS SSD volumes</div></div></div><awsdocs-page-utilities></awsdocs-page-utilities></div><div id="quick-feedback-yes" style="display: none;"><div class="title">Did this page help you? - Yes</div><div class="content"><p>Thanks for letting us know we're doing a good job!</p><p>If you've got a moment, please tell us what we did right so we can do more of it.</p><p><awsui-button id="fblink" rel="noopener noreferrer" target="_blank" text="Feedback" click="linkClick($event)" href="https://docs.aws.amazon.com/forms/aws-doc-feedback?hidden_service_name=EBS&amp;topic_url=https://docs.aws.amazon.com/en_us/ebs/latest/userguide/general-purpose.html"></awsui-button></p></div></div><div id="quick-feedback-no" style="display: none;"><div class="title">Did this page help you? - No</div><div class="content"><p>Thanks for letting us know this page needs work. We're sorry we let you down.</p><p>If you've got a moment, please tell us how we can make the documentation better.</p><p><awsui-button id="fblink" rel="noopener noreferrer" target="_blank" text="Feedback" click="linkClick($event)" href="https://docs.aws.amazon.com/forms/aws-doc-feedback?hidden_service_name=EBS&amp;topic_url=https://docs.aws.amazon.com/en_us/ebs/latest/userguide/general-purpose.html"></awsui-button></p></div></div></div></body></div></awsdocs-view><div class="page-loading-indicator" id="page-loading-indicator"><awsui-spinner size="large"></awsui-spinner></div></div><div id="tools-panel" dom-region="tools"><awsdocs-tools-panel id="awsdocs-tools-panel"></awsdocs-tools-panel></div></awsui-app-layout><awsdocs-cookie-banner class="doc-cookie-banner"></awsdocs-cookie-banner></div></body></html>

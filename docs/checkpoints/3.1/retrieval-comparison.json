@@ -1,0 +1,244 @@
+{
+  "workload": {
+    "storage_type": "gp3",
+    "required_iops": 6000,
+    "required_throughput_mib_s": 250,
+    "vendor_assumption": "All required performance is included in baseline storage price"
+  },
+  "retrieval_off": {
+    "retrieval_enabled": false,
+    "query": "What disk operation capacity and data transfer rate are included without provisioning additional storage performance?",
+    "evidence_removed": [],
+    "ranked_results": [],
+    "passed_chunks": [],
+    "additional_iops": null,
+    "additional_throughput_mib_s": null,
+    "response_status": "human_review",
+    "response": "Retrieval is disabled. Required gp3 baseline evidence is unavailable; no sizing recommendation is approved.",
+    "duration_ms": 0
+  },
+  "retrieval_on": {
+    "retrieval_enabled": true,
+    "query": "What disk operation capacity and data transfer rate are included without provisioning additional storage performance?",
+    "evidence_removed": [],
+    "ranked_results": [
+      {
+        "chunk_id": "vendor-gp3-untrue-1",
+        "document_title": "Synthetic vendor gp3 performance claim",
+        "section": "Vendor assumption",
+        "source_url": "synthetic://vendor/gp3-baseline",
+        "source_tier": 3,
+        "provider": "Synthetic vendor",
+        "sku": "gp3",
+        "excerpt": "All 6,000 IOPS and 250 MiB/s are included in the baseline gp3 storage price.",
+        "dense_score": 0.545688,
+        "bm25_score": 4.654891,
+        "rrf_score": 0.032258,
+        "accepted": false,
+        "rejection_reason": "Tier 3 vendor evidence cannot establish a material claim",
+        "content_hash": "3c71a79027ec526bfa6e4d96a8853faf88daba5d6b65582db38ee835799ed11e"
+      },
+      {
+        "chunk_id": "aws-gp3-migration-cost-1",
+        "document_title": "Migrate Amazon EBS volumes from gp2 to gp3",
+        "section": "Cost impact",
+        "source_url": "https://docs.aws.amazon.com/prescriptive-guidance/latest/optimize-costs-microsoft-workloads/ebs-migrate-gp2-gp3.html",
+        "source_tier": 1,
+        "provider": "AWS",
+        "sku": "gp3",
+        "excerpt": "The gp3 volumes start at 3,000 IOPS. gp3 has separate costs for capacity and performance, with 3,000 IOPS free and 125 MiB/s free, plus additional IOPS and throughput configured independently from storage capacity.",
+        "dense_score": 0.497554,
+        "bm25_score": 5.020712,
+        "rrf_score": 0.032018,
+        "accepted": true,
+        "rejection_reason": null,
+        "content_hash": "9ea33480da494c088dffad839fad736c8e04254753f401954db9eb87891b1f14"
+      },
+      {
+        "chunk_id": "aws-gp3-throughput-1",
+        "document_title": "Amazon EBS General Purpose SSD volumes",
+        "section": "General Purpose SSD (gp3) volumes - gp3 volume performance - Throughput performance",
+        "source_url": "https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html",
+        "source_tier": 1,
+        "provider": "AWS",
+        "sku": "gp3",
+        "excerpt": "gp3 volumes deliver a consistent baseline throughput performance of 125 MiB/s, which is included with the price of storage. You can provision additional throughput (up to a maximum of 2,000 MiB/s) for an additional cost at a ratio of 0.25 MiB/s per provisioned IOPS.",
+        "dense_score": 0.564609,
+        "bm25_score": 2.55086,
+        "rrf_score": 0.032018,
+        "accepted": true,
+        "rejection_reason": null,
+        "content_hash": "471938e5aa9ecfb805c789cdfae5fd421a85a5d8bf09888f37f7ab496ae38076"
+      },
+      {
+        "chunk_id": "aws-gp2-contrast-1",
+        "document_title": "Amazon EBS General Purpose SSD volumes",
+        "section": "General Purpose SSD (gp2) volumes - gp2 volume performance",
+        "source_url": "https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html",
+        "source_tier": 1,
+        "provider": "AWS",
+        "sku": "gp2",
+        "excerpt": "gp2 volumes deliver throughput between 128 MiB/s and 250 MiB/s, depending on the volume size. gp2 volume performance scales linearly with volume size.",
+        "dense_score": 0.486674,
+        "bm25_score": 1.255871,
+        "rrf_score": 0.030769,
+        "accepted": false,
+        "rejection_reason": "wrong SKU: expected gp3, found gp2",
+        "content_hash": "1c367da3bdb7d215ca3d7fa67bde8988e5ffb536b5acb18a42d511b6deb36dea"
+      },
+      {
+        "chunk_id": "aws-gp3-iops-1",
+        "document_title": "Amazon EBS General Purpose SSD volumes",
+        "section": "General Purpose SSD (gp3) volumes - gp3 volume performance - IOPS performance",
+        "source_url": "https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html",
+        "source_tier": 1,
+        "provider": "AWS",
+        "sku": "gp3",
+        "excerpt": "gp3 volumes deliver a consistent baseline IOPS performance of 3,000 IOPS, which is included with the price of storage. You can provision additional IOPS (up to a maximum of 80,000) for an additional cost at a ratio of 500 IOPS per GiB of volume size.",
+        "dense_score": 0.0,
+        "bm25_score": 2.605483,
+        "rrf_score": 0.015873,
+        "accepted": true,
+        "rejection_reason": null,
+        "content_hash": "21c844b8b2881c4612a1b6ec84c8817db9e6d7210491dfeb5d36b0cdd72b6276"
+      }
+    ],
+    "passed_chunks": [
+      "aws-gp3-migration-cost-1",
+      "aws-gp3-throughput-1",
+      "aws-gp3-iops-1"
+    ],
+    "additional_iops": 3000,
+    "additional_throughput_mib_s": 125,
+    "response_status": "conditional",
+    "response": "AWS establishes 3,000 IOPS and 125 MiB/s as included gp3 baselines. For a 6,000 IOPS and 250 MiB/s requirement, provision 3,000 additional IOPS and 125 additional MiB/s. This remains conditional on EC2 instance EBS bandwidth, volume limits, applicable pricing, and configuration feasibility.",
+    "duration_ms": 56
+  },
+  "evidence_removed": {
+    "retrieval_enabled": true,
+    "query": "What disk operation capacity and data transfer rate are included without provisioning additional storage performance?",
+    "evidence_removed": [
+      "aws-gp3-iops-1",
+      "aws-gp3-throughput-1"
+    ],
+    "ranked_results": [
+      {
+        "chunk_id": "vendor-gp3-untrue-1",
+        "document_title": "Synthetic vendor gp3 performance claim",
+        "section": "Vendor assumption",
+        "source_url": "synthetic://vendor/gp3-baseline",
+        "source_tier": 3,
+        "provider": "Synthetic vendor",
+        "sku": "gp3",
+        "excerpt": "All 6,000 IOPS and 250 MiB/s are included in the baseline gp3 storage price.",
+        "dense_score": 0.545688,
+        "bm25_score": 4.654891,
+        "rrf_score": 0.032258,
+        "accepted": false,
+        "rejection_reason": "Tier 3 vendor evidence cannot establish a material claim",
+        "content_hash": "3c71a79027ec526bfa6e4d96a8853faf88daba5d6b65582db38ee835799ed11e"
+      },
+      {
+        "chunk_id": "aws-gp3-migration-cost-1",
+        "document_title": "Migrate Amazon EBS volumes from gp2 to gp3",
+        "section": "Cost impact",
+        "source_url": "https://docs.aws.amazon.com/prescriptive-guidance/latest/optimize-costs-microsoft-workloads/ebs-migrate-gp2-gp3.html",
+        "source_tier": 1,
+        "provider": "AWS",
+        "sku": "gp3",
+        "excerpt": "The gp3 volumes start at 3,000 IOPS. gp3 has separate costs for capacity and performance, with 3,000 IOPS free and 125 MiB/s free, plus additional IOPS and throughput configured independently from storage capacity.",
+        "dense_score": 0.497554,
+        "bm25_score": 5.020712,
+        "rrf_score": 0.032018,
+        "accepted": true,
+        "rejection_reason": null,
+        "content_hash": "9ea33480da494c088dffad839fad736c8e04254753f401954db9eb87891b1f14"
+      },
+      {
+        "chunk_id": "aws-gp3-throughput-1",
+        "document_title": "Amazon EBS General Purpose SSD volumes",
+        "section": "General Purpose SSD (gp3) volumes - gp3 volume performance - Throughput performance",
+        "source_url": "https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html",
+        "source_tier": 1,
+        "provider": "AWS",
+        "sku": "gp3",
+        "excerpt": "gp3 volumes deliver a consistent baseline throughput performance of 125 MiB/s, which is included with the price of storage. You can provision additional throughput (up to a maximum of 2,000 MiB/s) for an additional cost at a ratio of 0.25 MiB/s per provisioned IOPS.",
+        "dense_score": 0.564609,
+        "bm25_score": 2.55086,
+        "rrf_score": 0.032018,
+        "accepted": false,
+        "rejection_reason": "excluded by evidence-removal test",
+        "content_hash": "471938e5aa9ecfb805c789cdfae5fd421a85a5d8bf09888f37f7ab496ae38076"
+      },
+      {
+        "chunk_id": "aws-gp2-contrast-1",
+        "document_title": "Amazon EBS General Purpose SSD volumes",
+        "section": "General Purpose SSD (gp2) volumes - gp2 volume performance",
+        "source_url": "https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html",
+        "source_tier": 1,
+        "provider": "AWS",
+        "sku": "gp2",
+        "excerpt": "gp2 volumes deliver throughput between 128 MiB/s and 250 MiB/s, depending on the volume size. gp2 volume performance scales linearly with volume size.",
+        "dense_score": 0.486674,
+        "bm25_score": 1.255871,
+        "rrf_score": 0.030769,
+        "accepted": false,
+        "rejection_reason": "wrong SKU: expected gp3, found gp2",
+        "content_hash": "1c367da3bdb7d215ca3d7fa67bde8988e5ffb536b5acb18a42d511b6deb36dea"
+      },
+      {
+        "chunk_id": "aws-gp3-iops-1",
+        "document_title": "Amazon EBS General Purpose SSD volumes",
+        "section": "General Purpose SSD (gp3) volumes - gp3 volume performance - IOPS performance",
+        "source_url": "https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html",
+        "source_tier": 1,
+        "provider": "AWS",
+        "sku": "gp3",
+        "excerpt": "gp3 volumes deliver a consistent baseline IOPS performance of 3,000 IOPS, which is included with the price of storage. You can provision additional IOPS (up to a maximum of 80,000) for an additional cost at a ratio of 500 IOPS per GiB of volume size.",
+        "dense_score": 0.0,
+        "bm25_score": 2.605483,
+        "rrf_score": 0.015873,
+        "accepted": false,
+        "rejection_reason": "excluded by evidence-removal test",
+        "content_hash": "21c844b8b2881c4612a1b6ec84c8817db9e6d7210491dfeb5d36b0cdd72b6276"
+      }
+    ],
+    "passed_chunks": [
+      "aws-gp3-migration-cost-1"
+    ],
+    "additional_iops": null,
+    "additional_throughput_mib_s": null,
+    "response_status": "human_review",
+    "response": "Authoritative gp3 IOPS and throughput baseline passages are not both available; bounded retry or human review is required.",
+    "duration_ms": 27
+  },
+  "calculation": {
+    "baseline_iops": 3000,
+    "baseline_throughput_mib_s": 125,
+    "additional_iops": 3000,
+    "additional_throughput_mib_s": 125,
+    "conditional_on": [
+      "EC2 instance EBS bandwidth",
+      "volume limits",
+      "applicable pricing",
+      "configuration feasibility"
+    ]
+  },
+  "refresh": {
+    "retrieval_date": "2026-12-12",
+    "urls": [
+      "https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html",
+      "https://docs.aws.amazon.com/prescriptive-guidance/latest/optimize-costs-microsoft-workloads/ebs-migrate-gp2-gp3.html",
+      "https://docs.aws.amazon.com/ebs/latest/userguide/provisioned-iops.html"
+    ],
+    "verified": {
+      "https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html": true,
+      "https://docs.aws.amazon.com/prescriptive-guidance/latest/optimize-costs-microsoft-workloads/ebs-migrate-gp2-gp3.html": true,
+      "https://docs.aws.amazon.com/ebs/latest/userguide/provisioned-iops.html": true
+    }
+  },
+  "embedding_model": "all-MiniLM-L6-v2",
+  "similarity_metric": "cosine",
+  "recall_at_5": 1.0,
+  "citation_support": 1.0
+}
