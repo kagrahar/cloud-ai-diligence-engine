@@ -26,6 +26,9 @@
 | Streamlit case and human-review experience | M7 | Draft memo UI | Browser runbook and export tests |
 | Markdown and DOCX export | M7 | Reporting exporters | Markdown/DOCX tests |
 | Draft-only release and scoped approval | M7 | Release gate | Evidence and case-version tests |
+| 18 labeled M8 cases with tuning/holdout split | M8 | Synthetic JSON dataset | Dataset integrity tests |
+| Prompt/single-agent/multi-agent comparison | M8 | Deterministic evaluation runner | Runner and release tests |
+| Fail-closed release gate | M8 | Required-target blocker | Release gate test |
 | Source allowlist and stale evidence | M6 | Source and snapshot validators | Source/staleness tests |
 | Per-role least privilege | M6 | Role tool allowlist | Role authorization test |
 | Human escalation and forged approval | M6 | Guardrail decisions and approval binding | Escalation/approval tests |

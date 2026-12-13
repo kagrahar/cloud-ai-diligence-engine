@@ -1,0 +1,16 @@
+{
+  "milestone": "M8",
+  "status": "offline evaluation baseline; release blocked",
+  "dataset_version": "m8-labeled-v1",
+  "tuning_cases": 5,
+  "holdout_cases": 13,
+  "captured_at": "2026-12-13",
+  "release_gate": "blocked_unmeasured_required_gates",
+  "limitations": [
+    "No live Ragas groundedness measurement",
+    "No independent TCO spreadsheet comparison",
+    "No independent manual architecture review baseline",
+    "No live provider reruns",
+    "No production readiness claim"
+  ]
+}
