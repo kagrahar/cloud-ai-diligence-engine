@@ -51,6 +51,7 @@ class WorkloadRequirements(FrozenModel):
     ram_gib: MeasuredValue
     gpu_count: int | None = Field(default=None, ge=0)
     gpu_vram_gib: MeasuredValue | None = None
+    storage_type: str | None = None
     storage_gib: MeasuredValue
     iops: MeasuredValue
     throughput_mib_s: MeasuredValue

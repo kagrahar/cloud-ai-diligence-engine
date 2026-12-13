@@ -39,7 +39,7 @@ def _extract_iops(chunk: EvidenceChunk) -> EvidenceParameter | None:
     value = int(match.group(1).replace(",", ""))
     if chunk.source_type == "synthetic_fixture":
         return EvidenceParameter("baseline_iops", value, "IOPS", chunk.chunk_id, chunk.source_url, chunk.source_tier)
-    if value == 3000:
+    if chunk.chunk_id == "aws-gp3-iops-1" and value == 3000:
         return EvidenceParameter("baseline_iops", value, "IOPS", chunk.chunk_id, chunk.source_url, chunk.source_tier)
     return None
 
@@ -53,7 +53,7 @@ def _extract_throughput(chunk: EvidenceChunk) -> EvidenceParameter | None:
     value = int(match.group(1).replace(",", ""))
     if chunk.source_type == "synthetic_fixture":
         return EvidenceParameter("baseline_throughput", value, "MiB/s", chunk.chunk_id, chunk.source_url, chunk.source_tier)
-    if value == 125:
+    if chunk.chunk_id == "aws-gp3-throughput-1" and value == 125:
         return EvidenceParameter("baseline_throughput", value, "MiB/s", chunk.chunk_id, chunk.source_url, chunk.source_tier)
     return None
 

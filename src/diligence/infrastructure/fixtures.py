@@ -14,6 +14,7 @@ def storage_workload() -> WorkloadRequirements:
         allowed_regions=("us-east-1",),
         cpu_vcpu=_value("16", Units.VCPU),
         ram_gib=_value("64", Units.GIB),
+        storage_type="gp3",
         storage_gib=_value("8192", Units.GIB),
         iops=_value("6000", Units.IOPS),
         throughput_mib_s=_value("250", Units.MIB_PER_SECOND),
