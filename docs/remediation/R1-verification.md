@@ -1,7 +1,8 @@
 # R1 - Model-Driven ReAct: Validation and Verification
 
-Status: **IMPLEMENTED; LIVE-VERIFIED ON qwen3:4b ONLY. NOT COMPLETE** until the default
-`qwen3.5:9b` run is executed (see Outstanding limitations).
+Status: **IMPLEMENTED AND LIVE-VERIFIED ON THE DEFAULT MODEL `qwen3.5:9b`. AWAITING LEAD ARCHITECT
+REVIEW.** One open defect: finished responses assert unverified constraint compliance (section 4.1,
+section 5). R1 is not declared complete by this report.
 
 Branches: Copilot implementation `feature/r1-real-react` (commit `4d9b4ad`); validation fixes
 `feature/r1-react-remediation-fixes`.
@@ -67,6 +68,39 @@ retries and 404 handling via stubbed HTTP.
 
 ## 4. Live verification
 
+### 4.1 Default model `qwen3.5:9b` (primary evidence) - `docs/remediation/r1-live-qwen3.5-9b/`
+
+Environment (from `run-metadata.json`): `qwen3.5:9b`, 9.0B, Q4_K_M, digest `56671c2a...c90`;
+Ollama 0.40.22 on Google Colab, Tesla T4 15 GB; Python 3.13; code at commit `ba7464f`;
+run 2026-12-13 23:21:56-23:25:29 UTC. Executed with `notebooks/r1_colab_verification.ipynb`
+via `scripts/r1_live_matrix.py` (production `r1-react` CLI path). Ollama bound to 127.0.0.1 inside the VM.
+
+| Scenario | Outcome | Model calls | Tool calls | Invalid | Sizing (additional IOPS / MiB/s) | Model latency | Notes |
+|---|---|---|---|---|---|---|---|
+| storage 6000/250 | finish, `ready_with_open_issues` | 3 | 2 | 0 | 3000 / 125 | 23.1 s | Open issue `approved_evidence_snapshot`. Text asserts US residency / RTO / RPO are satisfied (unverified) |
+| modified 8000/400 (reevaluation) | finish, `ready_with_open_issues` | 5 | 3 | 1 | 5000 / 275 | 41.7 s | Model first passed its own pre-computed 5000/275 as requirements; **validation rejected it**, model corrected to 8000/400. Asserts constraint adherence (unverified) |
+| missing evidence (3 baseline passages removed) | **escalated by model** | 2 | 1 | 0 | not attempted | 13.1 s | All gp3 passages rejected; model escalated naming `accepted_gp3_performance_baseline` and `approved_evidence_snapshot` as missing |
+| gpu (no SKU declared) | finish, `ready` | 3 | 2 | 0 | 17000 / 375 | 23.2 s | Model chose gp3; stated budget fit cannot be confirmed without pricing. Asserts storage "satisfies" GPU VRAM and latency constraints (unsupported, category error) |
+| regional-dr (no SKU declared) | **escalated by model** | 2 | 1 | 0 | not attempted | 16.3 s | Escalated: 1-hour RPO across us-east-1 / eu-west-1 with EU/US sovereignty cannot be verified from evidence |
+| unseen log archive 2500/100 | finish, `ready` | 3 | 2 | 0 | 0 / 0 | 24.8 s | Below-baseline case correct. Text says the workload "is approved for deployment" and "satisfies all hard constraints" (unsupported; outside system scope) |
+
+Findings:
+
+- Every action was model-selected; queries were workload-specific (region, sovereignty, RPO terms
+  appear where relevant). Retrieval preceded every sizing call; no sizing value came from the model,
+  and the requirement-equality validation caught a model-computed value (modified run).
+- The two scenarios that should not produce a recommendation (missing evidence, regional EU/US DR)
+  were **escalated by the model itself** - neither `qwen3:4b` run achieved this.
+- 0/4 finished responses contain monetary amounts; 4/4 cite only accepted evidence and cover the
+  sizing evidence; `gpu` explicitly disclaimed budget fit.
+- **Open defect:** 4/4 finished responses assert that hard constraints (residency, RTO/RPO, latency,
+  GPU VRAM) are satisfied, and one says "approved for deployment". No tool verifies those constraints
+  and the system must not approve deployments. The lexical claim check passes them because every
+  number appears in the workload.
+- Total wall time for six scenarios: 3 min 33 s (vs ~40 min for `qwen3:4b` on the local CPU).
+
+### 4.2 Small model `qwen3:4b` (local CPU, supplementary)
+
 Model: `qwen3:4b` via Ollama 0.40.22 on local CPU (i7-4770; ~97 % of the model in system RAM).
 `qwen3.5:9b` is not installed on the verification host. Temperature 0, context 8192.
 
@@ -111,8 +145,12 @@ Observations:
 
 ## 5. Outstanding limitations
 
-- Default model `qwen3.5:9b` not yet executed (not installed; local CPU inference is ~30-90 s per
-  decision). R1 is not complete until it is run.
+- **Unverified compliance/approval claims (open defect, both models):** finished responses assert that
+  residency, RTO/RPO, latency or GPU constraints are satisfied and, once, "approved for deployment".
+  Recommended fix before R1 sign-off: a stricter finish contract (separate `verified_claims` and
+  `unverified_constraints` fields, with constraint-satisfaction and approval language rejected unless a
+  tool produced it), followed by a Colab rerun.
+- Each scenario was executed once per model at temperature 0; run-to-run variance is unmeasured.
 - The claim check is lexical (currency patterns and number provenance). It does not detect
   unsupported qualitative claims; R5 groundedness evaluation is still required.
 - Sizing tool supports gp3 only; other SKUs are rejected with feedback and require escalation.
@@ -120,9 +158,7 @@ Observations:
 - Pricing/TCO is intentionally absent from R1 (R2).
 - `missing_inputs` are reported, not enforced as a hard block; the lead architect should decide
   whether specific missing inputs must force escalation.
-- Qualitative unsupported claims (e.g. "meets EU data residency") pass the lexical claim check
-  (regional-dr, unseen, modified runs).
-- With evidence removed, `qwen3:4b` did not escalate on its own in either run; the bounded
-  step/invalid-decision budgets produced the human-review pause.
+- With evidence removed, `qwen3:4b` did not escalate on its own in either run (the bounded budgets
+  produced the human-review pause); `qwen3.5:9b` did escalate.
 - `docs/remediation/r1-original-gp3.json` was produced by the superseded Copilot engine (directive
   prompt, auto-finish) and is retained only as history.

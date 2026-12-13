@@ -1,0 +1,25 @@
+{
+  "model": "qwen3.5:9b",
+  "model_digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+  "model_details": {
+    "parent_model": "model.gguf",
+    "format": "gguf",
+    "family": "qwen35",
+    "families": [
+      "qwen35"
+    ],
+    "parameter_size": "9.0B",
+    "quantization_level": "Q4_K_M",
+    "runner": "llamacpp"
+  },
+  "ollama_version": "0.40.22",
+  "ollama_base_url": "http://127.0.0.1:11434",
+  "gpu": "Tesla T4, 15360 MiB, 580.82.07",
+  "git_commit": "ba7464f1bc5d197d8accbb5f7ee43e7e5d6bd8d5",
+  "git_branch": "feature/r1-react-remediation-fixes",
+  "python": "3.13.18",
+  "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+  "colab": true,
+  "started_utc": "2026-12-13T23:21:56.603863+00:00",
+  "finished_utc": "2026-12-13T23:25:29.354661+00:00"
+}
