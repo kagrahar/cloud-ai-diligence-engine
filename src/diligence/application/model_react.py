@@ -153,13 +153,72 @@ def _numbers(text: str) -> set[Decimal]:
     return values
 
 
-def unsupported_claims(final_response: str, supported_text: str) -> list[str]:
+# The system never approves deployments, budgets or vendors (CLAUDE.md project scope).
+_APPROVAL = re.compile(
+    r"\b(?:is|are|was|were|be|been|being)\s+(?:hereby\s+|now\s+|fully\s+)?approved\b"
+    r"|\bapproved\s+(?:for|to)\b"
+    r"|\bI\s+approve\b|\bwe\s+approve\b"
+    r"|\b(?:ready|cleared|authori[sz]ed)\s+for\s+(?:deployment|production|go-live|migration)\b"
+    r"|\bguarantee[sd]?\b|\bcertif(?:y|ies|ied)\b",
+    re.IGNORECASE,
+)
+# Assertions that a constraint holds. Only performance (IOPS/throughput) is tool-verified in R1.
+_SATISFIES = re.compile(
+    r"\b(?:satisf(?:y|ies|ied|ying)|meets?|met|compl(?:y|ies|ied|iant|iance)|adher(?:e|es|ed|ing)|"
+    r"conform(?:s|ed|ing)?|fulfil(?:l|ls|led|ling|s)?|ensur(?:e|es|ed|ing)|within|fits?)\b",
+    re.IGNORECASE,
+)
+_UNVERIFIED_CONSTRAINT = re.compile(
+    r"\b(?:residency|resident|sovereign(?:ty)?|RTO|RPO|recovery|latency|availability|uptime|SLA|GPU|VRAM|"
+    r"complian(?:ce|t)|regulat\w*|constraints?|budget|cost|price|pricing|continuity|disaster|DR|failover|"
+    r"replication|encrypt\w*|security|durability)\b",
+    re.IGNORECASE,
+)
+_NEGATED = re.compile(
+    r"\b(?:not|no|cannot|can't|unverified|unconfirmed|unable|unknown|outstanding|pending|open\s+issues?|"
+    r"requires?\s+(?:human|further|separate|independent)|must\s+be\s+(?:verified|confirmed|reviewed|assessed)|"
+    r"remains?\s+to\s+be|to\s+be\s+(?:verified|confirmed))\b",
+    re.IGNORECASE,
+)
+
+
+def _sentences(text: str) -> list[str]:
+    return [part.strip() for part in re.split(r"(?<=[.;!?])\s+|\n+", text) if part.strip()]
+
+
+def unverified_assertions(final_response: str, ignore_terms: tuple[str, ...] = ()) -> list[str]:
+    """Reject approval language and claims that tool-unverified constraints are satisfied.
+
+    Sentences that state a constraint is NOT verified (negation/hedge markers) are allowed.
+    ``ignore_terms`` (e.g. missing-input names such as approved_evidence_snapshot) are blanked first.
+    """
+    text = final_response
+    for term in ignore_terms:
+        for variant in {term, term.replace("_", " ")}:
+            text = re.sub(re.escape(variant), " ", text, flags=re.IGNORECASE)
+    problems = []
+    approval = [sentence for sentence in _sentences(text) if _APPROVAL.search(sentence)]
+    if approval:
+        problems.append("uses approval/guarantee language, but this system never approves deployments: "
+                        + " | ".join(repr(sentence) for sentence in approval))
+    asserted = [
+        sentence for sentence in _sentences(text)
+        if _SATISFIES.search(sentence) and _UNVERIFIED_CONSTRAINT.search(sentence) and not _NEGATED.search(sentence)
+    ]
+    if asserted:
+        problems.append("asserts that constraints no tool verified are satisfied (only IOPS/throughput sizing "
+                        "was verified; state the rest as unverified): " + " | ".join(repr(sentence) for sentence in asserted))
+    return problems
+
+
+def unsupported_claims(final_response: str, supported_text: str, ignore_terms: tuple[str, ...] = ()) -> list[str]:
     """Deterministic claim check for the model's final response.
 
     R1 has no pricing tool, so any currency amount is unsupported. Every other number must
     appear in the workload, the sizing observation or accepted evidence (``supported_text``).
+    Approval language and unverified constraint-satisfaction claims are rejected.
     """
-    problems = []
+    problems = unverified_assertions(final_response, ignore_terms)
     if _CURRENCY.search(final_response):
         problems.append("states a monetary amount, but no pricing/TCO tool ran in this assessment")
     unsupported = sorted(_numbers(final_response) - _numbers(supported_text))
@@ -186,6 +245,9 @@ def build_prompt(
         "- Rejected passages (vendor claims, wrong SKU, unverified) cannot support a claim. Report any conflict they raise.",
         "- Arithmetic is performed only by the calculate_sizing tool.",
         "- No pricing tool is available in this assessment: never state costs, prices or budget fit as results.",
+        "- Only IOPS/throughput sizing is tool-verified. No tool verifies hard constraints (residency, RTO/RPO, "
+        "latency, availability, budget, GPU): never state they are met or satisfied; say they remain unverified.",
+        "- This system never approves deployments; the result is a draft for human review.",
         "- If the workload lists missing_inputs or conflicting constraints, name them as open issues in "
         "final_response, or escalate if they block a recommendation.",
         "- If the workload does not name a storage SKU, choose one and justify the choice in decision_summary.",
@@ -443,7 +505,8 @@ class ModelDrivenReAct:
             json.dumps(ctx.sizing),
             *(chunk.excerpt for chunk in ctx.accepted.values()),
         ])
-        problems = unsupported_claims(final_response, supported_text)
+        problems = unsupported_claims(final_response, supported_text,
+                                      ignore_terms=tuple(ctx.state.requirements.missing_inputs))
         if problems:
             return self._reject(ctx, step, "final_response " + "; ".join(problems)
                                 + ". State only values supported by observations.")
@@ -451,6 +514,8 @@ class ModelDrivenReAct:
         open_issues = list(ctx.state.requirements.missing_inputs)
         result_extra = {
             "open_issues": open_issues,
+            # No R1 tool verifies hard constraints; recorded by the engine, not by the model.
+            "unverified_constraints": list(ctx.state.requirements.hard_constraints),
             "final_response": final_response,
             "cited_evidence_ids": cited,
             "citation_covers_sizing_evidence": required_citations.issubset(cited),

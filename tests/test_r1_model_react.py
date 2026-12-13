@@ -167,6 +167,25 @@ def test_fabricated_cost_and_untraceable_numbers_are_rejected(tmp_path, retrieve
     assert result.trace[-1].action == "finish"
 
 
+def test_unverified_compliance_claim_is_rejected_and_constraints_recorded(tmp_path, retriever):
+    state = state_for_requirements(load_workload_file("data/workloads/synthetic-unseen-log-archive.json"))
+    result, adapter, _ = run(tmp_path, retriever, state, [
+        act("retrieve_evidence", query="gp3 included baseline IOPS and throughput", sku="gp3"),
+        act("calculate_sizing", sku="gp3", required_iops=2500, required_throughput_mib_s=100),
+        act("finish", status="conditional",
+            final_response="The workload is approved for deployment and satisfies EU data residency.",
+            cited_evidence_ids=["aws-gp3-iops-1", "aws-gp3-throughput-1"]),
+        act("finish", status="conditional",
+            final_response="2500 IOPS and 100 MiB/s are within the gp3 baseline. EU data residency and RPO are not verified.",
+            cited_evidence_ids=["aws-gp3-iops-1", "aws-gp3-throughput-1"]),
+    ])
+    assert "never approves deployments" in adapter.prompts[3]
+    assert "constraints no tool verified" in adapter.prompts[3]
+    finish = result.trace[-1]
+    assert finish.action == "finish" and result.status == "ready"
+    assert finish.result["unverified_constraints"] == ["EU data residency", "RPO <= 12 hours"]
+
+
 def test_unresolved_missing_inputs_are_reported_as_open_issues(tmp_path, retriever):
     state = initial_state("regional-dr")
     result, adapter, _ = run(tmp_path, retriever, state, [

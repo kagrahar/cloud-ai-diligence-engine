@@ -1,8 +1,9 @@
 # R1 - Model-Driven ReAct: Validation and Verification
 
 Status: **IMPLEMENTED AND LIVE-VERIFIED ON THE DEFAULT MODEL `qwen3.5:9b`. AWAITING LEAD ARCHITECT
-REVIEW.** One open defect: finished responses assert unverified constraint compliance (section 4.1,
-section 5). R1 is not declared complete by this report.
+REVIEW.** The defect found in that run (unverified constraint-compliance and approval claims, section 4.1) has a
+deterministic fix implemented (section 2) that **has not yet been re-verified live**. R1 is not declared
+complete by this report.
 
 Branches: Copilot implementation `feature/r1-real-react` (commit `4d9b4ad`); validation fixes
 `feature/r1-react-remediation-fixes`.
@@ -44,6 +45,14 @@ against the R1 requirements:
   observation or accepted evidence. Added after live run 1 showed every finished response stating
   an invented dollar total (section 4).
 - Unresolved workload `missing_inputs` are reported as `open_issues`; run status `ready_with_open_issues`.
+- **Compliance/approval claim check** (added after the `qwen3.5:9b` run, section 4.1): `finish` is rejected
+  with feedback when the final response uses approval/guarantee language ("approved for deployment",
+  "ready for production") or a sentence asserts that a tool-unverified constraint (residency, RTO/RPO,
+  latency, availability, budget, GPU, compliance) is satisfied/met/within. Performance claims about the
+  tool-verified IOPS/throughput sizing and hedged statements ("not verified", "requires human review")
+  pass. The engine records every workload hard constraint as `unverified_constraints` in the finish
+  result, because no R1 tool verifies them. Regression tests replay the four actual `qwen3.5:9b` final
+  responses (`tests/test_r1_claim_check.py`); all four are now rejected.
 - Evidence extractor: answer key removed. Baselines are accepted from authoritative passages
   (Tier 1, verified, non-synthetic) by baseline/included phrasing; exact source passages are preferred
   over derived ones; conflicting authoritative values are reported (`gp3_baseline_conflicts`).
@@ -59,7 +68,7 @@ against the R1 requirements:
 
 ## 3. Automated tests
 
-`115 passed, 1 skipped` (skip = opt-in live test, `R1_LIVE_OLLAMA=1`). New tests verify behaviour, not
+`139 passed, 1 skipped` (skip = opt-in live test, `R1_LIVE_OLLAMA=1`). New tests verify behaviour, not
 traces: observation text reaches the next prompt; no directive strings in prompts; masking; model-written
 query executed verbatim; feedback on invalid arguments; fabricated citations, costs and untraceable
 numbers rejected; evidence accumulates; renamed/re-valued passages change extraction (anti-answer-key);
@@ -68,7 +77,7 @@ retries and 404 handling via stubbed HTTP.
 
 ## 4. Live verification
 
-### 4.1 Default model `qwen3.5:9b` (primary evidence) - `docs/remediation/r1-live-qwen3.5-9b/`
+### 4.1 Default model `qwen3.5:9b` (primary evidence) - `docs/remediation/r1-live-qwen3.5-9b-run1/`
 
 Environment (from `run-metadata.json`): `qwen3.5:9b`, 9.0B, Q4_K_M, digest `56671c2a...c90`;
 Ollama 0.40.22 on Google Colab, Tesla T4 15 GB; Python 3.13; code at commit `ba7464f`;
@@ -145,11 +154,11 @@ Observations:
 
 ## 5. Outstanding limitations
 
-- **Unverified compliance/approval claims (open defect, both models):** finished responses assert that
-  residency, RTO/RPO, latency or GPU constraints are satisfied and, once, "approved for deployment".
-  Recommended fix before R1 sign-off: a stricter finish contract (separate `verified_claims` and
-  `unverified_constraints` fields, with constraint-satisfaction and approval language rejected unless a
-  tool produced it), followed by a Colab rerun.
+- **Unverified compliance/approval claims:** observed in 4/4 finished `qwen3.5:9b` responses. Fix
+  implemented (section 2) and regression-tested against those responses; **a live Colab rerun is
+  required** to confirm the model can finish under the stricter check rather than exhausting its
+  invalid-decision budget. The check is lexical: paraphrases outside its vocabulary can still pass,
+  and R5 claim-level groundedness evaluation remains necessary.
 - Each scenario was executed once per model at temperature 0; run-to-run variance is unmeasured.
 - The claim check is lexical (currency patterns and number provenance). It does not detect
   unsupported qualitative claims; R5 groundedness evaluation is still required.
