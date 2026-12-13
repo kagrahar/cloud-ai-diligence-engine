@@ -1,5 +1,6 @@
 from datetime import date
 from decimal import Decimal
+from pathlib import Path
 
 from diligence.domain.schemas import AssessmentState, MeasuredValue, Units, WorkloadRequirements
 
@@ -86,6 +87,22 @@ def workload_by_id(workload_id: str) -> WorkloadRequirements:
         return workloads[workload_id]
     except KeyError as error:
         raise KeyError(f"Unknown workload fixture: {workload_id}") from error
+
+
+def load_workload_file(path: str | Path) -> WorkloadRequirements:
+    """Load a custom or unseen synthetic workload; validated by the domain schema."""
+    return WorkloadRequirements.model_validate_json(Path(path).read_text(encoding="utf-8"))
+
+
+def state_for_requirements(requirements: WorkloadRequirements, case_id: str | None = None) -> AssessmentState:
+    return AssessmentState(
+        case_id=case_id or f"case-{requirements.workload_id}",
+        case_version="m1-v1",
+        requirements=requirements,
+        plan=("validate requirements",),
+        status="draft",
+        budget_counters={"tool_calls": 0, "model_tokens": 0},
+    )
 
 
 def initial_state(workload_id: str) -> AssessmentState:

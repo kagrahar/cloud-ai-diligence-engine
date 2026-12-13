@@ -29,7 +29,10 @@ diligence = "diligence.cli:main"
 addopts = "-ra"
 pythonpath = ["src"]
 testpaths = ["tests"]
-markers = ["integration: live allowlisted external-source verification"]
+markers = [
+  "integration: live allowlisted external-source verification",
+  "live: requires a local model server (R1_LIVE_OLLAMA=1)",
+]
 
 [tool.ruff]
 line-length = 100
