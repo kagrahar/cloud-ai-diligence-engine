@@ -2,8 +2,8 @@
 
 Status: **IMPLEMENTED AND VERIFIED OFFLINE (deterministic). READY FOR LEAD ARCHITECT REVIEW.**
 R2 is not declared complete by this report; completion is the lead architect's decision (section 9).
-A model-driven proposal step with a Colab notebook is planned as a follow-up (section 8), as agreed
-with the user; it is not part of the results below.
+A model-proposal step (section 8) is implemented and tested offline; its live Colab results are
+pending and are not part of the results in sections 5-6.
 
 Branch: `feature/r2-architecture-tco` (from `feature/r1-react-remediation-fixes` at `cd04602`).
 R1 approval: the user's instruction "proceed with next milestone" was taken as approval of R1. The
@@ -162,13 +162,42 @@ candidate. This is one comparison on three fixtures, not a general claim.
   win on the TCO tie-break rather than on score.
 - Design RPO is the snapshot interval; replication lag and snapshot completion time are not evidenced.
 
-## 8. Planned follow-up (not in these results): model-driven proposal step on Colab
+## 8. Model-proposal step (implemented; live Colab verification pending)
 
-As agreed with the user: after R2, add a step in which `qwen3.5:9b` proposes candidate
-configurations or refinements (instance family, storage type, topology, commitment) as structured
-JSON, which the same deterministic tools size, price and check; and a Colab notebook to run it on
-the four workloads. Model proposals will be validated against the catalogue and never priced or
-scored by the model.
+As agreed with the user, a model step runs after the search (`orchestration/model_proposals.py`,
+CLI `r2-proposals`, runner `scripts/r2_model_matrix.py`, notebook
+`notebooks/r2_colab_model_proposals.ipynb`):
+
+1. The deterministic search runs first (section 3).
+2. The model receives the workload, the eligible catalogue per allowed region (price-list instance
+   types with published specs and on-demand monthly list price), the option sets, the search's best
+   candidate per profile with failed and unknown constraints, and the list of already-evaluated
+   configurations. It returns up to three proposals as schema-constrained JSON (`target_profile`,
+   `region`, `instance_type`, `purchase_option`, `volume_type`, `performance_headroom`, `pattern`,
+   `dr_region`, `rationale`). The schema has no price, cost or score fields.
+3. Each proposal is validated (allowed and priced region, eligible catalogue instance, enums, headroom
+   1.0-2.0, `dr_region` rules, not already evaluated). Valid proposals are sized, priced and checked by
+   the same tools and scored with the search's fixed TCO reference; the rationale is kept as
+   unverified model text.
+4. Rejections and tool results are fed back for the next round (default 2 rounds, 6 evaluations).
+5. The report compares each evaluated proposal with the search's best for its profile (same ranking
+   key) and with the combined Pareto front, and records every prompt, raw response, latency and token
+   count.
+
+Offline tests (`tests/test_r2_model_proposals.py`, 8 tests) use a scripted stand-in model, labeled as
+such; they check validation, tool evaluation, feedback, duplicate rejection, cross-region pricing,
+blocked/garbled responses and the evaluation budget. Live results on `qwen3.5:9b` will be added here
+after the Colab run.
+
+### 8.1 Local live smoke test (`qwen3:4b`, CPU, storage workload, one round)
+
+Evidence: `docs/remediation/r2-model-local-qwen3-4b-smoke/`. This checks the wiring with a real model;
+it is not the `qwen3.5:9b` verification.
+
+| Run | Result |
+|---|---|
+| 1 | Real inference (3,776 prompt tokens, 885 s on CPU). The model spent the whole 1,024-token output limit on the `assessment` text; the JSON was cut off, recorded as `parse_error`, no proposals evaluated. Fix: `proposals` first in the schema, `maxLength` on `assessment` (400) and `rationale` (300), prompt asks for proposals first, `--num-predict` (default 2,048) for this command. |
+| 2 | 3 proposals (all `cost` profile). 1 rejected as a duplicate of search node `cost-1.1`. 2 accepted and evaluated by the tools: m7i.4xlarge 3-yr all-upfront (1505.38 USD/month known) and r6i.4xlarge 3-yr no-upfront (1602.74) - both **infeasible on budget**, although both rationales claimed they stayed within budget. Neither improved on the search's best. The recorded latency (15,936,751 ms) includes about 4 h 16 min during which the PC was asleep (Windows power events 01:43 sleep, 05:59 wake); the adapter measures wall-clock time. |
 
 ## 9. Acceptance criteria and decisions requested
 
@@ -191,4 +220,4 @@ Decisions requested from the lead architect:
 2. Keep budget/performance failures expandable (not pruned) so commitments can repair them?
 3. GPU VRAM requirement per GPU (current) vs total across GPUs.
 4. Is `conditional` (availability/RTO/latency unknown) acceptable as the best R2 status until R3 adds evidence?
-5. Approve R2 completion and authorize the Colab model step, then R3.
+5. Approve R2 completion (after the Colab model-step results are reviewed), then R3.

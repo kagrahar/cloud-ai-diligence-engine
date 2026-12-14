@@ -490,6 +490,7 @@ class SearchResult:
     counters: dict[str, float]
     trace: tuple[dict, ...]
     baseline: dict | None
+    specs: dict[str, ConfigSpec] = field(default_factory=dict)
 
     def candidate(self, candidate_id: str) -> ArchitectureCandidate:
         return next(c for c in self.candidates if c.candidate_id == candidate_id)
@@ -610,7 +611,7 @@ class TreeOfThoughtSearch:
         return SearchResult(status=status, stop_reason=stop_reason, candidates=tuple(evaluated),
                             best_by_profile=best_by_profile, profiles_without_feasible=without, ranking=ranking,
                             pareto_front=front, dominated_by=dominated_by, tco_reference_usd=reference,
-                            counters=counters, trace=tuple(trace), baseline=baseline)
+                            counters=counters, trace=tuple(trace), baseline=baseline, specs=dict(self._specs))
 
     def _select(self, candidates: list[ArchitectureCandidate], trace: list[dict], depth: int):
         frontier: dict[str, list[ArchitectureCandidate]] = {profile: [] for profile in PROFILES}

@@ -59,6 +59,25 @@ def build_parser() -> argparse.ArgumentParser:
     tot.add_argument("--max-cost-units", type=int, default=90)
     tot.add_argument("--output", help="write the full search result (candidates, costs, trace) as JSON")
 
+    proposals = subcommands.add_parser(
+        "r2-proposals",
+        help="R2 search, then model-proposed alternatives sized, priced and checked by the deterministic tools")
+    proposals.add_argument("--workload", choices=("storage", "gpu", "regional-dr"), default="storage")
+    proposals.add_argument("--workload-file")
+    proposals.add_argument("--pricing", default="data/pricing/aws-public-price-snapshot.json")
+    proposals.add_argument("--corpus", default="data/evidence/checkpoint31/aws-gp3-evidence.json")
+    proposals.add_argument("--daily-change-percent")
+    proposals.add_argument("--annual-growth-percent", default="0")
+    proposals.add_argument("--provider", choices=("ollama", "openai", "anthropic"), default="ollama")
+    proposals.add_argument("--model", help="model name (default: provider env, qwen3.5:9b for Ollama)")
+    proposals.add_argument("--base-url")
+    proposals.add_argument("--timeout", type=int)
+    proposals.add_argument("--context-window", type=int, default=16384)
+    proposals.add_argument("--num-predict", type=int, default=2048, help="maximum output tokens per model call")
+    proposals.add_argument("--max-rounds", type=int, default=2)
+    proposals.add_argument("--max-evaluations", type=int, default=6)
+    proposals.add_argument("--output", help="write search summary, model rounds and evaluated proposals as JSON")
+
     multi_agent = subcommands.add_parser("multi-agent", help="Run the M5 five-role orchestration demo")
     multi_agent.add_argument("--db", default=".data/diligence.sqlite3")
     multi_agent.add_argument("--case-id", default="m5-storage")
@@ -341,6 +360,49 @@ def main() -> int:
             Path(args.output).write_text(json.dumps(report, indent=2), encoding="utf-8")
             print(f"wrote {args.output}")
         return 0
+
+    if args.command == "r2-proposals":
+        import json
+        import os
+
+        from diligence.infrastructure.fixtures import load_workload_file
+        from diligence.infrastructure.model_adapters import ConfiguredModelAdapter
+        from diligence.orchestration.architecture_run import parse_percent, run_architecture_search, search_report
+        from diligence.orchestration.model_proposals import ProposalLimits, proposal_report, run_model_proposals
+        from diligence.tools.architecture_tco import CostAssumptions
+
+        os.environ["DILIGENCE_MODEL"] = args.provider
+        model_variable = {"ollama": "OLLAMA_MODEL", "openai": "OPENAI_MODEL", "anthropic": "ANTHROPIC_MODEL"}[args.provider]
+        if args.model:
+            os.environ[model_variable] = args.model
+        if args.base_url:
+            os.environ["OLLAMA_BASE_URL"] = args.base_url
+        if args.context_window:
+            os.environ["OLLAMA_CONTEXT_WINDOW"] = str(args.context_window)
+        if args.num_predict:
+            os.environ["OLLAMA_NUM_PREDICT"] = str(args.num_predict)
+        if args.timeout:
+            os.environ["OLLAMA_TIMEOUT_SECONDS"] = str(args.timeout)
+
+        requirements = load_workload_file(args.workload_file) if args.workload_file else workload_by_id(args.workload)
+        assumptions = CostAssumptions(annual_storage_growth=parse_percent(args.annual_growth_percent),
+                                      daily_change_fraction=parse_percent(args.daily_change_percent))
+        result, context = run_architecture_search(requirements, pricing_path=args.pricing, corpus_path=args.corpus,
+                                                  assumptions=assumptions)
+        outcome = run_model_proposals(context, result, ConfiguredModelAdapter(),
+                                      ProposalLimits(max_rounds=args.max_rounds, max_evaluations=args.max_evaluations))
+        print("R2 model-proposed alternatives (checked by deterministic tools)")
+        print(f"workload={requirements.workload_id} search_status={result.status} pricing={context.rate_card.label}")
+        print(json.dumps(outcome.summary, indent=2))
+        for row in outcome.comparison:
+            print(json.dumps(row))
+        if args.output:
+            report = {"workload_id": requirements.workload_id, "search": search_report(result),
+                      "proposals": proposal_report(outcome)}
+            Path(args.output).parent.mkdir(parents=True, exist_ok=True)
+            Path(args.output).write_text(json.dumps(report, indent=2), encoding="utf-8")
+            print(f"wrote {args.output}")
+        return 0 if outcome.status != "model_blocked" else 2
 
     if args.command == "retrieve":
         from diligence.retrieval.hybrid import BM25Index, HybridRetriever, TfidfDenseIndex
