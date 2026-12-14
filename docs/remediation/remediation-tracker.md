@@ -4,8 +4,8 @@
 |---|---|---|
 | R1 - Actual Ollama ReAct | LIVE-VERIFIED ON qwen3.5:9b (run 4: 6/6 correct terminal states) - TREATED AS APPROVED (user: "proceed with next milestone"); R1 defaults kept | `R1-verification.md` sections 4.1d and 6; traces in `docs/remediation/r1-live-qwen3.5-9b-run1/` ... `-run4/` |
 | R2 - Evidence-based ToT | IMPLEMENTED ON VERIFIED PUBLIC AWS PRICES; model-proposal step live-run on qwen3.5:9b (0 of 14 evaluated proposals improved the search); architect-decision recommendations implemented (budget basis, upfront limit, commitment label, budget lower bound, GPU memory scope, evidence work list) - APPROVED, MERGED (PR #13, #14) | `R2-verification.md`; `docs/remediation/r2-search-runs/`, `docs/remediation/r2-model-qwen3.5-9b/` |
-| R3 - Functional five-agent orchestration | IMPLEMENTED AND VERIFIED OFFLINE: five functional agents, supervisor-hub LangGraph with parallel financial fan-out, real MCP evidence server (stdio), gateway guardrails on every tool call, independent reviewer with targeted revision loop (cap 2), SQLite checkpoints with resume, human gate and versioned revision - AWAITING ARCHITECT REVIEW | `R3-verification.md`; `docs/remediation/r3-runs/` |
-| R4 - Functional Streamlit | NOT STARTED | Requires R3 approval |
+| R3 - Functional five-agent orchestration | IMPLEMENTED AND VERIFIED OFFLINE: five functional agents, supervisor-hub LangGraph with parallel financial fan-out, real MCP evidence server (stdio), gateway guardrails on every tool call, independent reviewer with targeted revision loop (cap 2), SQLite checkpoints with resume, human gate and versioned revision - APPROVED, MERGED (PR #15) | `R3-verification.md`; `docs/remediation/r3-runs/` |
+| R4 - Functional Streamlit | IMPLEMENTED AND VERIFIED OFFLINE: one Streamlit workflow over the R3 assessment state (inputs, live agent events, evidence, three candidates, calculations, conflicts, versioned rerun, human review with separation of duties, run-based memo export and release gate) - AWAITING ARCHITECT REVIEW | `R4-verification.md`; `docs/remediation/r4-runs/` |
 | R5 - Independent evaluation | NOT STARTED | Requires R4 approval |
 
 ## R1 acceptance
@@ -35,3 +35,13 @@
 - Bounded revision loop reruns only the affected components (cap 2), then escalates.
 - Guardrails checked before every tool call; denials recorded.
 - SQLite checkpoints after every step; interrupted runs resume; human decisions scoped to case version; changed requirements create a new version.
+
+## R4 acceptance
+
+- No hardcoded requirements, evidence, candidates or costs in the UI; every value is read from the stored AssessmentRun.
+- Workload selection, field edits or structured JSON input; vendor proposal text or upload; budget, region, residency, availability, RTO/RPO and performance constraints.
+- Assessment runs the R3 graph in the background; agent events are shown from the checkpoints as they are written.
+- Evidence with applicability and citations; three candidates; per-candidate cost lines, terms, capacity, constraints and reviewer findings; conflicts and open issues.
+- Rerun after a requirements change creates a new case version; requirement diff shown; approved versions cannot change.
+- Human review request and decision recorded on the run; requester cannot approve; escalations cannot be approved.
+- Memo export (Markdown, DOCX) is the run's memo with its status and a run-based release gate.

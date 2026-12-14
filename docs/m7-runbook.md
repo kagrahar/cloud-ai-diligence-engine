@@ -6,13 +6,15 @@
 & .\.venv\Scripts\python.exe -m pytest
 ```
 
-## Export a draft memo
+## Export the memo of an assessment
 
 ```powershell
-& .\.venv\Scripts\python.exe -m diligence.cli export-memo --output-dir .data/m7
+& .\.venv\Scripts\python.exe -m diligence.cli export-memo --case-id <case> --db .data/r3.sqlite3 --output-dir .data/exports
 ```
 
-Outputs remain labeled DRAFT and do not represent approval.
+Since R4 the export is the memo of a stored assessment run, labelled with the run's status
+(DRAFT, ESCALATED, INCOMPLETE, HUMAN-REVIEWED, SUPERSEDED) and the release-gate result. It never
+represents a vendor, budget or provisioning approval.
 
 ## Start the Streamlit UI
 

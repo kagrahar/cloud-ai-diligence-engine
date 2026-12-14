@@ -7,7 +7,7 @@ that can be persisted, reloaded and resumed.
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Literal
 
@@ -195,6 +195,15 @@ class ToolCallRecord(FrozenModel):
     duration_ms: int = 0
 
 
+class HumanReviewRequest(FrozenModel):
+    """A request, recorded in the run, that a named person review this case version (R4)."""
+
+    case_version: str = Field(min_length=1)
+    requested_by: str = Field(min_length=1)
+    requested_at: datetime
+    note: str = ""
+
+
 class AssessmentRun(FrozenModel):
     request: AssessmentRequest
     plan: ExecutionPlan | None = None
@@ -209,6 +218,7 @@ class AssessmentRun(FrozenModel):
     escalation_reasons: tuple[str, ...] = ()
     events: tuple[AgentEvent, ...] = ()
     tool_calls: tuple[ToolCallRecord, ...] = ()
+    review_request: HumanReviewRequest | None = None
     human_decision: HumanApproval | None = None
 
     @property
