@@ -138,6 +138,17 @@ def layout_storage(volume_type: str, requirements: WorkloadRequirements, limits:
     return StorageLayout(config, tuple(notes), capacity)
 
 
+def throughput_capacity_per_volume(storage: StorageConfig, limits: VolumeLimits) -> Decimal | None:
+    """Per-volume throughput capacity of an existing configuration (same rules as layout_storage)."""
+    if storage.volume_type == "gp3":
+        value = storage.provisioned_throughput_mib_s_per_volume
+        return None if value is None else Decimal(value)
+    if (limits.max_throughput_mib_s and limits.max_throughput_at_iops
+            and storage.provisioned_iops_per_volume >= limits.max_throughput_at_iops.value):
+        return limits.max_throughput_mib_s.value
+    return None
+
+
 def capacity_lines(requirements: WorkloadRequirements, instance: InstanceSpec, instance_count: int,
                    layout: StorageLayout) -> tuple[CapacityLine, ...]:
     storage = layout.config

@@ -1,0 +1,17 @@
+scenario=05-regional-dr-escalation case=regional-dr version=v1 status=escalated revisions=0 tool_calls=56 denied=0 wall_seconds=21.3
+
+ 1 supervisor               plan         planned: 10 tasks; evidence needs ['baseline_performance:gp3', 'volume_limits:gp3', 'volume_limits:io2', 'availability', 'recovery_time', 'latency']; declared missing inputs ['region conflict owner']
+ 2 supervisor               evidence     delegate: evidence researcher: retrieve and validate
+ 3 evidence_researcher      evidence     retrieved: 6 MCP stdio queries; accepted ['aws-gp3-iops-1', 'aws-gp3-limits-1', 'aws-gp3-throughput-1', 'aws-io2-contrast-1']; 2 conflict(s); 10 missing parameter(s)
+ 4 supervisor               architecture delegate: architecture specialist: bounded Tree-of-Thought search
+ 5 architecture_specialist  architecture searched: search completed; 27 configurations evaluated; selected ['cost-1.1:conditional', 'performance-1.2.2:conditional', 'balanced-resilience-1.1.1:conditional']; model proposals: not used
+ 6 supervisor               financial    delegate: financial analyst fan-out over ['cost-1.1', 'performance-1.2.2', 'balanced-resilience-1.1.1']
+ 7 financial_analyst        financial    calculated: cost-1.1: known run-rate 1178.34 USD/month; terms {'36': '42420.13', '60': '70700.21'}; 4 unknown cost item(s)
+ 8 financial_analyst        financial    calculated: performance-1.2.2: known run-rate 1212.44 USD/month; terms {'36': '43647.73', '60': '72746.21'}; 4 unknown cost item(s)
+ 9 financial_analyst        financial    calculated: balanced-resilience-1.1.1: known run-rate 2185.97 USD/month; terms {'36': '78695.05', '60': '131158.42'}; 5 unknown cost item(s)
+10 supervisor               financial    fan-in: aggregated 3 financial record(s) from parallel analyses
+11 supervisor               memo         assembled: draft memo revision 0; 4 citations
+12 independent_reviewer     review       approve_draft: round 0: 0 finding(s) []
+13 supervisor               finalize     escalated: escalated for human resolution: missing input declared by the workload: region conflict owner
+ESCALATION: missing input declared by the workload: region conflict owner
+REVIEW round 0: approve_draft

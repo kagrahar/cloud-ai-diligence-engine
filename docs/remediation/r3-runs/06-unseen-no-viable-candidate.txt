@@ -1,0 +1,17 @@
+scenario=06-unseen-no-viable-candidate case=unseen version=v1 status=escalated revisions=0 tool_calls=29 denied=0 wall_seconds=16.0
+
+ 1 supervisor               plan         planned: 9 tasks; evidence needs ['baseline_performance:gp3', 'volume_limits:gp3', 'volume_limits:io2', 'availability', 'recovery_time']; declared missing inputs []
+ 2 supervisor               evidence     delegate: evidence researcher: retrieve and validate
+ 3 evidence_researcher      evidence     retrieved: 5 MCP stdio queries; accepted ['aws-gp3-iops-1', 'aws-gp3-limits-1', 'aws-gp3-throughput-1', 'aws-io2-contrast-1']; 2 conflict(s); 9 missing parameter(s)
+ 4 supervisor               architecture delegate: architecture specialist: bounded Tree-of-Thought search
+ 5 architecture_specialist  architecture searched: search no_feasible; 3 configurations evaluated; selected ['cost-1:infeasible', 'performance-1:infeasible', 'balanced-resilience-1:infeasible']; model proposals: not used
+ 6 supervisor               financial    delegate: financial analyst fan-out over ['cost-1', 'performance-1', 'balanced-resilience-1']
+ 7 financial_analyst        financial    calculated: cost-1: known run-rate 781.38 USD/month; terms {'36': '28129.54', '60': '46882.56'}; 3 unknown cost item(s)
+ 8 financial_analyst        financial    calculated: performance-1: known run-rate 1534.84 USD/month; terms {'36': '55254.23', '60': '92090.37'}; 3 unknown cost item(s)
+ 9 financial_analyst        financial    calculated: balanced-resilience-1: known run-rate 1364.15 USD/month; terms {'36': '49109.48', '60': '81849.12'}; 4 unknown cost item(s)
+10 supervisor               financial    fan-in: aggregated 3 financial record(s) from parallel analyses
+11 supervisor               memo         assembled: draft memo revision 0; 4 citations
+12 independent_reviewer     review       approve_draft: round 0: 0 finding(s) []
+13 supervisor               finalize     escalated: escalated for human resolution: no explored configuration satisfies the hard constraints
+ESCALATION: no explored configuration satisfies the hard constraints
+REVIEW round 0: approve_draft

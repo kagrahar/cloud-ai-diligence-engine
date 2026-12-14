@@ -1,0 +1,25 @@
+scenario=08-reviewer-catches-calculation-error case=fault-once version=v1 status=awaiting_human revisions=1 tool_calls=70 denied=0 wall_seconds=21.7
+TEST-ONLY fault: financial_drift_once (+100 USD on one run-rate figure)
+
+ 1 supervisor               plan         planned: 10 tasks; evidence needs ['baseline_performance:gp3', 'volume_limits:gp3', 'volume_limits:io2', 'availability', 'recovery_time', 'latency']; declared missing inputs []
+ 2 supervisor               evidence     delegate: evidence researcher: retrieve and validate
+ 3 evidence_researcher      evidence     retrieved: 6 MCP stdio queries; accepted ['aws-gp3-iops-1', 'aws-gp3-limits-1', 'aws-gp3-throughput-1', 'aws-io2-contrast-1']; 2 conflict(s); 10 missing parameter(s)
+ 4 supervisor               architecture delegate: architecture specialist: bounded Tree-of-Thought search
+ 5 architecture_specialist  architecture searched: search completed; 17 configurations evaluated; selected ['cost-1.1.1:conditional', 'performance-1.2:infeasible', 'balanced-resilience-1:infeasible']; model proposals: not used
+ 6 supervisor               financial    delegate: financial analyst fan-out over ['cost-1.1.1', 'performance-1.2', 'balanced-resilience-1']
+ 7 financial_analyst        financial    calculated: cost-1.1.1: known run-rate 1586.29 USD/month; terms {'36': '53506.56', '60': '91833.60'}; 3 unknown cost item(s); notes: ['FAULT INJECTED (test): run-rate figure altered by +100.00 USD']
+ 8 financial_analyst        financial    calculated: performance-1.2: known run-rate 2277.76 USD/month; terms {'36': '81999.36', '60': '136665.60'}; 3 unknown cost item(s)
+ 9 financial_analyst        financial    calculated: balanced-resilience-1: known run-rate 3061.60 USD/month; terms {'36': '110217.60', '60': '183696.00'}; 4 unknown cost item(s)
+10 supervisor               financial    fan-in: aggregated 3 financial record(s) from parallel analyses
+11 supervisor               memo         assembled: draft memo revision 0; 4 citations
+12 independent_reviewer     review       request_revision: round 0: 1 finding(s) ['run_rate_and_term_arithmetic->financial']
+13 supervisor               review       revision: revision 1: rerun ['financial:cost-1.1.1', 'memo']
+14 supervisor               financial    delegate: financial analyst fan-out over ['cost-1.1.1']
+15 financial_analyst        financial    calculated: cost-1.1.1: known run-rate 1486.29 USD/month; terms {'36': '53506.56', '60': '91833.60'}; 3 unknown cost item(s)
+16 supervisor               financial    fan-in: aggregated 1 financial record(s) from parallel analyses
+17 supervisor               memo         assembled: draft memo revision 1; 4 citations
+18 independent_reviewer     review       approve_draft: round 1: 0 finding(s) []
+19 supervisor               human_gate   paused: draft ready; waiting for an authorized human decision (no approval is inferred)
+REVIEW round 0: request_revision
+  - run_rate_and_term_arithmetic -> financial: cost-1.1.1: financial record run-rate 1586.29 USD differs from the sum of its line items (1486.29 USD)
+REVIEW round 1: approve_draft

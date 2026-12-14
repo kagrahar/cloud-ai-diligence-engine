@@ -1,289 +1,399 @@
+"""R3 five-agent assessment graph (LangGraph).
+
+Supervisor-hub topology: every specialist returns control to the supervisor, which decides the next
+step from the typed shared state (AssessmentRun):
+
+    START -> supervisor -> evidence_researcher -> supervisor -> architecture_specialist -> supervisor
+          -> financial_analyst x N (parallel Send fan-out, one per selected candidate) -> financial_fanin
+          -> supervisor (assembles memo) -> independent_reviewer -> supervisor
+          -> [targeted revision: back to the agent the findings point at, at most 2 times]
+          -> human_gate (status awaiting_human) | END (escalated / incomplete)
+
+Every tool call goes through the ToolGateway (runtime guardrails); evidence retrieval and branch
+records go through the MCP server. After every step the whole AssessmentRun is checkpointed to
+SQLite; an interrupted run resumes from its latest checkpoint, and the human decision is recorded
+against the checkpointed case version.
+"""
+
 from __future__ import annotations
 
-from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
-from decimal import Decimal
-from typing import Any, TypedDict
+from datetime import date
+from pathlib import Path
+import time
+from typing import Annotated, Any, Iterable, TypedDict
 
-from langgraph.graph import END, StateGraph
+from langgraph.graph import END, START, StateGraph
+from langgraph.types import Send
 
-from diligence.agents.mcp_evidence import evidence_lookup
-from diligence.agents.roles import (
-    ArchitectureSpecialist,
-    EvidenceResearcher,
-    FinancialAnalyst,
-    IndependentReviewer,
-    Supervisor,
-)
+from diligence.agents.architecture_specialist import ArchitectureSpecialist
+from diligence.agents.evidence_researcher import EvidenceResearcher
+from diligence.agents.financial_analyst import FinancialAnalyst
+from diligence.agents.gateway import BudgetExhausted, GuardrailViolation
+from diligence.agents.mcp_client import MCPClient
+from diligence.agents.reviewer import IndependentReviewer
+from diligence.agents.runtime import AgentRuntime, FaultPlan, build_gateway
+from diligence.agents.state import AssessmentRequest, AssessmentRun, FinancialRecord, ToolCallRecord
+from diligence.agents.supervisor import Supervisor, add_event
+from diligence.domain.schemas import HumanApproval, WorkloadRequirements
+from diligence.infrastructure.mcp_evidence_server import build_server
+from diligence.infrastructure.run_store import RunStore
+from diligence.safety.guardrails import ApprovalError, M6Guardrails
+from diligence.orchestration.architecture_run import load_rate_card
+
+DEFAULT_PRICING = "data/pricing/aws-public-price-snapshot.json"
+DEFAULT_CORPUS = "data/evidence/checkpoint31/aws-gp3-evidence.json"
+RECURSION_LIMIT = 80
+_RETRIEVERS: dict[str, Any] = {}
 
 
-PROFILES = ("cost", "performance", "balanced-resilience")
+def _merge_parts(left: list | None, right: list | None) -> list:
+    """Fan-in reducer: parallel financial analyses append; None clears after aggregation."""
+    if right is None:
+        return []
+    return list(left or []) + list(right)
 
 
 class GraphState(TypedDict, total=False):
-    case_id: str
-    workload_id: str
-    seed_error: bool
-    persistent_error: bool
-    revision_count: int
-    fanout_count: int
-    fanin_count: int
-    candidate_ids: tuple[str, ...]
-    evidence_ids: tuple[str, ...]
-    memo: str
-    events: list[dict[str, Any]]
-    status: str
-    human_decision: str | None
+    run: AssessmentRun
+    route: str
+    financial_parts: Annotated[list, _merge_parts]
 
 
-@dataclass(frozen=True)
-class GraphEvent:
-    event_id: str
-    stage: str
-    rationale: str
-    result: str
+@dataclass
+class AssessmentConfig:
+    db_path: str | Path
+    pricing_path: str | Path = DEFAULT_PRICING
+    corpus_path: str | Path = DEFAULT_CORPUS
+    transport: str = "memory"  # memory | stdio
+    model: Any = None
+    search_limits: Any = None
+    faults: Iterable[str] = ()
 
 
-@dataclass(frozen=True)
-class GraphResult:
-    status: str
-    revision_count: int
-    fanout_count: int
-    fanin_count: int
-    candidate_ids: tuple[str, ...]
-    events: tuple[GraphEvent, ...]
-    human_decision: str | None
+def _retriever(corpus_path: str | Path):
+    key = str(Path(corpus_path).resolve())
+    if key not in _RETRIEVERS:
+        from diligence.retrieval.checkpoint31 import Checkpoint31Retriever
+
+        _RETRIEVERS[key] = Checkpoint31Retriever(corpus_path)
+    return _RETRIEVERS[key]
 
 
-def _event(case_id: str, stage: str, rationale: str, result: str, revision: int = 0) -> GraphEvent:
-    return GraphEvent(
-        event_id=f"{case_id}:{stage}:{revision}",
-        stage=stage,
-        rationale=rationale,
-        result=result,
-    )
+def _open_mcp(request: AssessmentRequest, config: AssessmentConfig) -> MCPClient:
+    if config.transport == "stdio":
+        client = MCPClient.stdio(case_id=request.case_id, db_path=config.db_path, corpus_path=config.corpus_path)
+    elif config.transport == "memory":
+        server = build_server(case_id=request.case_id, db_path=config.db_path, corpus_path=config.corpus_path,
+                              retriever=_retriever(config.corpus_path))
+        client = MCPClient.in_memory(server)
+    else:
+        raise ValueError("transport must be memory or stdio")
+    return client.start()
 
 
-def _append_event(state: GraphState, event: GraphEvent) -> None:
-    events = list(state.get("events", []))
-    if not any(existing["event_id"] == event.event_id for existing in events):
-        events.append({
-            "event_id": event.event_id,
-            "stage": event.stage,
-            "rationale": event.rationale,
-            "result": event.result,
-        })
-    state["events"] = events
+class AssessmentGraph:
+    def __init__(self, runtime: AgentRuntime, store: RunStore, prior_tool_calls: tuple[ToolCallRecord, ...] = ()):
+        self.runtime = runtime
+        self.store = store
+        self.prior_tool_calls = prior_tool_calls
+        self.supervisor = Supervisor()
+        self.researcher = EvidenceResearcher()
+        self.architect = ArchitectureSpecialist()
+        self.analyst = FinancialAnalyst()
+        self.reviewer = IndependentReviewer()
+        self.started = time.monotonic()
+        self.graph = self._build()
 
+    # -- helpers --------------------------------------------------------------------------------
+    def _checkpoint(self, run: AssessmentRun, node: str) -> AssessmentRun:
+        run = run.model_copy(update={"tool_calls": self.prior_tool_calls + self.runtime.gateway.records})
+        self.store.save(run, node)
+        return run
 
-class MultiAgentGraph:
-    def __init__(self) -> None:
-        self.roles = (
-            Supervisor(),
-            EvidenceResearcher(),
-            ArchitectureSpecialist(),
-            FinancialAnalyst(),
-            IndependentReviewer(),
-        )
+    def _finalize(self, run: AssessmentRun, status: str, reasons: tuple[str, ...], detail: str) -> AssessmentRun:
+        run = run.model_copy(update={"status": status,
+                                     "escalation_reasons": tuple(dict.fromkeys(run.escalation_reasons + reasons))})
+        return add_event(run, "supervisor", "finalize", status, detail + (f": {'; '.join(reasons)}" if reasons else ""))
 
-    def run(
-        self,
-        case_id: str,
-        workload_id: str,
-        seed_error: bool = False,
-        persistent_error: bool = False,
-    ) -> GraphResult:
-        graph = StateGraph(GraphState)
+    def _guarded(self, run: AssessmentRun, agent: str, step):
+        """Run one specialist step; a denied tool call or exhausted budget ends the run safely."""
+        try:
+            return step()
+        except BudgetExhausted as error:
+            return self._finalize(run, "incomplete", (f"{agent}: {error}",), "budget exhausted")
+        except GuardrailViolation as error:
+            return self._finalize(run, "escalated", (f"guardrail denied a tool call: {error}",),
+                                  "guardrail violation")
 
-        graph.add_node("supervisor", self._supervisor)
-        graph.add_node("evidence_acquisition", self._evidence_acquisition)
-        graph.add_node("architecture_fanout", self._architecture_fanout)
-        graph.add_node("architecture_fanin", self._architecture_fanin)
-        graph.add_node("memo", self._memo)
-        graph.add_node("independent_review", self._independent_review)
-        graph.add_node("human_gate", self._human_gate)
-
-        graph.set_entry_point("supervisor")
-        graph.add_edge("supervisor", "evidence_acquisition")
-        graph.add_edge("evidence_acquisition", "architecture_fanout")
-        graph.add_edge("architecture_fanout", "architecture_fanin")
-        graph.add_edge("architecture_fanin", "memo")
-        graph.add_edge("memo", "independent_review")
-
-        def route_after_review(state: GraphState) -> str:
-            if state.get("status") == "escalated":
-                return END
-            return "human_gate"
-
-        graph.add_conditional_edges("independent_review", route_after_review)
-        graph.add_edge("human_gate", END)
-
-        compiled = graph.compile()
-        initial: GraphState = {
-            "case_id": case_id,
-            "workload_id": workload_id,
-            "seed_error": seed_error,
-            "persistent_error": persistent_error,
-            "revision_count": 0,
-            "fanout_count": 0,
-            "fanin_count": 0,
-            "candidate_ids": (),
-            "evidence_ids": (),
-            "memo": "",
-            "events": [],
-            "status": "draft",
-            "human_decision": None,
-        }
-        final = compiled.invoke(initial)
-
-        event_objects = tuple(
-            GraphEvent(
-                event_id=item["event_id"],
-                stage=item["stage"],
-                rationale=item["rationale"],
-                result=item["result"],
-            )
-            for item in final["events"]
-        )
-        return GraphResult(
-            status=final["status"],
-            revision_count=int(final["revision_count"]),
-            fanout_count=int(final["fanout_count"]),
-            fanin_count=int(final["fanin_count"]),
-            candidate_ids=tuple(final["candidate_ids"]),
-            events=event_objects,
-            human_decision=final["human_decision"],
-        )
-
+    # -- nodes ----------------------------------------------------------------------------------
     def _supervisor(self, state: GraphState) -> GraphState:
-        _append_event(
-            state,
-            _event(
-                state["case_id"],
-                "supervisor",
-                "Plan delegation and enforce M5 execution budget",
-                "delegated",
-            ),
-        )
-        return state
+        run, route = self._decide(state["run"])
+        return {"run": self._checkpoint(run, f"supervisor->{route}"), "route": route}
 
-    def _evidence_acquisition(self, state: GraphState) -> GraphState:
-        lookup = evidence_lookup(
-            query=f"{state['workload_id']} architecture evidence",
-            sku="gp3",
-        )
-        state["evidence_ids"] = lookup.evidence_ids
-        _append_event(
-            state,
-            _event(
-                state["case_id"],
-                "evidence_acquisition",
-                "Evidence researcher performs scoped synthetic MCP lookup",
-                lookup.status,
-            ),
-        )
-        return state
+    def _decide(self, run: AssessmentRun) -> tuple[AssessmentRun, str]:
+        sup = self.supervisor
+        budgets = run.request.budgets
+        if run.status != "running":
+            return run, END
+        if run.plan is None:
+            plan = sup.plan(run)
+            run = run.model_copy(update={"plan": plan})
+            run = add_event(run, "supervisor", "plan", "planned",
+                            f"{len(plan.tasks)} tasks; evidence needs {list(plan.evidence_needs)}; "
+                            f"declared missing inputs {list(plan.critical_missing_inputs)}")
+        if self.runtime.gateway.calls_used >= budgets.max_tool_calls:
+            return self._finalize(run, "incomplete", ("tool-call budget exhausted",), "budget exhausted"), END
+        if time.monotonic() - self.started > budgets.max_seconds:
+            return self._finalize(run, "incomplete", ("time budget exhausted",), "budget exhausted"), END
+        if run.evidence is None:
+            return add_event(run, "supervisor", "evidence", "delegate", "evidence researcher: retrieve and validate"), \
+                "evidence_researcher"
+        if run.architecture is None:
+            return add_event(run, "supervisor", "architecture", "delegate",
+                             "architecture specialist: bounded Tree-of-Thought search"), "architecture_specialist"
+        missing = sup.missing_financial(run)
+        if missing:
+            return add_event(run, "supervisor", "financial", "delegate",
+                             f"financial analyst fan-out over {list(missing)}"), "financial"
+        if run.memo is None:
+            memo = sup.assemble_memo(run, self.runtime)
+            run = run.model_copy(update={"memo": memo, "pending_rerun": ()})
+            return add_event(run, "supervisor", "memo", "assembled",
+                             f"draft memo revision {memo.revision}; {len(memo.cited_evidence_ids)} citations"), \
+                "independent_reviewer"
+        if not any(review.review_round == run.revision_count for review in run.reviews):
+            return run, "independent_reviewer"
+        review = run.reviews[-1]
+        if review.decision == "request_revision":
+            if run.revision_count >= budgets.max_revisions:
+                persisting = tuple(f"{f.check}: {f.detail}" for f in review.findings)
+                reasons = (f"revision cap ({budgets.max_revisions}) reached with {len(persisting)} finding(s) unresolved",
+                           *persisting)
+                return self._finalize(run, "escalated", reasons, "revision cap reached"), END
+            run = sup.apply_revision(run)
+            run = add_event(run, "supervisor", "review", "revision",
+                            f"revision {run.revision_count}: rerun {list(run.pending_rerun)}")
+            return self._decide(run)
+        if review.decision in ("escalate", "block"):
+            reasons = tuple(f"{f.check}: {f.detail}" for f in review.findings if not f.fixable_by_revision)
+            return self._finalize(run, "escalated", reasons + sup.escalation_reasons(run), "reviewer escalated"), END
+        reasons = sup.escalation_reasons(run)
+        if reasons:
+            return self._finalize(run, "escalated", reasons, "escalated for human resolution"), END
+        return run, "human_gate"
 
-    def _architecture_fanout(self, state: GraphState) -> GraphState:
-        def generate(profile: str) -> str:
-            return f"candidate-{state['case_id']}-{profile}"
+    def _evidence(self, state: GraphState) -> GraphState:
+        run = state["run"]
 
-        with ThreadPoolExecutor(max_workers=len(PROFILES)) as executor:
-            candidate_ids = tuple(executor.map(generate, PROFILES))
-        state["candidate_ids"] = candidate_ids
-        state["fanout_count"] = len(candidate_ids)
-        _append_event(
-            state,
-            _event(
-                state["case_id"],
-                "architecture_fanout",
-                "Generate one architecture candidate per objective profile",
-                f"{len(candidate_ids)} candidates",
-            ),
-        )
-        return state
+        def step():
+            finding = self.researcher.run(run, self.runtime, revision=run.revision_count)
+            updated = run.model_copy(update={"evidence": finding})
+            return add_event(updated, "evidence_researcher", "evidence", "retrieved",
+                             f"{len(finding.queries)} MCP {finding.transport} queries; accepted "
+                             f"{list(finding.accepted_evidence_ids)}; {len(finding.conflicts)} conflict(s); "
+                             f"{len(finding.missing_parameters)} missing parameter(s)")
+        return {"run": self._checkpoint(self._guarded(run, "evidence_researcher", step), "evidence_researcher")}
 
-    def _architecture_fanin(self, state: GraphState) -> GraphState:
-        state["fanin_count"] = 1
-        _append_event(
-            state,
-            _event(
-                state["case_id"],
-                "architecture_fanin",
-                "Financial analyst joins and validates candidate outputs",
-                f"1 fan-in batch, evidence={len(state['evidence_ids'])}",
-            ),
-        )
-        return state
+    def _architecture(self, state: GraphState) -> GraphState:
+        run = state["run"]
 
-    def _memo(self, state: GraphState) -> GraphState:
-        state["memo"] = (
-            f"Due diligence draft for {state['workload_id']}; "
-            f"candidates={','.join(state['candidate_ids'])}; "
-            "no human approval has been granted"
-        )
-        _append_event(
-            state,
-            _event(
-                state["case_id"],
-                "memo",
-                "Supervisor assembles a draft memo without approval authority",
-                "draft assembled",
-            ),
-        )
-        return state
+        def step():
+            finding, notes = self.architect.run(run, self.runtime, revision=run.revision_count)
+            updated = run.model_copy(update={"architecture": finding})
+            updated = add_event(updated, "architecture_specialist", "architecture", "searched",
+                                f"search {finding.search_status}; {finding.evaluated_count} configurations evaluated; "
+                                f"selected {[f'{c.candidate_id}:{c.status}' for c in finding.selected]}; "
+                                f"model proposals: {notes['model_proposals']['status'] if notes['model_proposals'] else 'not used'}")
+            if finding.selected and self.runtime.faults.take("unsupported_evidence_once"):
+                first = finding.selected[0]
+                tampered = first.model_copy(update={"evidence_ids": first.evidence_ids + ("vendor-gp3-untrue-1",)})
+                finding = finding.model_copy(update={"selected": (tampered,) + finding.selected[1:]})
+                updated = updated.model_copy(update={"architecture": finding})
+                updated = add_event(updated, "architecture_specialist", "architecture", "FAULT INJECTED (test)",
+                                    f"{first.candidate_id} now cites unaccepted evidence vendor-gp3-untrue-1")
+            return updated
+        return {"run": self._checkpoint(self._guarded(run, "architecture_specialist", step), "architecture_specialist")}
 
-    def _independent_review(self, state: GraphState) -> GraphState:
-        revision_count = int(state["revision_count"])
-        first_event = _event(
-            state["case_id"],
-            "independent_review",
-            "Independent reviewer checks evidence, calculations, and memo",
-            "revision requested: seeded calculation discrepancy" if state["seed_error"] else "approved draft",
-        )
-        _append_event(state, first_event)
+    def _fan_out(self, state: GraphState):
+        route = state["route"]
+        if route != "financial":
+            return route
+        run = state["run"]
+        return [Send("financial_analyst", {"run": run, "candidate_id": cid})
+                for cid in self.supervisor.missing_financial(run)]
 
-        if state["seed_error"]:
-            revision_count = revision_count + 1
-            state["revision_count"] = revision_count
-            state["memo"] = state["memo"] + "; revision=1; discrepancy reconciled"
+    def _financial(self, payload: dict) -> GraphState:
+        run: AssessmentRun = payload["run"]
+        candidate = next(c for c in run.architecture.selected if c.candidate_id == payload["candidate_id"])
+        try:
+            record, _notes = self.analyst.run(run, self.runtime, candidate, revision=run.revision_count)
+        except (BudgetExhausted, GuardrailViolation) as error:
+            return {"financial_parts": [("error", candidate.candidate_id, str(error))]}
+        return {"financial_parts": [record]}
 
-            if not state["persistent_error"]:
-                second_event = _event(
-                    state["case_id"],
-                    "independent_review",
-                    "Independent reviewer rechecks the targeted revision",
-                    "approved draft after revision",
-                    revision=revision_count,
-                )
-                _append_event(state, second_event)
-            else:
-                revision_count = revision_count + 1
-                state["revision_count"] = revision_count
-                second_event = _event(
-                    state["case_id"],
-                    "independent_review",
-                    "Independent reviewer exhausts the targeted revision budget",
-                    "escalated: persistent discrepancy",
-                    revision=revision_count,
-                )
-                _append_event(state, second_event)
-                state["status"] = "escalated"
-        else:
-            state["revision_count"] = revision_count
+    def _fan_in(self, state: GraphState) -> GraphState:
+        run = state["run"]
+        parts = state.get("financial_parts", [])
+        errors = [part for part in parts if isinstance(part, tuple)]
+        records = [part for part in parts if isinstance(part, FinancialRecord)]
+        new_ids = {record.candidate_id for record in records}
+        order = [c.candidate_id for c in run.architecture.selected]
+        merged = [r for r in run.financial if r.candidate_id not in new_ids] + records
+        merged.sort(key=lambda r: order.index(r.candidate_id) if r.candidate_id in order else len(order))
+        run = run.model_copy(update={"financial": tuple(merged)})
+        for record in records:
+            run = add_event(run, "financial_analyst", "financial", "calculated",
+                            f"{record.candidate_id}: known run-rate {record.monthly_run_rate_known_usd} USD/month; "
+                            f"terms {dict((k, str(v)) for k, v in record.term_known_usd.items())}; "
+                            f"{len(record.unknown_cost_items)} unknown cost item(s)"
+                            + (f"; notes: {list(record.notes)}" if record.notes else ""))
+        run = add_event(run, "supervisor", "financial", "fan-in",
+                        f"aggregated {len(records)} financial record(s) from parallel analyses")
+        if errors:
+            run = self._finalize(run, "incomplete", tuple(f"financial_analyst {cid}: {msg}" for _, cid, msg in errors),
+                                 "financial analysis stopped")
+        return {"run": self._checkpoint(run, "financial_fanin"), "financial_parts": None}
 
-        return state
+    def _review(self, state: GraphState) -> GraphState:
+        run = state["run"]
+
+        def step():
+            outcome = self.reviewer.run(run, self.runtime)
+            updated = run.model_copy(update={"reviews": run.reviews + (outcome,)})
+            return add_event(updated, "independent_reviewer", "review", outcome.decision,
+                             f"round {outcome.review_round}: {len(outcome.findings)} finding(s) "
+                             f"{[f'{f.check}->{f.target}' for f in outcome.findings]}")
+        return {"run": self._checkpoint(self._guarded(run, "independent_reviewer", step), "independent_reviewer")}
 
     def _human_gate(self, state: GraphState) -> GraphState:
-        _append_event(
-            state,
-            _event(
-                state["case_id"],
-                "human_gate",
-                "Pause for authorized human approval; no approval is inferred",
-                "waiting",
-            ),
-        )
-        state["status"] = "ready_for_human"
-        state["human_decision"] = None
-        return state
+        run = state["run"].model_copy(update={"status": "awaiting_human"})
+        run = add_event(run, "supervisor", "human_gate", "paused",
+                        "draft ready; waiting for an authorized human decision (no approval is inferred)")
+        return {"run": self._checkpoint(run, "human_gate")}
+
+    def _build(self):
+        graph = StateGraph(GraphState)
+        graph.add_node("supervisor", self._supervisor)
+        graph.add_node("evidence_researcher", self._evidence)
+        graph.add_node("architecture_specialist", self._architecture)
+        graph.add_node("financial_analyst", self._financial)
+        graph.add_node("financial_fanin", self._fan_in)
+        graph.add_node("independent_reviewer", self._review)
+        graph.add_node("human_gate", self._human_gate)
+        graph.add_edge(START, "supervisor")
+        graph.add_conditional_edges("supervisor", self._fan_out,
+                                    ["evidence_researcher", "architecture_specialist", "financial_analyst",
+                                     "independent_reviewer", "human_gate", END])
+        graph.add_edge("evidence_researcher", "supervisor")
+        graph.add_edge("architecture_specialist", "supervisor")
+        graph.add_edge("financial_analyst", "financial_fanin")
+        graph.add_edge("financial_fanin", "supervisor")
+        graph.add_edge("independent_reviewer", "supervisor")
+        graph.add_edge("human_gate", END)
+        return graph.compile()
+
+    def invoke(self, run: AssessmentRun) -> AssessmentRun:
+        final = self.graph.invoke({"run": run, "financial_parts": []}, config={"recursion_limit": RECURSION_LIMIT})
+        return final["run"]
+
+
+def _execute(run: AssessmentRun, config: AssessmentConfig, store: RunStore) -> AssessmentRun:
+    request = run.request
+    rate_card = load_rate_card(config.pricing_path)
+    mcp = _open_mcp(request, config)
+    prior = run.tool_calls
+    try:
+        gateway = build_gateway(request, rate_card, mcp, config.search_limits, config.model,
+                                prior_calls=len(prior))
+        runtime = AgentRuntime(request=request, rate_card=rate_card, mcp=mcp, gateway=gateway,
+                               search_limits=config.search_limits, model=config.model,
+                               faults=FaultPlan(frozenset(config.faults)))
+        engine = AssessmentGraph(runtime, store, prior)
+        try:
+            return engine.invoke(run)
+        except Exception as error:  # interrupted: keep the last checkpoint and mark it resumable
+            latest = store.latest(request.case_id)
+            latest = latest.model_copy(update={"status": "incomplete",
+                                               "escalation_reasons": latest.escalation_reasons
+                                               + (f"interrupted: {error}",)})
+            latest = add_event(latest, "supervisor", "finalize", "interrupted", f"resumable from checkpoint: {error}")
+            store.save(latest, "interrupted")
+            return latest
+    finally:
+        mcp.close()
+
+
+def run_assessment(request: AssessmentRequest, config: AssessmentConfig) -> AssessmentRun:
+    store = RunStore(config.db_path)
+    run = AssessmentRun(request=request)
+    store.save(run, "created")
+    return _execute(run, config, store)
+
+
+def resume_assessment(case_id: str, config: AssessmentConfig) -> AssessmentRun:
+    """Continue an interrupted or incomplete run from its latest checkpoint; completed steps are reused."""
+    store = RunStore(config.db_path)
+    run = store.latest(case_id)
+    if run.status not in ("incomplete", "running"):
+        raise ValueError(f"case {case_id} is {run.status}; only incomplete runs can be resumed")
+    reasons = tuple(r for r in run.escalation_reasons if not r.startswith("interrupted:"))
+    run = run.model_copy(update={"status": "running", "escalation_reasons": reasons})
+    run = add_event(run, "supervisor", "plan", "resumed", "resumed from the latest checkpoint")
+    store.save(run, "resumed")
+    return _execute(run, config, store)
+
+
+def record_human_decision(case_id: str, approval: HumanApproval, actor: str, db_path: str | Path) -> AssessmentRun:
+    """Record an authorized human decision on the checkpointed case version (never inferred)."""
+    store = RunStore(db_path)
+    run = store.latest(case_id)
+    guardrails = M6Guardrails()
+    if approval.case_id != case_id or approval.case_version != run.request.case_version:
+        raise ApprovalError("decision does not match the current case version")
+    if approval.authorized_reviewer != actor:
+        raise ApprovalError("decision reviewer does not match the authenticated actor")
+    if approval.action == "approved":
+        if run.status != "awaiting_human":
+            raise ApprovalError(f"only a reviewed draft awaiting human review can be approved (status {run.status})")
+        guardrails.validate_approval(approval, case_id=case_id, case_version=run.request.case_version, actor=actor)
+        status = "human_approved"
+    elif approval.action == "rejected":
+        if run.status not in ("awaiting_human", "escalated"):
+            raise ApprovalError(f"nothing to reject (status {run.status})")
+        status = "human_rejected"
+    else:
+        if run.status not in ("awaiting_human", "escalated"):
+            raise ApprovalError(f"nothing to revise (status {run.status})")
+        status = "superseded"
+    run = run.model_copy(update={"status": status, "human_decision": approval})
+    run = add_event(run, "supervisor", "human_gate", f"human {approval.action}",
+                    f"{guardrails.redact(approval.authorized_reviewer)}: {guardrails.redact(approval.reason)}")
+    store.save(run, f"human:{approval.action}")
+    return run
+
+
+def revise_and_rerun(case_id: str, config: AssessmentConfig, *, requirements: WorkloadRequirements | None = None,
+                     vendor_claims=None, daily_change_fraction=None, as_of: date | None = None) -> AssessmentRun:
+    """Rerun a case as a new version after a requirements change (prior approvals do not carry over)."""
+    store = RunStore(config.db_path)
+    previous = store.latest(case_id)
+    if previous.status == "human_approved":
+        raise ApprovalError("an approved case version cannot be changed; open a new case")
+    if previous.status not in ("superseded",):
+        previous = add_event(previous.model_copy(update={"status": "superseded"}), "supervisor", "finalize",
+                             "superseded", "requirements changed; a new case version is assessed")
+        store.save(previous, "superseded")
+    number = int(previous.request.case_version.lstrip("v") or "1") + 1
+    update: dict = {"case_version": f"v{number}"}
+    if requirements is not None:
+        update["requirements"] = requirements
+    if vendor_claims is not None:
+        update["vendor_claims"] = tuple(vendor_claims)
+    if daily_change_fraction is not None:
+        update["daily_change_fraction"] = daily_change_fraction
+    if as_of is not None:
+        update["as_of"] = as_of
+    request = previous.request.model_copy(update=update)
+    request = AssessmentRequest.model_validate(request.model_dump())
+    return run_assessment(request, config)

@@ -1,0 +1,16 @@
+scenario=03-gpu-alternatives case=gpu version=v1 status=awaiting_human revisions=0 tool_calls=46 denied=0 wall_seconds=18.4
+
+ 1 supervisor               plan         planned: 11 tasks; evidence needs ['baseline_performance:gp3', 'volume_limits:gp3', 'volume_limits:io2', 'availability', 'recovery_time', 'latency', 'gpu_memory']; declared missing inputs []
+ 2 supervisor               evidence     delegate: evidence researcher: retrieve and validate
+ 3 evidence_researcher      evidence     retrieved: 7 MCP stdio queries; accepted ['aws-gp3-iops-1', 'aws-gp3-limits-1', 'aws-gp3-throughput-1', 'aws-io2-contrast-1']; 2 conflict(s); 11 missing parameter(s)
+ 4 supervisor               architecture delegate: architecture specialist: bounded Tree-of-Thought search
+ 5 architecture_specialist  architecture searched: search completed; 16 configurations evaluated; selected ['cost-1.1.1:conditional', 'performance-1.2.2:conditional', 'balanced-resilience-1:infeasible']; model proposals: not used
+ 6 supervisor               financial    delegate: financial analyst fan-out over ['cost-1.1.1', 'performance-1.2.2', 'balanced-resilience-1']
+ 7 financial_analyst        financial    calculated: cost-1.1.1: known run-rate 3246.27 USD/month; terms {'36': '116865.64', '60': '229336.40'}; 4 unknown cost item(s)
+ 8 financial_analyst        financial    calculated: performance-1.2.2: known run-rate 3735.20 USD/month; terms {'36': '134467.15', '60': '224111.92'}; 4 unknown cost item(s)
+ 9 financial_analyst        financial    calculated: balanced-resilience-1: known run-rate 15949.33 USD/month; terms {'36': '574176.04', '60': '956960.06'}; 5 unknown cost item(s)
+10 supervisor               financial    fan-in: aggregated 3 financial record(s) from parallel analyses
+11 supervisor               memo         assembled: draft memo revision 0; 4 citations
+12 independent_reviewer     review       approve_draft: round 0: 0 finding(s) []
+13 supervisor               human_gate   paused: draft ready; waiting for an authorized human decision (no approval is inferred)
+REVIEW round 0: approve_draft

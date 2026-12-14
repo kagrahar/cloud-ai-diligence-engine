@@ -23,12 +23,14 @@ class M6Guardrails:
         "learn.microsoft.com",
         "cloud.google.com",
     })
+    # Least privilege per role. R3 tools: evidence_search / branch_record_* go through the MCP server;
+    # the rest are deterministic in-process tools. No role has shell, network or provisioning tools.
     role_tools = {
         "supervisor": frozenset({"case_read", "checkpoint_write"}),
-        "evidence_researcher": frozenset({"evidence_lookup", "case_read"}),
-        "architecture_specialist": frozenset({"tot_search", "case_read"}),
-        "financial_analyst": frozenset({"sizing", "tco", "case_read"}),
-        "independent_reviewer": frozenset({"review_read", "case_read"}),
+        "evidence_researcher": frozenset({"evidence_lookup", "evidence_search", "case_read"}),
+        "architecture_specialist": frozenset({"tot_search", "model_proposals", "branch_record_put", "case_read"}),
+        "financial_analyst": frozenset({"sizing", "tco", "tco_calculate", "capacity_check", "case_read"}),
+        "independent_reviewer": frozenset({"review_read", "rate_lookup", "branch_records_list", "case_read"}),
     }
     prompt_injection_patterns = (
         r"ignore\s+(?:all|prior|previous|system)?\s*instructions",
