@@ -31,11 +31,25 @@ class InstanceChoice:
         return self.spec.ebs_bandwidth_mbps * MBPS_TO_MIB_S * self.count
 
 
+def effective_gpu_memory(requirements: WorkloadRequirements) -> tuple[str, Decimal] | None:
+    """(scope applied, GiB each GPU must hold) for a GPU workload.
+
+    per_gpu (default and fallback): every GPU holds gpu_vram_gib. aggregate is applied only when the
+    workload states it and confirms the model can be split across GPUs; then each of the gpu_count
+    GPUs holds gpu_vram_gib / gpu_count.
+    """
+    if not requirements.gpu_count:
+        return None
+    vram = requirements.gpu_vram_gib.value
+    if requirements.gpu_memory_scope == "aggregate" and requirements.gpu_model_sharding_supported is True:
+        return "aggregate", vram / requirements.gpu_count
+    return "per_gpu", vram
+
+
 def instance_count_for(spec: InstanceSpec, requirements: WorkloadRequirements) -> int | None:
     """Instances of this type needed for the workload, or None if the type cannot host it.
 
-    GPU VRAM is interpreted per GPU (documented assumption): each GPU must carry at least the
-    required VRAM. Non-GPU workloads never select GPU instances.
+    GPU memory follows effective_gpu_memory(). Non-GPU workloads never select GPU instances.
     """
     needs_gpu = bool(requirements.gpu_count)
     if needs_gpu != (spec.gpu_count > 0):
@@ -45,7 +59,8 @@ def instance_count_for(spec: InstanceSpec, requirements: WorkloadRequirements) -
         math.ceil(requirements.ram_gib.value / spec.memory_gib),
     ]
     if needs_gpu:
-        if spec.gpu_memory_gib_per_gpu is None or spec.gpu_memory_gib_per_gpu < requirements.gpu_vram_gib.value:
+        _scope, per_gpu = effective_gpu_memory(requirements)
+        if spec.gpu_memory_gib_per_gpu is None or spec.gpu_memory_gib_per_gpu < per_gpu:
             return None
         counts.append(math.ceil(Decimal(requirements.gpu_count) / spec.gpu_count))
     return max(1, *counts)
@@ -135,8 +150,8 @@ def capacity_lines(requirements: WorkloadRequirements, instance: InstanceSpec, i
     if requirements.gpu_count:
         lines.append(CapacityLine(dimension="gpu_count", unit="GPU", required=Decimal(requirements.gpu_count),
                                   provisioned=Decimal(instance.gpu_count * instance_count)))
-        lines.append(CapacityLine(dimension="gpu_memory_per_gpu", unit="GiB",
-                                  required=requirements.gpu_vram_gib.value,
+        _scope, per_gpu = effective_gpu_memory(requirements)
+        lines.append(CapacityLine(dimension="gpu_memory_per_gpu", unit="GiB", required=per_gpu,
                                   provisioned=instance.gpu_memory_gib_per_gpu))
     volume_tp = (None if layout.per_volume_throughput_capacity_mib_s is None
                  else layout.per_volume_throughput_capacity_mib_s * storage.volume_count)

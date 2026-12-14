@@ -1,6 +1,6 @@
 R2 bounded Tree-of-Thought architecture search
 workload=regional-dr-conflict pricing=VERIFIED PUBLIC AWS PRICE LIST SNAPSHOT - list prices, not a quote; excludes tax, private pricing and credits
-status=completed stop_reason=None counters={'evaluations': 27, 'cost_units': 81, 'elapsed_seconds': 0.053, 'max_depth_reached': 3}
+status=completed stop_reason=None counters={'evaluations': 27, 'cost_units': 81, 'elapsed_seconds': 0.047, 'max_depth_reached': 3, 'budget_bound_tco_calls': 0}
 [cost] cost-1.1 status=conditional score=57.00
     eu-west-1 1 x m6i.8xlarge (reserved_3yr_no_upfront); 1 x gp3 4096 GiB / 10000 IOPS / 300 MiB/s; single_az
     run-rate known=1178.34 USD/month; TCO known={'36': '42420.13', '60': '70700.21'}; unknown costs=4

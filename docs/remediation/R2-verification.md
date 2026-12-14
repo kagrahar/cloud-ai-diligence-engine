@@ -4,6 +4,10 @@ Status: **IMPLEMENTED AND VERIFIED OFFLINE (deterministic). READY FOR LEAD ARCHI
 R2 is not declared complete by this report; completion is the lead architect's decision (section 9).
 A model-proposal step (section 8) is implemented, tested offline and run live on `qwen3.5:9b`
 (Colab T4, section 8.2). In that run no model proposal improved on the deterministic search.
+The four R2 architect decisions were answered with recommendations, which are implemented
+(section 9.1): explicit budget basis, upfront-cash limit, commitment-dependency label, lower-bound
+budget pruning, explicit GPU memory scope, and a classified evidence work list for conditional
+candidates.
 
 Branch: `feature/r2-architecture-tco` (from `feature/r1-react-remediation-fixes` at `cd04602`).
 R1 approval: the user's instruction "proceed with next milestone" was taken as approval of R1. The
@@ -80,6 +84,19 @@ only failures are budget or performance stay expandable, because the next moves 
 storage type, headroom, instance) change exactly those; they are never reported as results.
 Fully evidenced nodes scoring below 60 are pruned.
 
+Budget lower bound (monthly budgets): a budget-failing node is pruned only when a lower bound on the
+monthly run-rate of every configuration reachable from it exceeds the budget (trace reason
+"budget unreachable: lower bound X"). Bound = cheapest non-compute run-rate of the node's
+storage/recovery design over every allowed region and reachable volume type (TCO-tool calls, counted
+in `budget_bound_tco_calls`) + cheapest compute (pattern copies x lowest instance count x amortized
+rate over every allowed region, eligible instance and purchase option; zero if any is unpriced),
+rounded down with a 5-cent margin. It relies on the moves only raising headroom, resilience pattern
+and snapshot frequency. Checks: a property test on four synthetic workloads, and on verified prices
+406 node/descendant pairs with the bound off (storage, gpu, unseen; with and without a 1% change
+rate): the bound never exceeded a descendant's run-rate (minimum slack 0.05 USD), and on storage and
+gpu the pruned search keeps every non-infeasible configuration and the same best per profile while
+evaluating 17 instead of 28 (storage) and 16 instead of 25 (gpu) nodes. Term budgets are not bounded.
+
 ### Constraint evaluation
 
 pass / fail / unknown. `pass` requires a calculation or authoritative evidence. Unknown by design
@@ -89,6 +106,18 @@ the corpus), free-text constraints that are not machine-checkable (e.g. "US cont
 RPO passes when the snapshot interval is at or below the requirement (a design property; snapshot
 completion time is not evidenced and is noted).
 
+GPU memory scope: `gpu_memory_scope` = `per_gpu` (each GPU holds `gpu_vram_gib`) or `aggregate`
+(the model is split across `gpu_count` GPUs, each holding `gpu_vram_gib / gpu_count`). Aggregate is
+applied only with `gpu_model_sharding_supported: true`; unstated or unconfirmed falls back to per GPU
+and is reported as an open issue.
+
+Every unknown hard constraint becomes an `evidence_requests` entry in the candidate summary,
+classified as `public_documentation` (availability SLA, instance/volume specifications and limits),
+`benchmark_or_measurement` (latency, RTO restore time), `human_decision` (free-text constraints such
+as "US continuity control") or `cost_input` (unknown run-rate items behind a budget unknown). This is
+the R3 work list: R3 should show a conditional candidate becoming feasible once the documentation
+gaps are filled, with the rest escalated.
+
 ### TCO accounting boundaries
 
 730 h/month; list prices; monthly run-rate = recurring lines + upfront fees amortized over their
@@ -97,7 +126,22 @@ recurring lines per month); obligations after the term (no-upfront reservations 
 reported as `committed_beyond_term_usd`, not added; storage growth compounds yearly; snapshot
 baseline = full data copy; incremental snapshots, cross-AZ and cross-region change transfer need a
 daily change rate (unknown if not given); egress tiers without the free tier; operations and
-migration always unknown in R2; budget compared with the infrastructure run-rate.
+migration always unknown in R2.
+
+Budget basis (`budget_period` x `budget_cost_view`; unstated = monthly / amortized, reported as an
+open issue):
+
+| Basis | Compared amount |
+|---|---|
+| monthly, amortized | monthly run-rate, upfront fees spread over their commitment (AWS Cost Explorer "amortized" view) |
+| monthly, cash | first-month cash: recurring lines + every upfront fee paid in month one |
+| term, amortized | term total minus prepaid value beyond the term |
+| term, cash | term total, upfront fees counted when paid |
+
+`upfront_cash_limit_usd` is a separate hard check on the upfront commitment payment. A reserved
+candidate that passes the budget is re-priced on demand; if that exceeds the budget, it carries
+`commitment_dependency` ("fits the budget only with ... financial approval of the commitment is
+required").
 
 ## 4. Pricing evidence
 
@@ -116,12 +160,13 @@ labeled and rejected by the rate card if the label is missing.
 
 ## 5. Test results
 
-`pytest`: **190 passed, 1 skipped** (the skip is the opt-in live Ollama test).
+`pytest`: **209 passed, 1 skipped** (the skip is the opt-in live Ollama test).
 
 | File | Tests | What is checked |
 |---|---|---|
 | `tests/test_r2_pricing_tco.py` | 13 | Hand-computed references: monthly lines, 36/60-month totals, reservations (all/no upfront, committed beyond term), yearly growth, multi-AZ, warm standby, io2 tiers, egress tiers, unknown costs listed, rate IDs trace to snapshot SKUs, verified snapshot provenance |
 | `tests/test_r2_constraints.py` | 11 | Evidence-derived limits (vendor claim excluded; removed passage -> unknown), striping, throughput ratio, per-GPU VRAM, residency/region, unknowns never pass, RPO fail, budget pass/fail/unknown, status independent of tree position |
+| `tests/test_r2_architect_decisions.py` | 11 | Four budget bases on one reserved candidate (amounts and pass/fail), 60-month prepaid-beyond-term exclusion, upfront-cash limit, commitment-dependency label (only when on-demand breaks the budget), budget lower bound never above any reachable run-rate (4 workloads), bound pruning reason and tool-call count, term budgets not bounded, GPU aggregate scope needs sharding confirmation (g5.12xlarge eligible only then), open issues, classified evidence work list |
 | `tests/test_m4_acceptance.py` (rewritten) | 17 | Plan gates: limits validation, node/depth/branching caps, stratified beam, real configurations, weighted-score consistency with beam, fixed TCO reference, pruning rules, no infeasible results, pending evidence -> conditional, tie-break, branch isolation, node/cost/time budget expiry, Pareto correctness, no-feasible scenario, single-path baseline |
 
 Expected values in the TCO tests are worked out by hand from the synthetic prices (comments show the
@@ -129,16 +174,19 @@ arithmetic); they are not produced by the implementation.
 
 ## 6. Execution evidence (verified public prices)
 
-Command: `python -m diligence.cli tot --workload <id> [--daily-change-percent N] --output ...`;
+Command: `python -m diligence.cli tot --workload <id> [--daily-change-percent N] [--budget-period ...]
+[--budget-cost-view ...] [--upfront-cash-limit N] [--gpu-memory-scope ...] [--gpu-sharding-supported ...] --output ...`;
 outputs in `docs/remediation/r2-search-runs/` (`.txt` summary, `.json` full candidates, costs and trace).
 
 | Run | Status | Best per profile (known run-rate USD/month; known TCO 36 / 60 months) | Finding |
 |---|---|---|---|
-| storage (no change rate) | completed, 28 nodes | cost: m6i.4xlarge 3-yr all-upfront, gp3 8192 GiB / 6000 IOPS / 250 MiB/s, single-AZ - conditional (1486.29; 53,506.56 / 91,833.60). performance and balanced: none | Only a 3-yr all-upfront reservation fits the 1,500 budget, and only while incremental backup cost is unknown |
-| storage, 1% daily change (labeled assumption) | no_feasible | none | Incremental snapshots add 28.67/month -> 1514.96 > 1500: no explored configuration meets the budget |
-| gpu | completed, 25 nodes | cost: g6e.12xlarge 3-yr all-upfront - conditional (3246.27; 116,865.64 / 229,336.40); performance: g6e.12xlarge 3-yr no-upfront, 1.5x IOPS/throughput - conditional (3735.20; 134,467.15 / 224,111.92). balanced: none (multi-AZ/DR double the GPU cost, > 5,000) | Only g6e (48 GB per GPU) satisfies 48 GiB per GPU; g5/g6 (24 GB) excluded |
+| storage (no change rate) | completed, 17 nodes | cost: m6i.4xlarge 3-yr all-upfront, gp3 8192 GiB / 6000 IOPS / 250 MiB/s, single-AZ - conditional (1486.29; 53,506.56 / 91,833.60); upfront 7,968.00, first-month cash 9,232.96. performance and balanced: none (pruned by the budget bound) | Only a 3-yr all-upfront reservation fits the 1,500 budget, and only while incremental backup cost is unknown. Commitment dependency: on demand 1,825.60/month |
+| storage, 1% daily change (labeled assumption) | no_feasible, 3 nodes | none | All three roots pruned by the budget bound (cost root bound 1514.91 > 1500; with the bound off, the full 28-node search's cheapest is 1514.97. The earlier version of this report said 1514.96, a transcription error: the recorded run data says 1514.97) |
+| storage, monthly cash basis | no_feasible, 17 nodes | none | First-month cash of every explored node exceeds 1,500 (cheapest 1,519.26); the all-upfront reservation needs 9,232.96 in month one |
+| gpu (scope unstated -> per GPU, open issue) | completed, 16 nodes | cost: g6e.12xlarge 3-yr all-upfront - conditional (3246.27; 116,865.64 / 229,336.40); performance: g6e.12xlarge 3-yr no-upfront, 1.5x IOPS/throughput - conditional (3735.20; 134,467.15 / 224,111.92). balanced: none (multi-AZ/DR double the GPU cost, > 5,000) | Only g6e (48 GB per GPU) satisfies 48 GiB per GPU; g5/g6 (24 GB) excluded. Both candidates are commitment-dependent (on demand 8,025.87 and 8,085.87/month) |
+| gpu, aggregate scope + sharding confirmed | completed, 30 nodes | cost: g6.12xlarge 3-yr all-upfront - conditional (1708.24; 61,496.64 / 118,598.40); performance: g6.12xlarge 3-yr no-upfront - conditional (1968.09; 70,851.42 / 118,085.69); balanced: g6.12xlarge multi-AZ 3-yr no-upfront - conditional (3773.79; 135,856.44 / 226,427.38), commitment-dependent | Splitting the model across GPUs admits 24 GB-per-GPU g6 and roughly halves the cost run-rate (1708.24 vs 3246.27); the scope must be confirmed, not assumed |
 | regional-dr | completed, 27 nodes | all three profiles in eu-west-1 (cost 1178.34; performance 1212.44; balanced multi-AZ 2185.97 per month) - conditional | EU residency limits data to eu-west-1, so no cross-region DR is possible; "US continuity control" is reported as not machine-checkable - the EU/US conflict surfaces for human review |
-| unseen log archive | no_feasible | none | 3072 GiB gp3 + snapshot baseline + egress in eu-west-1 exceed the 400 budget before compute |
+| unseen log archive | no_feasible, 3 nodes (roots pruned by the budget bound) | none | 3072 GiB gp3 + snapshot baseline + egress in eu-west-1 exceed the 400 budget before compute |
 
 Single-path baseline (greedy, one profile): on `storage` it ends on an infeasible node
 (c6i.8xlarge 3-yr no-upfront, 1722.05/month) while the tree search finds the conditional cost
@@ -156,6 +204,11 @@ candidate. This is one comparison on three fixtures, not a general claim.
   rate; the free egress tier is not applied (conservative); `network_traffic_gib_per_month` is treated
   as internet egress.
 - GPU memory "GB" in the Price List is treated as GiB (stated in each GPU candidate's assumptions).
+- The budget bound assumes the search moves never lower non-compute cost through headroom, resilience
+  pattern or snapshot frequency; this holds for the current moves and is checked by tests, but a new
+  move that violates it would need the bound revisited.
+- Fixtures do not state a budget basis, so every budgeted run reports that open issue; the GPU
+  fixture does not state a memory scope.
 - AWS only; three regions and nine instance families in the snapshot; single-host workloads only.
 - The search is deterministic enumeration, not model inference (allowed by the R2 requirement). The
   TCO score saturates at 100 for nodes cheaper than the depth-1 reference, so cheaper refinements
@@ -248,9 +301,17 @@ Observations:
 | Unknown costs explicit, never zero | Met | `test_unknown_costs_are_listed_not_zeroed` |
 | Synthetic pricing labeled; verified public snapshot used when available | Met | section 4 |
 
-Decisions requested from the lead architect:
-1. Budget meaning: monthly infrastructure run-rate with upfront fees amortized (current) vs total TCO over the term.
-2. Keep budget/performance failures expandable (not pruned) so commitments can repair them?
-3. GPU VRAM requirement per GPU (current) vs total across GPUs.
-4. Is `conditional` (availability/RTO/latency unknown) acceptable as the best R2 status until R3 adds evidence?
-5. Approve R2 completion (after the Colab model-step results are reviewed), then R3.
+### 9.1 Architect decisions: recommendations implemented
+
+| Question | Recommendation (implemented) | Where |
+|---|---|---|
+| Budget vs monthly run-rate or term total | Keep monthly amortized as the default hard check; make the basis explicit (`budget_period`, `budget_cost_view`), flag it when unstated, add `upfront_cash_limit_usd` | `domain/schemas.py`, `tools/constraints.py` `budget_measure` / `evaluate_budget` |
+| Over-budget designs explorable? | Yes, but prune when a valid lower bound proves the budget unreachable; label budget fits that depend on a reservation (`commitment_dependency`) | `orchestration/tot.py` `budget_lower_bound`, `_commitment_dependency` |
+| GPU memory per GPU or across GPUs | Explicit `gpu_memory_scope`; per GPU by default; aggregate only with confirmed model sharding; unstated -> open issue | `tools/architecture_sizing.py` `effective_gpu_memory`, `tools/constraints.py` `requirement_open_issues` |
+| `conditional` acceptable as best R2 status | Yes, with each unknown turned into a classified evidence request; R3 acceptance should show conditional -> feasible once documentation gaps are filled | `tools/constraints.py` `evidence_requests` |
+
+The section 8.2 Colab run predates these changes (commit `288b02e`); it was not re-run. Proposal
+evaluation uses the same tools, so its proposals would now also carry the new budget naming and
+labels.
+
+Decision requested from the lead architect: approve R2 completion, then R3.

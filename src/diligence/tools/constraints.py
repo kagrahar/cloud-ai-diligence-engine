@@ -18,6 +18,7 @@ from diligence.domain.architecture import (
     StorageConfig,
 )
 from diligence.domain.schemas import WorkloadRequirements
+from diligence.tools.architecture_sizing import effective_gpu_memory
 from diligence.tools.volume_limits import LimitValue, VolumeLimits
 
 # Region -> legal jurisdiction for data residency. Only AWS commercial region prefixes are mapped;
@@ -53,6 +54,24 @@ def required_jurisdictions(requirements: WorkloadRequirements) -> frozenset[str]
         permitted = set(requirements.data_sovereignty)
         required = permitted if required is None else required & permitted
     return None if required is None else frozenset(required)
+
+
+def requirement_open_issues(requirements: WorkloadRequirements) -> tuple[str, ...]:
+    """Interpretation choices the workload did not state; each needs human confirmation."""
+    issues = []
+    if requirements.budget_usd is not None and (requirements.budget_period is None
+                                                 or requirements.budget_cost_view is None):
+        period, view = budget_basis(requirements)
+        issues.append(f"budget basis not stated: compared as {period} {view} cost; "
+                      "confirm budget_period and budget_cost_view")
+    if requirements.gpu_count:
+        if requirements.gpu_memory_scope is None:
+            issues.append("gpu_memory_scope not stated: GPU VRAM requirement applied per GPU (conservative); "
+                          "confirm whether the model is split across GPUs")
+        elif requirements.gpu_memory_scope == "aggregate" and requirements.gpu_model_sharding_supported is not True:
+            issues.append("gpu_memory_scope=aggregate requires gpu_model_sharding_supported=true; "
+                          "requirement applied per GPU until the serving stack's model sharding is confirmed")
+    return tuple(issues)
 
 
 def _capacity_checks(lines: tuple[CapacityLine, ...]) -> list[ConstraintResult]:
@@ -168,9 +187,18 @@ def evaluate_constraints(*, requirements: WorkloadRequirements, region: str, res
             results.append(_recovery("RTO", Decimal(match.group(1)), resilience.design_rto_hours, text, design_note))
         elif match := re.search(r"gpu vram\s*>=\s*" + _NUMBER + r"\s*gib", lowered):
             per_gpu = next((line.provisioned for line in capacity if line.dimension == "gpu_memory_per_gpu"), None)
-            status = "unknown" if per_gpu is None else ("pass" if per_gpu >= Decimal(match.group(1)) else "fail")
-            results.append(ConstraintResult(constraint=text, category="capacity", status=status,
-                                            detail=f"per-GPU memory {per_gpu} GiB (requirement interpreted per GPU)"))
+            scope = (effective_gpu_memory(requirements) or ("per_gpu", None))[0]
+            if per_gpu is None:
+                status, detail = "unknown", "per-GPU memory not published"
+            elif scope == "aggregate":
+                total = per_gpu * (requirements.gpu_count or 0)
+                status = "pass" if total >= Decimal(match.group(1)) else "fail"
+                detail = (f"aggregate across {requirements.gpu_count} GPUs: {total} GiB "
+                          "(model split across GPUs, confirmed by the workload)")
+            else:
+                status = "pass" if per_gpu >= Decimal(match.group(1)) else "fail"
+                detail = f"per-GPU memory {per_gpu} GiB (requirement applied per GPU)"
+            results.append(ConstraintResult(constraint=text, category="capacity", status=status, detail=detail))
         elif re.search(r"latency\s*<=?\s*" + _NUMBER + r"\s*ms", lowered):
             covered.add("latency")
             results.append(ConstraintResult(constraint=text, category="latency", status="unknown",
@@ -194,18 +222,83 @@ def evaluate_constraints(*, requirements: WorkloadRequirements, region: str, res
             detail="no latency measurement or benchmark evidence for this configuration"))
 
     if requirements.budget_usd is not None:
-        budget = requirements.budget_usd
-        known = tco.monthly_run_rate_known_usd
-        if known > budget:
-            status, detail = "fail", f"known monthly run-rate {known} USD already exceeds budget {budget} USD"
-        elif tco.run_rate_unknown_items:
-            status, detail = "unknown", (f"known monthly run-rate {known} USD <= budget {budget} USD, but unknown: "
-                                         f"{list(tco.run_rate_unknown_items)}")
-        else:
-            status, detail = "pass", f"monthly run-rate {known} USD <= budget {budget} USD"
-        results.append(ConstraintResult(constraint=f"monthly budget <= {budget} USD", category="budget",
-                                        status=status, detail=detail))
+        results.append(evaluate_budget(requirements, tco))
+    if requirements.upfront_cash_limit_usd is not None:
+        limit = requirements.upfront_cash_limit_usd
+        upfront = tco.upfront_commitment_usd
+        results.append(ConstraintResult(
+            constraint=f"upfront commitment payment <= {limit} USD", category="budget",
+            status="pass" if upfront <= limit else "fail",
+            detail=f"reserved-instance upfront fees paid at purchase: {upfront} USD"))
     return tuple(results)
+
+
+def budget_basis(requirements: WorkloadRequirements) -> tuple[str, str]:
+    """(period, cost view) applied; unstated parts default to monthly and amortized."""
+    return requirements.budget_period or "monthly", requirements.budget_cost_view or "amortized"
+
+
+def budget_measure(requirements: WorkloadRequirements, tco: CandidateTCO) -> tuple[str, Decimal, tuple[str, ...]]:
+    """(label, known amount, unknown items) compared with budget_usd for the workload's budget basis."""
+    period, view = budget_basis(requirements)
+    if period == "monthly":
+        if view == "amortized":
+            return ("monthly run-rate, upfront fees amortized over their commitment",
+                    tco.monthly_run_rate_known_usd, tco.run_rate_unknown_items)
+        return ("first-month cash outlay, upfront fees counted when paid",
+                tco.month_one_cash_known_usd, tco.run_rate_unknown_items)
+    term = tco.term(requirements.term_months)
+    unknown = tuple(item for item in term.unknown_items
+                    if item in tco.run_rate_unknown_items)  # operations/migration stay out of budget scope
+    if view == "amortized":
+        return (f"{requirements.term_months}-month total, upfront fees amortized (prepaid value beyond the term excluded)",
+                term.amortized_known_total_usd, unknown)
+    return (f"{requirements.term_months}-month cash total, upfront fees counted when paid",
+            term.known_total_usd, unknown)
+
+
+def evaluate_budget(requirements: WorkloadRequirements, tco: CandidateTCO) -> ConstraintResult:
+    budget = requirements.budget_usd
+    label, known, unknown = budget_measure(requirements, tco)
+    period, view = budget_basis(requirements)
+    name = f"{period} budget ({view}) <= {budget} USD"
+    if known > budget:
+        status, detail = "fail", f"known {label} {known} USD already exceeds the budget"
+    elif unknown:
+        status, detail = "unknown", f"known {label} {known} USD is within the budget, but unknown: {list(unknown)}"
+    else:
+        status, detail = "pass", f"{label} {known} USD is within the budget"
+    return ConstraintResult(constraint=name, category="budget", status=status, detail=detail)
+
+
+# How an unknown hard constraint can be resolved (R3 work list). Documentation gaps can be closed by
+# retrieving authoritative public sources; measurement gaps need a benchmark or a restore test; human
+# decisions need an accountable owner; cost inputs need a stated assumption or price.
+RESOLUTION_BY_CATEGORY = {
+    "availability": ("public_documentation",
+                     "authoritative availability evidence for this topology (AWS service SLAs for EC2/EBS)"),
+    "capacity": ("public_documentation", "published instance or volume specification for this dimension"),
+    "performance": ("public_documentation", "published sustained performance figure (e.g. EBS-optimized bandwidth)"),
+    "limit": ("public_documentation", "authoritative volume-limit passage for this volume type"),
+    "recovery": ("benchmark_or_measurement",
+                 "restore-time evidence: documented snapshot restore behaviour confirmed by a restore test"),
+    "latency": ("benchmark_or_measurement", "latency measurement or benchmark for this configuration"),
+    "compliance": ("human_decision", "not machine-checkable: an accountable owner must confirm or decide"),
+    "region": ("human_decision", "an accountable owner must confirm the regional requirement"),
+    "budget": ("cost_input", "price or assumption for the unknown run-rate items"),
+}
+
+
+def evidence_requests(constraints: tuple[ConstraintResult, ...]) -> tuple[dict[str, str], ...]:
+    """The work list that would move a conditional candidate to feasible or infeasible."""
+    requests = []
+    for result in constraints:
+        if not result.hard or result.status != "unknown":
+            continue
+        resolution, request = RESOLUTION_BY_CATEGORY[result.category]
+        requests.append({"constraint": result.constraint, "category": result.category,
+                         "resolution": resolution, "request": request, "current_detail": result.detail})
+    return tuple(requests)
 
 
 def candidate_status(constraints: tuple[ConstraintResult, ...]) -> str:

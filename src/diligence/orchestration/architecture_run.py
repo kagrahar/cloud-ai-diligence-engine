@@ -11,6 +11,7 @@ from diligence.domain.schemas import WorkloadRequirements
 from diligence.orchestration.tot import SearchContext, SearchLimits, SearchResult, TreeOfThoughtSearch
 from diligence.retrieval.checkpoint31 import load_evidence_chunks
 from diligence.tools.architecture_tco import CostAssumptions
+from diligence.tools.constraints import evidence_requests
 from diligence.tools.pricing import RateCard
 
 DEFAULT_PRICING = "data/pricing/aws-public-price-snapshot.json"
@@ -51,13 +52,18 @@ def candidate_summary(candidate: ArchitectureCandidate) -> dict:
                           + f"; {candidate.resilience.pattern}"
                           + (f" -> {candidate.resilience.dr_region}" if candidate.resilience.dr_region else "")),
         "monthly_run_rate_known_usd": str(tco.monthly_run_rate_known_usd),
+        "month_one_cash_known_usd": str(tco.month_one_cash_known_usd),
+        "upfront_commitment_usd": str(tco.upfront_commitment_usd),
+        "commitment_dependency": candidate.commitment_dependency,
         "run_rate_unknown_items": list(tco.run_rate_unknown_items),
         "tco_known_usd": {str(term.term_months): str(term.known_total_usd) for term in tco.terms},
+        "tco_amortized_known_usd": {str(term.term_months): str(term.amortized_known_total_usd) for term in tco.terms},
         "committed_beyond_term_usd": {str(term.term_months): str(term.committed_beyond_term_usd) for term in tco.terms},
         "unknown_cost_items": list(tco.terms[0].unknown_items) if tco.terms else [],
         "pricing_bases": list(tco.pricing_bases),
         "failed_constraints": [c.constraint for c in candidate.constraints if c.status == "fail"],
         "unknown_constraints": [c.constraint for c in candidate.constraints if c.status == "unknown"],
+        "evidence_requests": list(evidence_requests(candidate.constraints)),
         "evidence_ids": list(candidate.evidence_ids),
     }
 
@@ -71,6 +77,7 @@ def search_report(result: SearchResult) -> dict:
         "best_by_profile": {profile: (None if c is None else candidate_summary(c))
                             for profile, c in result.best_by_profile.items()},
         "profiles_without_feasible": list(result.profiles_without_feasible),
+        "open_issues": list(result.open_issues),
         "ranking": [c.candidate_id for c in result.ranking],
         "pareto_front": list(result.pareto_front),
         "dominated_by": {key: list(value) for key, value in result.dominated_by.items()},

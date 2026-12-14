@@ -139,6 +139,7 @@ class CostLine(FrozenModel):
     one_time_usd: Decimal | None = Field(default=None, ge=0)
     commitment_months: int | None = Field(default=None, ge=1)
     in_run_rate: bool = True
+    compute: bool = False
     grows_with_storage: bool = False
     rate_ids: tuple[str, ...] = ()
     formula: str = Field(min_length=1)
@@ -156,6 +157,7 @@ class CostLine(FrozenModel):
 class TermTCO(FrozenModel):
     term_months: int = Field(ge=1, le=120)
     known_total_usd: Decimal = Field(ge=0)
+    amortized_known_total_usd: Decimal = Field(ge=0)
     by_category_usd: dict[str, Decimal]
     unknown_items: tuple[str, ...] = ()
     committed_beyond_term_usd: Decimal = Field(default=Decimal("0"), ge=0)
@@ -168,6 +170,8 @@ class TermTCO(FrozenModel):
 class CandidateTCO(FrozenModel):
     pricing_bases: tuple[PricingBasis, ...]
     monthly_run_rate_known_usd: Decimal = Field(ge=0)
+    month_one_cash_known_usd: Decimal = Field(ge=0)
+    upfront_commitment_usd: Decimal = Field(default=Decimal("0"), ge=0)
     run_rate_unknown_items: tuple[str, ...] = ()
     lines: tuple[CostLine, ...]
     terms: tuple[TermTCO, ...]
@@ -208,3 +212,4 @@ class ArchitectureCandidate(FrozenModel):
     scores: dict[str, Decimal]
     weighted_score: Decimal
     status: CandidateStatus
+    commitment_dependency: str | None = None

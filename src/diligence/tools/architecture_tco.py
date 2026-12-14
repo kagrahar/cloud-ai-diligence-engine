@@ -57,7 +57,8 @@ class CostAssumptions:
             f"daily changed data {change}",
             f"incremental snapshot retention {self.snapshot_retention_days} days",
             "workload network_traffic_gib_per_month treated as internet egress; free tier not applied",
-            "budget compared with the monthly infrastructure run-rate (operations and migration excluded)",
+            "budget compared per the workload's budget_period and budget_cost_view (default: monthly, amortized); "
+            "operations and migration excluded",
             "Linux/UNIX price-list rows with 'No License required' (OS licence included in the hourly rate)",
         )
 
@@ -75,6 +76,7 @@ class _Line:
     grows: bool = False
     reason_unknown: str | None = None
     recurring_upfront: bool = False
+    compute: bool = False
 
     @property
     def known(self) -> bool:
@@ -110,15 +112,16 @@ def _compute_lines(builder: _Builder, rate_card: RateCard, region: str, compute:
     instance_type = compute.spec.instance_type
     rate = rate_card.compute_rate(region, instance_type, purchase_option)
     if rate is None:
-        builder.unknown(category, f"{label}: {count} x {instance_type} ({purchase_option}) in {region}",
-                        f"no {purchase_option} rate for {instance_type} in {region} in the price snapshot")
+        builder.lines.append(_Line(category, f"{label}: {count} x {instance_type} ({purchase_option}) in {region}",
+                                   "not calculable", compute=True,
+                                   reason_unknown=f"no {purchase_option} rate for {instance_type} in {region} in the price snapshot"))
         return
     hourly = rate.hourly.price_usd
     builder.add(_Line(
         category, f"{label}: {count} x {instance_type} ({purchase_option}) in {region}",
         f"{count} x {hourly} USD/h x 730 h",
         (rate.hourly.rate_id,), monthly=lambda _m: count * hourly * HOURS_PER_MONTH,
-        commitment_months=rate.commitment_months,
+        commitment_months=rate.commitment_months, compute=True,
     ), rate.hourly)
     if rate.upfront is not None:
         upfront = rate.upfront.price_usd * count
@@ -126,7 +129,7 @@ def _compute_lines(builder: _Builder, rate_card: RateCard, region: str, compute:
             category, f"{label}: upfront fee, {count} x {instance_type} ({purchase_option})",
             f"{count} x {rate.upfront.price_usd} USD per {rate.commitment_months}-month commitment",
             (rate.upfront.rate_id,), one_time=upfront, commitment_months=rate.commitment_months,
-            recurring_upfront=True,
+            recurring_upfront=True, compute=True,
         ), rate.upfront)
 
 
@@ -307,12 +310,14 @@ def calculate_candidate_tco(*, requirements: WorkloadRequirements, compute: Comp
 def _assemble(builder: _Builder, requirements: WorkloadRequirements, assumptions: CostAssumptions) -> CandidateTCO:
     lines: list[CostLine] = []
     run_rate = Decimal("0")
+    month_one_cash = Decimal("0")
+    upfront_commitment = Decimal("0")
     run_rate_unknown: list[str] = []
     for line in builder.lines:
         if not line.known:
             lines.append(CostLine(category=line.category, description=line.description, status="unknown",
                                   formula=line.formula, reason_unknown=line.reason_unknown,
-                                  in_run_rate=line.in_run_rate))
+                                  in_run_rate=line.in_run_rate, compute=line.compute))
             if line.in_run_rate:
                 run_rate_unknown.append(line.description)
             continue
@@ -321,9 +326,15 @@ def _assemble(builder: _Builder, requirements: WorkloadRequirements, assumptions
             category=line.category, description=line.description, status="calculated",
             monthly_usd=None if monthly is None else monthly.quantize(CENT),
             one_time_usd=None if line.one_time is None else line.one_time.quantize(CENT),
-            commitment_months=line.commitment_months, in_run_rate=line.in_run_rate,
+            commitment_months=line.commitment_months, in_run_rate=line.in_run_rate, compute=line.compute,
             grows_with_storage=line.grows, rate_ids=line.rate_ids, formula=line.formula,
         ))
+        if monthly is not None:
+            month_one_cash += monthly
+        if line.one_time is not None:
+            month_one_cash += line.one_time
+            if line.recurring_upfront:
+                upfront_commitment += line.one_time
         if line.in_run_rate:
             if monthly is not None:
                 run_rate += monthly
@@ -334,6 +345,7 @@ def _assemble(builder: _Builder, requirements: WorkloadRequirements, assumptions
     for months in sorted(set(assumptions.terms_months) | {requirements.term_months}):
         by_category: dict[str, Decimal] = {}
         beyond = Decimal("0")
+        prepaid_beyond = Decimal("0")
         for line in builder.lines:
             if not line.known:
                 continue
@@ -346,11 +358,15 @@ def _assemble(builder: _Builder, requirements: WorkloadRequirements, assumptions
             if line.one_time is not None:
                 purchases = math.ceil(months / line.commitment_months) if line.recurring_upfront else 1
                 total += line.one_time * purchases
+                if line.recurring_upfront:
+                    unused = purchases * line.commitment_months - months
+                    prepaid_beyond += line.one_time * unused / line.commitment_months
             by_category[line.category] = by_category.get(line.category, Decimal("0")) + total
         by_category = {key: value.quantize(CENT) for key, value in sorted(by_category.items())}
         terms.append(TermTCO(
             term_months=months,
             known_total_usd=sum(by_category.values(), Decimal("0")).quantize(CENT),
+            amortized_known_total_usd=(sum(by_category.values(), Decimal("0")) - prepaid_beyond).quantize(CENT),
             by_category_usd=by_category,
             unknown_items=tuple(line.description for line in builder.lines if not line.known),
             committed_beyond_term_usd=beyond.quantize(CENT),
@@ -359,6 +375,8 @@ def _assemble(builder: _Builder, requirements: WorkloadRequirements, assumptions
     return CandidateTCO(
         pricing_bases=tuple(sorted(builder.bases)),
         monthly_run_rate_known_usd=run_rate.quantize(CENT),
+        month_one_cash_known_usd=month_one_cash.quantize(CENT),
+        upfront_commitment_usd=upfront_commitment.quantize(CENT),
         run_rate_unknown_items=tuple(run_rate_unknown),
         lines=tuple(lines),
         terms=tuple(terms),
