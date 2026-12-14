@@ -2,8 +2,8 @@
 
 Status: **IMPLEMENTED AND VERIFIED OFFLINE (deterministic). READY FOR LEAD ARCHITECT REVIEW.**
 R2 is not declared complete by this report; completion is the lead architect's decision (section 9).
-A model-proposal step (section 8) is implemented and tested offline; its live Colab results are
-pending and are not part of the results in sections 5-6.
+A model-proposal step (section 8) is implemented, tested offline and run live on `qwen3.5:9b`
+(Colab T4, section 8.2). In that run no model proposal improved on the deterministic search.
 
 Branch: `feature/r2-architecture-tco` (from `feature/r1-react-remediation-fixes` at `cd04602`).
 R1 approval: the user's instruction "proceed with next milestone" was taken as approval of R1. The
@@ -162,7 +162,7 @@ candidate. This is one comparison on three fixtures, not a general claim.
   win on the TCO tie-break rather than on score.
 - Design RPO is the snapshot interval; replication lag and snapshot completion time are not evidenced.
 
-## 8. Model-proposal step (implemented; live Colab verification pending)
+## 8. Model-proposal step (implemented; live-verified on `qwen3.5:9b`)
 
 As agreed with the user, a model step runs after the search (`orchestration/model_proposals.py`,
 CLI `r2-proposals`, runner `scripts/r2_model_matrix.py`, notebook
@@ -186,8 +186,7 @@ CLI `r2-proposals`, runner `scripts/r2_model_matrix.py`, notebook
 
 Offline tests (`tests/test_r2_model_proposals.py`, 8 tests) use a scripted stand-in model, labeled as
 such; they check validation, tool evaluation, feedback, duplicate rejection, cross-region pricing,
-blocked/garbled responses and the evaluation budget. Live results on `qwen3.5:9b` will be added here
-after the Colab run.
+blocked/garbled responses and the evaluation budget. Live results are in section 8.2.
 
 ### 8.1 Local live smoke test (`qwen3:4b`, CPU, storage workload, one round)
 
@@ -198,6 +197,40 @@ it is not the `qwen3.5:9b` verification.
 |---|---|
 | 1 | Real inference (3,776 prompt tokens, 885 s on CPU). The model spent the whole 1,024-token output limit on the `assessment` text; the JSON was cut off, recorded as `parse_error`, no proposals evaluated. Fix: `proposals` first in the schema, `maxLength` on `assessment` (400) and `rationale` (300), prompt asks for proposals first, `--num-predict` (default 2,048) for this command. |
 | 2 | 3 proposals (all `cost` profile). 1 rejected as a duplicate of search node `cost-1.1`. 2 accepted and evaluated by the tools: m7i.4xlarge 3-yr all-upfront (1505.38 USD/month known) and r6i.4xlarge 3-yr no-upfront (1602.74) - both **infeasible on budget**, although both rationales claimed they stayed within budget. Neither improved on the search's best. The recorded latency (15,936,751 ms) includes about 4 h 16 min during which the PC was asleep (Windows power events 01:43 sleep, 05:59 wake); the adapter measures wall-clock time. |
+
+### 8.2 Live run on `qwen3.5:9b` (Colab T4)
+
+Evidence: `docs/remediation/r2-model-qwen3.5-9b/` (one report per workload with every prompt, raw
+response, proposal, rejection and tool result; `summary.json`; `run-metadata.json`).
+Model `qwen3.5:9b` (Q4_K_M, digest `56671c2a...c90`), Ollama 0.40.22, Tesla T4, commit `288b02e`,
+2 rounds per workload, no change-rate assumption, verified public price snapshot (versions as in
+section 4). Wall time: 7 min 12 s for all four workloads (the first call, 272 s, includes model load;
+later calls 18-26 s).
+
+| Workload | Proposals | Rejected (reason) | Evaluated by the tools | Improved the search? |
+|---|---|---|---|---|
+| storage | 6 | 4 (2 duplicates of search nodes; 2 cross-region backup with no other allowed region) | 2: c6i.8xlarge 3-yr all-upfront, headroom 1.5 / 1.2 - **infeasible** (1665.38 and 1653.38 USD/month > 1500) | No |
+| gpu | 6 | 1 (duplicate of `cost-1.2.1`) | 5: four **infeasible** on budget (g6e.24xlarge/48xlarge, cross-region DR: 5117-10355 USD/month > 5000); one **conditional** (g6e.12xlarge, io2, us-west-2: 4967.36) scoring 54.75 vs the search's 82.27 | No |
+| regional-dr | 6 | 0 | 6, all **infeasible on EU data residency**: round 1 put the primary in us-east-1; round 2 put the primary in eu-west-1 with a warm standby in us-east-1, which still stores data outside the EU | No |
+| unseen | 6 | 5 (3 duplicates, one of them the model's own round-1 proposal; 2 cross-region backup with no other allowed region, one naming `eu-south-1`, which is not allowed) | 1: m7i.2xlarge on-demand, headroom 1.5 - **infeasible** (802.22 > 400) | No |
+
+Totals: 24 proposals, 10 rejected (6 duplicates, 4 invalid DR region), 14 evaluated (13 infeasible,
+1 conditional), 0 improvements on the search's best per profile, 0 on the combined Pareto front.
+
+Observations:
+- The validation and tool loop worked as designed: every number in the results comes from the
+  tools, and every invalid or duplicate proposal was caught with a reason.
+- The model's rationales repeatedly claimed outcomes the tools refuted: "satisfies data residency" /
+  "compliant DR" (regional-dr, all infeasible on residency), "within the budget" (storage, gpu, unseen,
+  all over budget). This supports keeping the model out of pricing and constraint decisions.
+- The model used feedback only partly: on regional-dr it moved the primary to the EU after the
+  residency failures but kept a US standby; on storage and unseen it repeated the invalid
+  cross-region-backup proposal, and on unseen it repeated its own already-evaluated proposal.
+- One gpu rationale ended with a non-English word ("预算", budget). Rationales are stored as
+  unverified text and do not affect results.
+- Conclusion for this run: model inference produced no better candidate than the deterministic
+  enumeration on these four workloads. The deterministic search remains the source of R2 results;
+  the model step is an optional, audited exploration aid.
 
 ## 9. Acceptance criteria and decisions requested
 

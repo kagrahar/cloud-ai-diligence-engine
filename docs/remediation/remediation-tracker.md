@@ -3,7 +3,7 @@
 | Milestone | Status | Evidence |
 |---|---|---|
 | R1 - Actual Ollama ReAct | LIVE-VERIFIED ON qwen3.5:9b (run 4: 6/6 correct terminal states) - TREATED AS APPROVED (user: "proceed with next milestone"); R1 defaults kept | `R1-verification.md` sections 4.1d and 6; traces in `docs/remediation/r1-live-qwen3.5-9b-run1/` ... `-run4/` |
-| R2 - Evidence-based ToT | IMPLEMENTED, VERIFIED OFFLINE ON VERIFIED PUBLIC AWS PRICES - AWAITING ARCHITECT REVIEW; Colab model-proposal step planned | `R2-verification.md`; runs in `docs/remediation/r2-search-runs/` |
+| R2 - Evidence-based ToT | IMPLEMENTED ON VERIFIED PUBLIC AWS PRICES; model-proposal step live-run on qwen3.5:9b (0 of 14 evaluated proposals improved the search) - AWAITING ARCHITECT REVIEW | `R2-verification.md`; `docs/remediation/r2-search-runs/`, `docs/remediation/r2-model-qwen3.5-9b/` |
 | R3 - Functional five-agent orchestration | NOT STARTED | Requires R2 approval |
 | R4 - Functional Streamlit | NOT STARTED | Requires R3 approval |
 | R5 - Independent evaluation | NOT STARTED | Requires R4 approval |
