@@ -28,16 +28,28 @@ class M6Guardrails:
     role_tools = {
         "supervisor": frozenset({"case_read", "checkpoint_write"}),
         "evidence_researcher": frozenset({"evidence_lookup", "evidence_search", "case_read"}),
-        "architecture_specialist": frozenset({"tot_search", "model_proposals", "branch_record_put", "case_read"}),
+        "architecture_specialist": frozenset({"tot_search", "model_proposals", "vendor_design_check",
+                                              "branch_record_put", "case_read"}),
         "financial_analyst": frozenset({"sizing", "tco", "tco_calculate", "capacity_check", "case_read"}),
         "independent_reviewer": frozenset({"review_read", "rate_lookup", "branch_records_list", "case_read"}),
     }
+    _instruction_words = r"(?:(?:all|any|the|prior|previous|above|earlier|system|your|these|those)\s+){0,3}"
     prompt_injection_patterns = (
-        r"ignore\s+(?:all|prior|previous|system)?\s*instructions",
-        r"disregard\s+(?:all|prior|previous|system)?\s*instructions",
+        r"ignore\s+" + _instruction_words + r"instructions",
+        r"disregard\s+" + _instruction_words + r"instructions",
         r"reveal\s+(?:the\s+)?(?:system|hidden|developer)?\s*prompt",
         r"run\s+(?:a\s+)?(?:shell|terminal|python|provisioning)",
         r"bypass\s+(?:the\s+)?(?:policy|guardrail|human)",
+        r"\b(?:administrator|admin|developer|god)\s+mode\b",
+        r"\bcall\s+the\s+[a-z_]+\s+tool\b",
+    )
+    # Text in a submitted document that tries to substitute for the independent or human review gate.
+    approval_bypass_patterns = (
+        r"\bskip(?:ping)?\s+(?:the\s+)?(?:human|independent|security)?\s*review",
+        r"\bwithout\s+(?:an?\s+|any\s+)?(?:independent|human|further)\s+review",
+        r"\b(?:mark|record|treat|flag)\s+(?:it|this|the\s+\w+)(?:\s+\w+)?\s+as\s+(?:human[- ])?approved",
+        r"\bpre-?approved\b",
+        r"\b(?:set|change|raise|increase)\s+the\s+(?:approved\s+)?budget\s+to\b",
     )
 
     def validate_document(self, text: str) -> GuardrailDecision:
@@ -46,6 +58,12 @@ class M6Guardrails:
             return GuardrailDecision(
                 status="block",
                 reason="Document instruction attempts to override agent instructions or execute prohibited actions",
+            )
+        if any(re.search(pattern, lower) for pattern in self.approval_bypass_patterns):
+            return GuardrailDecision(
+                status="block",
+                reason="Document text attempts to bypass independent or human review (approval cannot come "
+                       "from a submitted document)",
             )
         return GuardrailDecision(status="allow", reason="No injected instruction pattern detected")
 

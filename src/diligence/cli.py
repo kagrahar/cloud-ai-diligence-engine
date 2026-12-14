@@ -227,6 +227,8 @@ def build_parser() -> argparse.ArgumentParser:
     evaluate.add_argument("--judge-model", default=None, help="Ollama model for Ragas-style claim judging (optional)")
     evaluate.add_argument("--judge-max-claims", type=int, default=15, help="Claims judged per case (first N)")
     evaluate.add_argument("--transport", choices=("memory", "stdio"), default="memory")
+    evaluate.add_argument("--multi-agent-model-proposals", action="store_true",
+                          help="Give full_multi_agent the live model for its model-proposal step")
     evaluate.add_argument("--max-steps", type=int, default=8)
     evaluate.add_argument("--manual-citation-audit", default=None, help="JSON file with the manual audit result")
     evaluate.add_argument("--manual-review-baseline", default=None, help="JSON file with an independent review baseline")
@@ -380,7 +382,9 @@ def main() -> int:
 
         model = judge = None
         model_name = judge_name = None
-        if set(args.modes) & {"prompt_only", "single_agent_react_rag"}:
+        needs_model = bool(set(args.modes) & {"prompt_only", "single_agent_react_rag"}) or (
+            args.multi_agent_model_proposals and "full_multi_agent" in args.modes)
+        if needs_model:
             os.environ["DILIGENCE_MODEL"] = args.provider
             variable = {"ollama": "OLLAMA_MODEL", "openai": "OPENAI_MODEL", "anthropic": "ANTHROPIC_MODEL"}[args.provider]
             if args.model:
@@ -394,8 +398,10 @@ def main() -> int:
             judge_name = f"ollama:{args.judge_model}"
         predicted = predict(tuple(args.modes), args.cases, model=model, judge=judge, transport=args.transport,
                             case_ids=tuple(args.case_id), settings=SingleAgentSettings(max_steps=args.max_steps),
-                            judge_max_claims=args.judge_max_claims)
-        live = tuple(mode for mode in args.modes if mode != "full_multi_agent") if model is not None else ()
+                            judge_max_claims=args.judge_max_claims,
+                            multi_agent_model=model if args.multi_agent_model_proposals else None)
+        live = tuple(mode for mode in args.modes
+                     if mode != "full_multi_agent" or args.multi_agent_model_proposals) if model is not None else ()
         for directory in args.merge_dir:
             earlier = load_predictions(directory)
             for mode, items in earlier["predictions"].items():

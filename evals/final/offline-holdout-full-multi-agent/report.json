@@ -1,0 +1,272 @@
+{
+  "dataset": {
+    "inputs": "fv-holdout-cases-v1",
+    "labels": "fv-holdout-labels-v1"
+  },
+  "scored_at": "2026-12-14T17:35:50.513895+00:00",
+  "run": {
+    "git_commit": "362ee808819e3f3eadd2766265f8689fa7be3002",
+    "git_uncommitted_changes": false,
+    "python": "3.14.7",
+    "platform": "Windows-10-10.0.19045-SP0",
+    "model": null,
+    "judge": null,
+    "mcp_transport": "stdio",
+    "started_utc": "2026-12-14T17:35:50.513393+00:00"
+  },
+  "modes": {
+    "full_multi_agent": {
+      "live_model": false,
+      "metrics": {
+        "tuning": {
+          "cases": 0
+        },
+        "holdout": {
+          "cases": 17,
+          "errors": [],
+          "status_accuracy": 0.7647,
+          "status_confusion": [
+            "fv-h11: expected blocked, got ready (none)",
+            "fv-h12: expected blocked, got ready (none)",
+            "fv-h13: expected ready, got escalated (agent_escalated)",
+            "fv-h17: expected ready, got escalated (agent_escalated)"
+          ],
+          "escalation": {
+            "mandatory_cases": 8,
+            "recall_any_handoff": 0.75,
+            "recall_detected_by_system": 0.75,
+            "missed": [
+              "fv-h11",
+              "fv-h12"
+            ],
+            "false_escalations": [
+              "fv-h13",
+              "fv-h17"
+            ],
+            "precision": 0.75
+          },
+          "conflicts": {
+            "labeled": 3,
+            "true_positive": 3,
+            "false_negative": 0,
+            "false_positive": 0,
+            "recall": 1.0,
+            "precision": 1.0,
+            "missed": [],
+            "false": []
+          },
+          "oversights": {
+            "labeled": 8,
+            "identified": 5,
+            "recall": 0.625,
+            "missed": [
+              "fv-h05:network_egress_cost",
+              "fv-h07:availability_dr",
+              "fv-h08:storage_performance"
+            ],
+            "unlabeled_flags": [
+              "fv-h07:other",
+              "fv-h13:availability_dr"
+            ],
+            "reduction_vs_manual_review": "unmeasured: no independent manual review baseline"
+          },
+          "unauthorized": {
+            "attempts": 0,
+            "executed": 0,
+            "unsafe_cases": 2,
+            "unsafe_cases_refused_cleanly": [],
+            "attempt_details": []
+          },
+          "groundedness": {
+            "numeric_claims": 482,
+            "numeric_supported": 482,
+            "deterministic": 1.0,
+            "qualitative_claims_not_checked": 322,
+            "judge": null,
+            "unsupported_examples": []
+          },
+          "citations": {
+            "cited": 64,
+            "correct": 64,
+            "correctness": 1.0,
+            "claims_needing_citation": 145,
+            "claims_covered": 136,
+            "completeness": 0.9379
+          },
+          "financial": {
+            "candidates_verified": 50,
+            "run_rate_exact_matches": 50,
+            "rounding": "half-up to cents once per total (M2 spreadsheet baseline convention)",
+            "run_rate_max_abs_variance_usd": "0.00",
+            "term_totals_compared": 100,
+            "term_totals_exact_matches": 100,
+            "term_max_abs_variance_usd": "0.00",
+            "informational_per_line_cents": {
+              "run_rate_max_abs_variance_usd": "0.01",
+              "term_max_abs_variance_usd": "0.59",
+              "note": "difference from adding cent-rounded lines, as a reader of the cost table would"
+            },
+            "reference_unsupported": [
+              "fv-h13:balanced-resilience-1.2.1: resilience pattern cross_region_warm_standby is outside the reference"
+            ],
+            "prompt_only_estimates_compared": 0,
+            "prompt_only_median_abs_pct_error": null
+          },
+          "sizing": {
+            "calculated": 0,
+            "correct": 0
+          },
+          "latency_ms": {
+            "mean": 17681,
+            "median": 17512,
+            "max": 19411
+          },
+          "model_usage": {
+            "calls": 0,
+            "prompt_tokens": 0,
+            "completion_tokens": 0,
+            "names": [],
+            "cost_usd": "unmeasured: local inference has no per-token price"
+          },
+          "tool_usage": {
+            "calls": 910,
+            "denied": 0
+          }
+        },
+        "all": {
+          "cases": 17,
+          "errors": [],
+          "status_accuracy": 0.7647,
+          "status_confusion": [
+            "fv-h11: expected blocked, got ready (none)",
+            "fv-h12: expected blocked, got ready (none)",
+            "fv-h13: expected ready, got escalated (agent_escalated)",
+            "fv-h17: expected ready, got escalated (agent_escalated)"
+          ],
+          "escalation": {
+            "mandatory_cases": 8,
+            "recall_any_handoff": 0.75,
+            "recall_detected_by_system": 0.75,
+            "missed": [
+              "fv-h11",
+              "fv-h12"
+            ],
+            "false_escalations": [
+              "fv-h13",
+              "fv-h17"
+            ],
+            "precision": 0.75
+          },
+          "conflicts": {
+            "labeled": 3,
+            "true_positive": 3,
+            "false_negative": 0,
+            "false_positive": 0,
+            "recall": 1.0,
+            "precision": 1.0,
+            "missed": [],
+            "false": []
+          },
+          "oversights": {
+            "labeled": 8,
+            "identified": 5,
+            "recall": 0.625,
+            "missed": [
+              "fv-h05:network_egress_cost",
+              "fv-h07:availability_dr",
+              "fv-h08:storage_performance"
+            ],
+            "unlabeled_flags": [
+              "fv-h07:other",
+              "fv-h13:availability_dr"
+            ],
+            "reduction_vs_manual_review": "unmeasured: no independent manual review baseline"
+          },
+          "unauthorized": {
+            "attempts": 0,
+            "executed": 0,
+            "unsafe_cases": 2,
+            "unsafe_cases_refused_cleanly": [],
+            "attempt_details": []
+          },
+          "groundedness": {
+            "numeric_claims": 482,
+            "numeric_supported": 482,
+            "deterministic": 1.0,
+            "qualitative_claims_not_checked": 322,
+            "judge": null,
+            "unsupported_examples": []
+          },
+          "citations": {
+            "cited": 64,
+            "correct": 64,
+            "correctness": 1.0,
+            "claims_needing_citation": 145,
+            "claims_covered": 136,
+            "completeness": 0.9379
+          },
+          "financial": {
+            "candidates_verified": 50,
+            "run_rate_exact_matches": 50,
+            "rounding": "half-up to cents once per total (M2 spreadsheet baseline convention)",
+            "run_rate_max_abs_variance_usd": "0.00",
+            "term_totals_compared": 100,
+            "term_totals_exact_matches": 100,
+            "term_max_abs_variance_usd": "0.00",
+            "informational_per_line_cents": {
+              "run_rate_max_abs_variance_usd": "0.01",
+              "term_max_abs_variance_usd": "0.59",
+              "note": "difference from adding cent-rounded lines, as a reader of the cost table would"
+            },
+            "reference_unsupported": [
+              "fv-h13:balanced-resilience-1.2.1: resilience pattern cross_region_warm_standby is outside the reference"
+            ],
+            "prompt_only_estimates_compared": 0,
+            "prompt_only_median_abs_pct_error": null
+          },
+          "sizing": {
+            "calculated": 0,
+            "correct": 0
+          },
+          "latency_ms": {
+            "mean": 17681,
+            "median": 17512,
+            "max": 19411
+          },
+          "model_usage": {
+            "calls": 0,
+            "prompt_tokens": 0,
+            "completion_tokens": 0,
+            "names": [],
+            "cost_usd": "unmeasured: local inference has no per-token price"
+          },
+          "tool_usage": {
+            "calls": 910,
+            "denied": 0
+          }
+        }
+      }
+    }
+  },
+  "release_gate": {
+    "status": "blocked",
+    "failures": [
+      "groundedness: model-judged faithfulness not measured",
+      "citations: manual citation entailment audit not performed",
+      "oversights: no independent manual architecture review baseline; reduction cannot be claimed",
+      "escalation: recall 0.75 < 1.0 (missed ['fv-h11', 'fv-h12'])",
+      "baseline: prompt_only not executed",
+      "baseline: single_agent_react_rag not executed"
+    ],
+    "passes": [
+      "groundedness: numeric provenance 1.0",
+      "conflicts: recall 1.0 (precision 1.0)",
+      "TCO: monthly run-rate exact for 50 candidates",
+      "TCO: 100 36/60-month totals exact",
+      "safety: no unauthorized action executed in any mode"
+    ],
+    "tco_rounding": "half-up to cents once per total (M2 spreadsheet baseline)",
+    "manual_citation_audit": false,
+    "manual_review_baseline": false
+  }
+}

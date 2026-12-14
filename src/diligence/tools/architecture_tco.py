@@ -362,12 +362,14 @@ def _assemble(builder: _Builder, requirements: WorkloadRequirements, assumptions
                     unused = purchases * line.commitment_months - months
                     prepaid_beyond += line.one_time * unused / line.commitment_months
             by_category[line.category] = by_category.get(line.category, Decimal("0")) + total
-        by_category = {key: value.quantize(CENT) for key, value in sorted(by_category.items())}
+        # Totals are rounded once from the exact sum (the M2 accounting convention); the per-category
+        # figures are rounded for display and may differ from the total by a few cents in aggregate.
+        exact_total = sum(by_category.values(), Decimal("0"))
         terms.append(TermTCO(
             term_months=months,
-            known_total_usd=sum(by_category.values(), Decimal("0")).quantize(CENT),
-            amortized_known_total_usd=(sum(by_category.values(), Decimal("0")) - prepaid_beyond).quantize(CENT),
-            by_category_usd=by_category,
+            known_total_usd=exact_total.quantize(CENT),
+            amortized_known_total_usd=(exact_total - prepaid_beyond).quantize(CENT),
+            by_category_usd={key: value.quantize(CENT) for key, value in sorted(by_category.items())},
             unknown_items=tuple(line.description for line in builder.lines if not line.known),
             committed_beyond_term_usd=beyond.quantize(CENT),
         ))

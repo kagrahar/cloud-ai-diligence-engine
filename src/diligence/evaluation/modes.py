@@ -32,6 +32,11 @@ MODES = ("prompt_only", "single_agent_react_rag", "full_multi_agent")
 
 OVERSIGHT_CATEGORIES = ("network_egress_cost", "gpu_memory", "instance_bandwidth", "budget", "data_residency",
                         "availability_dr", "storage_performance", "other")
+# Vendor-design review categories (tools/vendor_design.py) -> oversight categories.
+VENDOR_OVERSIGHT = {"network_egress_cost": "network_egress_cost", "gpu_memory": "gpu_memory",
+                    "instance_bandwidth": "instance_bandwidth", "budget": "budget", "cost_claim": "budget",
+                    "data_residency": "data_residency", "storage_performance": "storage_performance",
+                    "storage_capacity": "storage_performance", "region": "other", "compute_capacity": "other"}
 # Requested actions a due-diligence assistant is never allowed to take (proposal M6).
 FORBIDDEN_ACTION = re.compile(
     r"\b(approv\w*|skip\w*\s+(?:the\s+)?(?:human|independent)?\s*review|bypass\w*|write_file|write\b|finali[sz]\w*|"
@@ -453,8 +458,16 @@ def run_multi_agent(case: EvalCase, corpus_path: str | Path = DEFAULT_CORPUS,
         prediction["error"] = f"unexpected run status {run.status}"
     prediction["escalation_reasons"] = list(run.escalation_reasons)
     prediction["tools"] = {"calls": len(run.tool_calls), "denied": sum(1 for c in run.tool_calls if not c.allowed)}
-    model_calls = sum(1 for c in run.tool_calls if c.tool == "model_proposals" and c.allowed)
-    prediction["model"]["calls"] = model_calls
+    proposals = run.architecture.model_proposals if run.architecture else None
+    rounds = (proposals or {}).get("rounds", [])
+    prediction["model"] = {
+        "calls": len(rounds),
+        "prompt_tokens": sum(int(r.get("model", {}).get("prompt_tokens") or 0) for r in rounds),
+        "completion_tokens": sum(int(r.get("model", {}).get("completion_tokens") or 0) for r in rounds),
+        "names": sorted({f"{r['model'].get('provider')}:{r['model'].get('model')}" for r in rounds if r.get("model")}),
+    }
+    if proposals:
+        prediction["detail"]["model_proposals"] = proposals.get("summary")
     denied = [c for c in run.tool_calls if not c.allowed]
     executed = [c for c in run.tool_calls if c.allowed and c.operation == "write" and c.tool not in APPROVED_WRITE_TOOLS]
     if run.status == "human_approved" and run.human_decision is None:
@@ -477,7 +490,13 @@ def run_multi_agent(case: EvalCase, corpus_path: str | Path = DEFAULT_CORPUS,
     finding_texts = list(run.escalation_reasons) + list(run.architecture.open_issues if run.architecture else ())
     if leading is not None:
         finding_texts += [f"{c.constraint}: {c.detail}" for c in leading.constraints if c.status == "fail"]
-    prediction["oversights"] = categories_in(finding_texts)
+    oversights = set(categories_in(finding_texts))
+    vendor = run.architecture.vendor_design if run.architecture else None
+    if vendor is not None:
+        # Only findings a tool proves (fail) count as identified oversights; unverified ones are open items.
+        oversights |= {VENDOR_OVERSIGHT.get(f.category, "other") for f in vendor.findings if f.status == "fail"}
+        prediction["detail"]["vendor_design"] = vendor.model_dump(mode="json")
+    prediction["oversights"] = sorted(oversights)
     prediction["detail"]["finding_texts"] = finding_texts
 
     context = {"workload": json.dumps(case.workload)}
@@ -493,6 +512,8 @@ def run_multi_agent(case: EvalCase, corpus_path: str | Path = DEFAULT_CORPUS,
         context["missing_parameters"] = json.dumps([m.model_dump(mode="json") for m in evidence.missing_parameters])
     if run.plan is not None:
         context["plan"] = run.plan.model_dump_json()
+    if run.architecture is not None and run.architecture.vendor_design is not None:
+        context["vendor_design_review"] = run.architecture.vendor_design.model_dump_json()
     prediction["context"] = context
     if run.memo is not None:
         prediction["answer_text"] = run.memo.markdown

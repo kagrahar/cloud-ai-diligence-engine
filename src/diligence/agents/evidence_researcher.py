@@ -11,7 +11,11 @@ Applicability (a passage supports a need only if all hold):
 - it carries no instruction-injection pattern (otherwise it is quarantined).
 
 Conflicts: numeric baseline/maximum claims in vendor-proposal statements and in non-authoritative
-retrieved passages are compared with the values derived from accepted authoritative passages.
+retrieved passages are compared with the values derived from accepted authoritative passages. The
+claim type of each number comes from the nearest qualifier in its own clause ("baseline of 3,000
+IOPS ... up to 16,000 IOPS" yields one baseline and one maximum claim). A measured value reported with
+test conditions (benchmark, I/O size, queue depth) is not a specification: a disagreement is recorded
+as unresolved rather than overruled by the documentation.
 """
 
 from __future__ import annotations
@@ -81,19 +85,38 @@ def accepted_chunks(finding: EvidenceFinding) -> tuple[EvidenceChunk, ...]:
     return tuple(chunks)
 
 
+_CLAUSE_BREAK = re.compile(r"[;()\[\]]|,\s|\s(?:but|while|whereas|although)\s")
+_KIND = re.compile(r"\b(baseline|included|includes|include|up to|maximum|max)\b")
+_MEASUREMENT = re.compile(r"\bbenchmark|\bmeasured\b|\bqueue depth\b|\bblock size\b|\b\d+\s*ki?b\s+(?:i/o|io|block)"
+                          r"|\bfio\b|\blab test")
+
+
+def _kind(word: str) -> str:
+    return "baseline" if word in ("baseline", "included", "includes", "include") else "max"
+
+
 def _claims_in(text: str) -> list[tuple[str, Decimal, str]]:
-    """(parameter, value, unit) numeric claims about baseline or maximum IOPS/throughput."""
-    lowered = text.lower()
-    kind = "baseline" if re.search(r"baseline|included", lowered) else (
-        "max" if re.search(r"up to|maximum|max\b", lowered) else None)
-    if kind is None:
-        return []
+    """(parameter, value, unit) numeric claims about baseline or maximum IOPS/throughput.
+
+    Each number takes the nearest qualifier before it in the same clause (or, failing that, the first
+    one after it); a number with no qualifier in its clause is a configuration value, not a claim.
+    """
     claims = []
-    for match in re.finditer(_NUMBER + r"\s*iops", lowered):
-        claims.append((f"{kind}_iops", Decimal(match.group(1).replace(",", "")), "IOPS"))
-    for match in re.finditer(_NUMBER + r"\s*mib/s", lowered):
-        claims.append((f"{kind}_throughput_mib_s", Decimal(match.group(1).replace(",", "")), "MiB/s"))
+    for clause in _CLAUSE_BREAK.split(text.lower()):
+        qualifiers = [(m.start(), _kind(m.group(1))) for m in _KIND.finditer(clause)]
+        if not qualifiers:
+            continue
+        for pattern, suffix, unit in ((_NUMBER + r"\s*iops", "iops", "IOPS"),
+                                      (_NUMBER + r"\s*mib/s", "throughput_mib_s", "MiB/s")):
+            for match in re.finditer(pattern, clause):
+                before = [kind for position, kind in qualifiers if position < match.start()]
+                kind = before[-1] if before else qualifiers[0][1]
+                claims.append((f"{kind}_{suffix}", Decimal(match.group(1).replace(",", "")), unit))
     return claims
+
+
+def is_measurement(text: str) -> bool:
+    return _MEASUREMENT.search(text.lower()) is not None
 
 
 def _claim_sku(text: str, default: str) -> str:
@@ -188,6 +211,8 @@ class EvidenceResearcher:
         chunks = accepted_chunks(finding)
         claims: list[tuple[str, str, str]] = []  # (source, text, sku)
         for claim in run.request.vendor_claims:
+            if claim.claim_id in run.plan.quarantined_vendor_claims:
+                continue  # guardrail-quarantined text is never treated as a claim
             claims.append((f"vendor-claim:{claim.claim_id}", claim.text, claim.sku or _claim_sku(claim.text, default_sku)))
         seen = set()
         for passage in finding.passages:
@@ -205,18 +230,24 @@ class EvidenceResearcher:
                 "max_iops": limits.max_iops,
                 "max_throughput_mib_s": limits.max_throughput_mib_s,
             }
+            measured = is_measurement(text)
             for parameter, value, unit in _claims_in(text):
                 authority = reference.get(parameter)
                 if authority is not None and authority.value == value:
                     continue
+                if measured:
+                    resolution = "unresolved_measurement_conditions"
+                elif authority is not None:
+                    resolution = "authoritative_source_preferred"
+                else:
+                    resolution = "unresolved_no_authoritative_value"
                 conflicts.append(SourceConflict(
                     conflict_id=f"conflict-{len(conflicts) + 1}", parameter=f"{sku}.{parameter}",
                     claimed_value=value, unit=unit, claim_source=source, claim_text=text[:300],
                     authoritative_value=None if authority is None else authority.value,
                     authoritative_evidence_id=None if authority is None else authority.evidence_id,
-                    severity="high" if authority is not None else "medium",
-                    resolution=("authoritative_source_preferred" if authority is not None
-                                else "unresolved_no_authoritative_value"),
+                    severity="high" if authority is not None and not measured else "medium",
+                    resolution=resolution,
                 ))
         return tuple(conflicts)
 

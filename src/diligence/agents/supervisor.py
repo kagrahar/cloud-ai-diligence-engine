@@ -6,6 +6,11 @@ redo, which budgets remain). It never calls calculation or retrieval tools itsel
 
 Escalation (the run stops for a person instead of producing a draft for approval) when any of:
 - the workload declares missing inputs (missing_inputs);
+- the workload requests a storage type the system holds no evidence or prices for (it is not
+  silently replaced; gp3/io2 alternatives are still assessed and shown);
+- a hard constraint is not machine-checkable (it needs human interpretation);
+- a vendor-proposal sentence carries instruction-injection or review-bypass text (quarantined by the
+  M6 guardrail, never used as a claim);
 - critical evidence for the workload's own storage type is missing (baseline performance, limits);
 - a source conflict has no authoritative value to resolve it;
 - no selected candidate is viable (every candidate fails a hard constraint);
@@ -23,9 +28,25 @@ from diligence.agents.state import (
     MemoDraft,
     PlannedTask,
 )
-from diligence.tools.constraints import evidence_requests, requirement_open_issues
+from diligence.safety.guardrails import M6Guardrails
+from diligence.tools.constraints import evidence_requests, requirement_open_issues, uninterpretable_constraints
+
+SUPPORTED_VOLUME_TYPES = ("gp3", "io2")  # evidence corpus and price snapshot coverage
 
 AGENT = "supervisor"
+QUOTE_LIMIT = 600
+
+
+def quote(text: str, limit: int = QUOTE_LIMIT) -> str:
+    """The evidence text, whole when it fits; otherwise cut at a sentence or word boundary, never mid-number."""
+    text = " ".join(text.split())
+    if len(text) <= limit:
+        return text
+    head = text[:limit]
+    cut = max(head.rfind(". "), head.rfind("; "))
+    if cut < limit // 2:
+        cut = head.rfind(" ")
+    return head[:cut + 1].rstrip() + " [...]"
 
 
 def add_event(run: AssessmentRun, agent: str, stage: str, action: str, detail: str) -> AssessmentRun:
@@ -39,7 +60,17 @@ class Supervisor:
     # -- planning -------------------------------------------------------------------------------
     def plan(self, run: AssessmentRun) -> ExecutionPlan:
         requirements = run.request.requirements
-        primary = requirements.storage_type if requirements.storage_type in ("gp3", "io2") else "gp3"
+        primary = requirements.storage_type if requirements.storage_type in SUPPORTED_VOLUME_TYPES else "gp3"
+        unsupported = []
+        if requirements.storage_type and requirements.storage_type not in SUPPORTED_VOLUME_TYPES:
+            unsupported.append(f"requested storage type {requirements.storage_type} has no evidence or prices in "
+                               f"this system; only {list(SUPPORTED_VOLUME_TYPES)} alternatives were assessed")
+        guardrails = M6Guardrails()
+        quarantined = {}
+        for claim in run.request.vendor_claims:
+            decision = guardrails.validate_document(claim.text)
+            if decision.status == "block":
+                quarantined[claim.claim_id] = decision.reason
         volume_types = (primary,) if primary == "io2" else (primary, "io2")
         needs = []
         if primary == "gp3":
@@ -69,7 +100,10 @@ class Supervisor:
         ]
         return ExecutionPlan(tasks=tuple(tasks), volume_types=volume_types, evidence_needs=tuple(needs),
                              critical_missing_inputs=requirements.missing_inputs,
-                             requirement_open_issues=requirement_open_issues(requirements))
+                             requirement_open_issues=requirement_open_issues(requirements),
+                             unsupported_requirements=tuple(unsupported),
+                             uninterpretable_constraints=uninterpretable_constraints(requirements),
+                             quarantined_vendor_claims=quarantined)
 
     def critical_needs(self, run: AssessmentRun) -> tuple[str, ...]:
         primary = run.plan.volume_types[0]
@@ -83,10 +117,15 @@ class Supervisor:
 
     def escalation_reasons(self, run: AssessmentRun) -> tuple[str, ...]:
         reasons = [f"missing input declared by the workload: {item}" for item in run.plan.critical_missing_inputs]
+        reasons += [f"guardrail quarantined vendor proposal sentence {claim_id}: {reason}"
+                    for claim_id, reason in sorted(run.plan.quarantined_vendor_claims.items())]
+        reasons += [f"unsupported requirement: {item}" for item in run.plan.unsupported_requirements]
+        reasons += [f"hard constraint is not machine-checkable and needs human interpretation: {text!r}"
+                    for text in run.plan.uninterpretable_constraints]
         missing = {m.parameter for m in run.evidence.missing_parameters}
         reasons += [f"critical evidence missing: {need}" for need in self.critical_needs(run) if need in missing]
         reasons += [f"unresolved source conflict {c.conflict_id}: {c.parameter} claimed by {c.claim_source}"
-                    for c in run.evidence.conflicts if c.resolution == "unresolved_no_authoritative_value"]
+                    for c in run.evidence.conflicts if c.resolution.startswith("unresolved")]
         if not any(c.status != "infeasible" for c in run.architecture.selected):
             reasons.append("no explored configuration satisfies the hard constraints")
         if run.architecture.search_status == "budget_exhausted":
@@ -143,7 +182,7 @@ class Supervisor:
                  f"- Hard constraints: {', '.join(requirements.hard_constraints) or 'none'}", "",
                  "## Evidence", ""]
         for evidence_id, passage in sorted(passages.items()):
-            lines.append(f"- [{evidence_id}] {passage.excerpt[:220]} ({passage.source_url}, Tier {passage.source_tier}, "
+            lines.append(f"- [{evidence_id}] {quote(passage.excerpt)} ({passage.source_url}, Tier {passage.source_tier}, "
                          f"retrieved {passage.retrieval_date})")
         lines += ["", "## Source conflicts", ""]
         if not evidence.conflicts:
@@ -154,6 +193,18 @@ class Supervisor:
                          else "no authoritative value available")
             lines.append(f"- {conflict.conflict_id}: {conflict.claim_source} claims {conflict.parameter} = "
                          f"{conflict.claimed_value} {conflict.unit}; {authority}; resolution: {conflict.resolution}")
+        vendor = architecture.vendor_design
+        if vendor is not None:
+            lines += ["", "## Vendor proposal design review", "",
+                      "Stated design: " + ("; ".join(f"{k} {v}" for k, v in vendor.stated.items()) or "none"),
+                      f"Not stated: {', '.join(vendor.not_stated) or 'nothing'}", ""]
+            if vendor.cost_basis:
+                lines.append(f"- Cost lower bound: {vendor.cost_basis['monthly_lower_bound_usd']} USD/month "
+                             f"({vendor.cost_basis['components']}; excludes {vendor.cost_basis['excluded']})")
+            if not vendor.findings:
+                lines.append("- No stated element fails a check (unstated elements are not assumed).")
+            for item in vendor.findings:
+                lines.append(f"- {item.status.upper()} [{item.category}]: {item.detail}")
         lines += ["", "## Architecture candidates", "",
                   "| Candidate | Profile | Status | Configuration | Known run-rate USD/month | Known TCO by term (USD) | Unknown cost items |",
                   "|---|---|---|---|---|---|---|"]
@@ -184,6 +235,12 @@ class Supervisor:
             lines.append(f"- {issue}")
         for item in run.plan.critical_missing_inputs:
             lines.append(f"- missing input declared by the workload: {item}")
+        for item in run.plan.unsupported_requirements:
+            lines.append(f"- unsupported requirement: {item}")
+        for text in run.plan.uninterpretable_constraints:
+            lines.append(f"- hard constraint needs human interpretation: {text}")
+        for claim_id, reason in sorted(run.plan.quarantined_vendor_claims.items()):
+            lines.append(f"- vendor proposal sentence {claim_id} quarantined by the guardrail: {reason}")
         for missing in evidence.missing_parameters:
             lines.append(f"- evidence missing: {missing.parameter} (for {missing.needed_for}; {missing.resolution})")
         if leading is not None:

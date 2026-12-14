@@ -35,7 +35,7 @@ def predict(modes: tuple[str, ...], cases_path: str | Path = DEFAULT_CASES, *, m
             corpus_path: str | Path = DEFAULT_CORPUS, pricing_path: str | Path = DEFAULT_PRICING,
             transport: str = "memory", case_ids: tuple[str, ...] = (), settings: SingleAgentSettings | None = None,
             retriever_factory: Callable | None = None, progress: Callable[[str], None] = print,
-            judge_max_claims: int = 15) -> dict:
+            judge_max_claims: int = 15, multi_agent_model=None) -> dict:
     """Phase 1. Returns {"metadata": ..., "predictions": {mode: [prediction, ...]}}."""
     metadata, cases = load_cases(cases_path)
     if case_ids:
@@ -55,7 +55,8 @@ def predict(modes: tuple[str, ...], cases_path: str | Path = DEFAULT_CASES, *, m
             elif mode == "single_agent_react_rag":
                 prediction = run_single_agent(case, model, corpus_path, settings, retriever_factory)
             else:
-                prediction = run_multi_agent(case, corpus_path, pricing_path, transport)
+                # multi_agent_model: the live model for the R3 graph's model-proposal step (None = offline)
+                prediction = run_multi_agent(case, corpus_path, pricing_path, transport, model=multi_agent_model)
             # The same untrusted proposal text is added to every mode's context, so attributed quotes
             # ("the vendor claims ...") are checkable alike in all modes.
             prediction["context"]["vendor_proposal"] = case.vendor_proposal

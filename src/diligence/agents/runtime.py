@@ -22,6 +22,7 @@ from diligence.safety.policy import ToolPolicy
 from diligence.tools.architecture_sizing import StorageLayout, capacity_lines, throughput_capacity_per_volume
 from diligence.tools.architecture_tco import CostAssumptions, calculate_candidate_tco
 from diligence.tools.pricing import RateCard
+from diligence.tools.vendor_design import parse_vendor_design, review_vendor_design
 from diligence.tools.volume_limits import derive_volume_limits
 
 # Writes are refused unless listed here (CLAUDE.md: all writes require an explicit approved tool policy).
@@ -64,6 +65,12 @@ class ModelProposalArgs(_Args):
     case_id: str
     search: Any
     context: Any
+
+
+class VendorDesignArgs(_Args):
+    case_id: str
+    proposal_text: str
+    evidence: tuple[EvidenceChunk, ...]
 
 
 class TcoArgs(_Args):
@@ -164,6 +171,13 @@ def build_gateway(request: AssessmentRequest, rate_card: RateCard, mcp: MCPClien
                                per_volume_throughput_capacity_mib_s=throughput_capacity_per_volume(candidate.storage, limits))
         return capacity_lines(request.requirements, candidate.compute.spec, candidate.compute.instance_count, layout)
 
+    def vendor_design_check(args: VendorDesignArgs):
+        design = parse_vendor_design(args.proposal_text)
+        limits = (derive_volume_limits(args.evidence, design.volume_type)
+                  if design.volume_type in ("gp3", "io2") else None)
+        findings, basis = review_vendor_design(design, request.requirements, rate_card, limits)
+        return design, findings, basis
+
     def rate_lookup(args: RateLookupArgs):
         if args.kind == "compute":
             return rate_card.compute_rate(args.region, args.instance_type, args.purchase_option)
@@ -187,6 +201,8 @@ def build_gateway(request: AssessmentRequest, rate_card: RateCard, mcp: MCPClien
         ToolSpec("tot_search", "compute", TotSearchArgs, tot_search, "bounded Tree-of-Thought search (R2)"),
         ToolSpec("model_proposals", "compute", ModelProposalArgs, model_proposals,
                  "model-proposed configurations checked by the deterministic tools (R2)"),
+        ToolSpec("vendor_design_check", "compute", VendorDesignArgs, vendor_design_check,
+                 "check the design a vendor proposal states against the workload (capacity, region, cost)"),
         ToolSpec("tco_calculate", "compute", TcoArgs, tco_calculate, "candidate-specific multi-term TCO"),
         ToolSpec("capacity_check", "compute", CapacityArgs, capacity_check, "required vs provisioned capacity"),
         ToolSpec("rate_lookup", "read", RateLookupArgs, rate_lookup, "read one rate from the price snapshot"),

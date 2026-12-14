@@ -33,7 +33,13 @@ The repository currently has an isolated `.venv` prepared in the workspace.
 & .\.venv\Scripts\python.exe -m diligence.cli evaluate --modes full_multi_agent --output-dir evals/r5/local   # R5; add prompt_only single_agent_react_rag with --model and --judge-model for live runs
 & .\.venv\Scripts\python.exe -m streamlit run src/diligence/ui/app.py   # R4 assessment workflow
 & .\.venv\Scripts\python.exe scripts/r4_ui_walkthrough.py --output-dir docs/remediation/r4-runs
+& .\.venv\Scripts\python.exe -m diligence.cli evaluate --modes full_multi_agent --cases data/evals/fv_holdout_cases.json --labels data/evals/fv_holdout_labels.json --output-dir evals/final/local   # final-verification holdout
+& .\.venv\Scripts\python.exe scripts/final_verification_walkthrough.py --output-dir docs/remediation/final-runs-local   # add --model-proposals for live Ollama
 ```
+
+Live inference for the final verification (evaluation of all three modes plus the five end-to-end
+demonstrations with `qwen3.5:9b`) runs on a Colab GPU: `notebooks/final_colab_verification.ipynb`.
+See [docs/remediation/final-verification.md](docs/remediation/final-verification.md).
 
 ## Synthetic data
 
