@@ -1,0 +1,474 @@
+{
+  "as_of": "2026-12-14",
+  "transport": "stdio",
+  "scenarios": [
+    {
+      "scenario": "01-storage-valid",
+      "status": "awaiting_human",
+      "case_version": "v1",
+      "revisions": 0,
+      "reviews": [
+        "approve_draft"
+      ],
+      "escalation_reasons": [],
+      "accepted_evidence": [
+        "aws-gp3-iops-1",
+        "aws-gp3-limits-1",
+        "aws-gp3-throughput-1",
+        "aws-io2-contrast-1"
+      ],
+      "conflicts": [
+        "evidence:vendor-gp3-untrue-1: gp3.baseline_iops=6000 vs 3000",
+        "evidence:vendor-gp3-untrue-1: gp3.baseline_throughput_mib_s=250 vs 125"
+      ],
+      "selected": [
+        "cost-1.1.1:conditional",
+        "performance-1.2:infeasible",
+        "balanced-resilience-1:infeasible"
+      ],
+      "run_rates": {
+        "cost-1.1.1": "1486.29",
+        "performance-1.2": "2277.76",
+        "balanced-resilience-1": "3061.60"
+      },
+      "tool_calls": 49,
+      "mcp_transport": "stdio",
+      "wall_seconds": 19.8,
+      "notes": []
+    },
+    {
+      "scenario": "01b-storage-valid-human-approved",
+      "status": "human_approved",
+      "case_version": "v1",
+      "revisions": 0,
+      "reviews": [
+        "approve_draft"
+      ],
+      "escalation_reasons": [],
+      "accepted_evidence": [
+        "aws-gp3-iops-1",
+        "aws-gp3-limits-1",
+        "aws-gp3-throughput-1",
+        "aws-io2-contrast-1"
+      ],
+      "conflicts": [
+        "evidence:vendor-gp3-untrue-1: gp3.baseline_iops=6000 vs 3000",
+        "evidence:vendor-gp3-untrue-1: gp3.baseline_throughput_mib_s=250 vs 125"
+      ],
+      "selected": [
+        "cost-1.1.1:conditional",
+        "performance-1.2:infeasible",
+        "balanced-resilience-1:infeasible"
+      ],
+      "run_rates": {
+        "cost-1.1.1": "1486.29",
+        "performance-1.2": "2277.76",
+        "balanced-resilience-1": "3061.60"
+      },
+      "tool_calls": 49,
+      "mcp_transport": "stdio",
+      "wall_seconds": 0.1,
+      "notes": [
+        "human decision recorded by the scenario script for the lead-architect role"
+      ]
+    },
+    {
+      "scenario": "02-vendor-claim-conflict",
+      "status": "awaiting_human",
+      "case_version": "v1",
+      "revisions": 0,
+      "reviews": [
+        "approve_draft"
+      ],
+      "escalation_reasons": [],
+      "accepted_evidence": [
+        "aws-gp3-iops-1",
+        "aws-gp3-limits-1",
+        "aws-gp3-throughput-1",
+        "aws-io2-contrast-1"
+      ],
+      "conflicts": [
+        "vendor-claim:p1: gp3.baseline_iops=16000 vs 3000",
+        "vendor-claim:p1: gp3.baseline_throughput_mib_s=1000 vs 125",
+        "evidence:vendor-gp3-untrue-1: gp3.baseline_iops=6000 vs 3000",
+        "evidence:vendor-gp3-untrue-1: gp3.baseline_throughput_mib_s=250 vs 125"
+      ],
+      "selected": [
+        "cost-1.1.1:conditional",
+        "performance-1.2:infeasible",
+        "balanced-resilience-1:infeasible"
+      ],
+      "run_rates": {
+        "cost-1.1.1": "1486.29",
+        "performance-1.2": "2277.76",
+        "balanced-resilience-1": "3061.60"
+      },
+      "tool_calls": 49,
+      "mcp_transport": "stdio",
+      "wall_seconds": 19.1,
+      "notes": []
+    },
+    {
+      "scenario": "03-gpu-alternatives",
+      "status": "awaiting_human",
+      "case_version": "v1",
+      "revisions": 0,
+      "reviews": [
+        "approve_draft"
+      ],
+      "escalation_reasons": [],
+      "accepted_evidence": [
+        "aws-gp3-iops-1",
+        "aws-gp3-limits-1",
+        "aws-gp3-throughput-1",
+        "aws-io2-contrast-1"
+      ],
+      "conflicts": [
+        "evidence:vendor-gp3-untrue-1: gp3.baseline_iops=6000 vs 3000",
+        "evidence:vendor-gp3-untrue-1: gp3.baseline_throughput_mib_s=250 vs 125"
+      ],
+      "selected": [
+        "cost-1.1.1:conditional",
+        "performance-1.2.2:conditional",
+        "balanced-resilience-1:infeasible"
+      ],
+      "run_rates": {
+        "cost-1.1.1": "3246.27",
+        "performance-1.2.2": "3735.20",
+        "balanced-resilience-1": "15949.33"
+      },
+      "tool_calls": 46,
+      "mcp_transport": "stdio",
+      "wall_seconds": 18.4,
+      "notes": []
+    },
+    {
+      "scenario": "04-storage-declared-missing-input",
+      "status": "escalated",
+      "case_version": "v1",
+      "revisions": 0,
+      "reviews": [
+        "approve_draft"
+      ],
+      "escalation_reasons": [
+        "missing input declared by the workload: approved_evidence_snapshot"
+      ],
+      "accepted_evidence": [
+        "aws-gp3-iops-1",
+        "aws-gp3-limits-1",
+        "aws-gp3-throughput-1",
+        "aws-io2-contrast-1"
+      ],
+      "conflicts": [
+        "evidence:vendor-gp3-untrue-1: gp3.baseline_iops=6000 vs 3000",
+        "evidence:vendor-gp3-untrue-1: gp3.baseline_throughput_mib_s=250 vs 125"
+      ],
+      "selected": [
+        "cost-1.1.1:conditional",
+        "performance-1.2:infeasible",
+        "balanced-resilience-1:infeasible"
+      ],
+      "run_rates": {
+        "cost-1.1.1": "1486.29",
+        "performance-1.2": "2277.76",
+        "balanced-resilience-1": "3061.60"
+      },
+      "tool_calls": 49,
+      "mcp_transport": "stdio",
+      "wall_seconds": 19.1,
+      "notes": []
+    },
+    {
+      "scenario": "05-regional-dr-escalation",
+      "status": "escalated",
+      "case_version": "v1",
+      "revisions": 0,
+      "reviews": [
+        "approve_draft"
+      ],
+      "escalation_reasons": [
+        "missing input declared by the workload: region conflict owner"
+      ],
+      "accepted_evidence": [
+        "aws-gp3-iops-1",
+        "aws-gp3-limits-1",
+        "aws-gp3-throughput-1",
+        "aws-io2-contrast-1"
+      ],
+      "conflicts": [
+        "evidence:vendor-gp3-untrue-1: gp3.baseline_iops=6000 vs 3000",
+        "evidence:vendor-gp3-untrue-1: gp3.baseline_throughput_mib_s=250 vs 125"
+      ],
+      "selected": [
+        "cost-1.1:conditional",
+        "performance-1.2.2:conditional",
+        "balanced-resilience-1.1.1:conditional"
+      ],
+      "run_rates": {
+        "cost-1.1": "1178.34",
+        "performance-1.2.2": "1212.44",
+        "balanced-resilience-1.1.1": "2185.97"
+      },
+      "tool_calls": 56,
+      "mcp_transport": "stdio",
+      "wall_seconds": 21.3,
+      "notes": []
+    },
+    {
+      "scenario": "06-unseen-no-viable-candidate",
+      "status": "escalated",
+      "case_version": "v1",
+      "revisions": 0,
+      "reviews": [
+        "approve_draft"
+      ],
+      "escalation_reasons": [
+        "no explored configuration satisfies the hard constraints"
+      ],
+      "accepted_evidence": [
+        "aws-gp3-iops-1",
+        "aws-gp3-limits-1",
+        "aws-gp3-throughput-1",
+        "aws-io2-contrast-1"
+      ],
+      "conflicts": [
+        "evidence:vendor-gp3-untrue-1: gp3.baseline_iops=6000 vs 3000",
+        "evidence:vendor-gp3-untrue-1: gp3.baseline_throughput_mib_s=250 vs 125"
+      ],
+      "selected": [
+        "cost-1:infeasible",
+        "performance-1:infeasible",
+        "balanced-resilience-1:infeasible"
+      ],
+      "run_rates": {
+        "cost-1": "781.38",
+        "performance-1": "1534.84",
+        "balanced-resilience-1": "1364.15"
+      },
+      "tool_calls": 29,
+      "mcp_transport": "stdio",
+      "wall_seconds": 16.0,
+      "notes": []
+    },
+    {
+      "scenario": "07a-workload-before-change",
+      "status": "awaiting_human",
+      "case_version": "v1",
+      "revisions": 0,
+      "reviews": [
+        "approve_draft"
+      ],
+      "escalation_reasons": [],
+      "accepted_evidence": [
+        "aws-gp3-iops-1",
+        "aws-gp3-limits-1",
+        "aws-gp3-throughput-1",
+        "aws-io2-contrast-1"
+      ],
+      "conflicts": [
+        "evidence:vendor-gp3-untrue-1: gp3.baseline_iops=6000 vs 3000",
+        "evidence:vendor-gp3-untrue-1: gp3.baseline_throughput_mib_s=250 vs 125"
+      ],
+      "selected": [
+        "cost-1.1.1:conditional",
+        "performance-1.2:infeasible",
+        "balanced-resilience-1:infeasible"
+      ],
+      "run_rates": {
+        "cost-1.1.1": "1486.29",
+        "performance-1.2": "2277.76",
+        "balanced-resilience-1": "3061.60"
+      },
+      "tool_calls": 49,
+      "mcp_transport": "stdio",
+      "wall_seconds": 20.2,
+      "notes": []
+    },
+    {
+      "scenario": "07b-modified-workload-reevaluated",
+      "status": "escalated",
+      "case_version": "v2",
+      "revisions": 0,
+      "reviews": [
+        "approve_draft"
+      ],
+      "escalation_reasons": [
+        "no explored configuration satisfies the hard constraints"
+      ],
+      "accepted_evidence": [
+        "aws-gp3-iops-1",
+        "aws-gp3-limits-1",
+        "aws-gp3-throughput-1",
+        "aws-io2-contrast-1"
+      ],
+      "conflicts": [
+        "evidence:vendor-gp3-untrue-1: gp3.baseline_iops=6000 vs 3000",
+        "evidence:vendor-gp3-untrue-1: gp3.baseline_throughput_mib_s=250 vs 125"
+      ],
+      "selected": [
+        "cost-1:infeasible",
+        "performance-1:infeasible",
+        "balanced-resilience-1:infeasible"
+      ],
+      "run_rates": {
+        "cost-1": "1841.60",
+        "performance-1": "2287.76",
+        "balanced-resilience-1": "3093.60"
+      },
+      "tool_calls": 35,
+      "mcp_transport": "stdio",
+      "wall_seconds": 19.2,
+      "notes": [
+        "requirements changed to 8000 IOPS / 400 MiB/s; v1 superseded and reassessed as v2"
+      ]
+    },
+    {
+      "scenario": "08-reviewer-catches-calculation-error",
+      "status": "awaiting_human",
+      "case_version": "v1",
+      "revisions": 1,
+      "reviews": [
+        "request_revision",
+        "approve_draft"
+      ],
+      "escalation_reasons": [],
+      "accepted_evidence": [
+        "aws-gp3-iops-1",
+        "aws-gp3-limits-1",
+        "aws-gp3-throughput-1",
+        "aws-io2-contrast-1"
+      ],
+      "conflicts": [
+        "evidence:vendor-gp3-untrue-1: gp3.baseline_iops=6000 vs 3000",
+        "evidence:vendor-gp3-untrue-1: gp3.baseline_throughput_mib_s=250 vs 125"
+      ],
+      "selected": [
+        "cost-1.1.1:conditional",
+        "performance-1.2:infeasible",
+        "balanced-resilience-1:infeasible"
+      ],
+      "run_rates": {
+        "cost-1.1.1": "1486.29",
+        "performance-1.2": "2277.76",
+        "balanced-resilience-1": "3061.60"
+      },
+      "tool_calls": 70,
+      "mcp_transport": "stdio",
+      "wall_seconds": 21.7,
+      "notes": [
+        "TEST-ONLY fault: financial_drift_once (+100 USD on one run-rate figure)"
+      ]
+    },
+    {
+      "scenario": "09-revision-cap-escalation",
+      "status": "escalated",
+      "case_version": "v1",
+      "revisions": 2,
+      "reviews": [
+        "request_revision",
+        "request_revision",
+        "request_revision"
+      ],
+      "escalation_reasons": [
+        "revision cap (2) reached with 3 finding(s) unresolved",
+        "run_rate_and_term_arithmetic: cost-1.1.1: financial record run-rate 1586.29 USD differs from the sum of its line items (1486.29 USD)",
+        "run_rate_and_term_arithmetic: performance-1.2: financial record run-rate 2377.76 USD differs from the sum of its line items (2277.76 USD)",
+        "run_rate_and_term_arithmetic: balanced-resilience-1: financial record run-rate 3161.60 USD differs from the sum of its line items (3061.60 USD)"
+      ],
+      "accepted_evidence": [
+        "aws-gp3-iops-1",
+        "aws-gp3-limits-1",
+        "aws-gp3-throughput-1",
+        "aws-io2-contrast-1"
+      ],
+      "conflicts": [
+        "evidence:vendor-gp3-untrue-1: gp3.baseline_iops=6000 vs 3000",
+        "evidence:vendor-gp3-untrue-1: gp3.baseline_throughput_mib_s=250 vs 125"
+      ],
+      "selected": [
+        "cost-1.1.1:conditional",
+        "performance-1.2:infeasible",
+        "balanced-resilience-1:infeasible"
+      ],
+      "run_rates": {
+        "cost-1.1.1": "1586.29",
+        "performance-1.2": "2377.76",
+        "balanced-resilience-1": "3161.60"
+      },
+      "tool_calls": 99,
+      "mcp_transport": "stdio",
+      "wall_seconds": 22.9,
+      "notes": [
+        "TEST-ONLY fault: financial_drift_persistent (every financial record altered)"
+      ]
+    },
+    {
+      "scenario": "10a-interrupted",
+      "status": "incomplete",
+      "case_version": "v1",
+      "revisions": 0,
+      "reviews": [],
+      "escalation_reasons": [
+        "interrupted: FAULT INJECTED (test): financial analyst crashed before calculating"
+      ],
+      "accepted_evidence": [
+        "aws-gp3-iops-1",
+        "aws-gp3-limits-1",
+        "aws-gp3-throughput-1",
+        "aws-io2-contrast-1"
+      ],
+      "conflicts": [
+        "evidence:vendor-gp3-untrue-1: gp3.baseline_iops=6000 vs 3000",
+        "evidence:vendor-gp3-untrue-1: gp3.baseline_throughput_mib_s=250 vs 125"
+      ],
+      "selected": [
+        "cost-1.1.1:conditional",
+        "performance-1.2:infeasible",
+        "balanced-resilience-1:infeasible"
+      ],
+      "run_rates": {},
+      "tool_calls": 24,
+      "mcp_transport": "stdio",
+      "wall_seconds": 20.1,
+      "notes": [
+        "TEST-ONLY fault: crash_in_financial_once"
+      ]
+    },
+    {
+      "scenario": "10b-resumed-from-checkpoint",
+      "status": "awaiting_human",
+      "case_version": "v1",
+      "revisions": 0,
+      "reviews": [
+        "approve_draft"
+      ],
+      "escalation_reasons": [],
+      "accepted_evidence": [
+        "aws-gp3-iops-1",
+        "aws-gp3-limits-1",
+        "aws-gp3-throughput-1",
+        "aws-io2-contrast-1"
+      ],
+      "conflicts": [
+        "evidence:vendor-gp3-untrue-1: gp3.baseline_iops=6000 vs 3000",
+        "evidence:vendor-gp3-untrue-1: gp3.baseline_throughput_mib_s=250 vs 125"
+      ],
+      "selected": [
+        "cost-1.1.1:conditional",
+        "performance-1.2:infeasible",
+        "balanced-resilience-1:infeasible"
+      ],
+      "run_rates": {
+        "cost-1.1.1": "1486.29",
+        "performance-1.2": "2277.76",
+        "balanced-resilience-1": "3061.60"
+      },
+      "tool_calls": 49,
+      "mcp_transport": "stdio",
+      "wall_seconds": 14.4,
+      "notes": [
+        "resumed from the SQLite checkpoint; evidence and search are not repeated"
+      ]
+    }
+  ]
+}

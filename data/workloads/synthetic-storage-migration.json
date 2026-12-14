@@ -1,0 +1,69 @@
+{
+  "workload_id": "synthetic-storage-migration",
+  "allowed_regions": [
+    "us-east-1"
+  ],
+  "cpu_vcpu": {
+    "value": "16",
+    "unit": "vcpu"
+  },
+  "ram_gib": {
+    "value": "64",
+    "unit": "GiB"
+  },
+  "gpu_count": null,
+  "gpu_vram_gib": null,
+  "gpu_memory_scope": null,
+  "gpu_model_sharding_supported": null,
+  "storage_type": "gp3",
+  "storage_gib": {
+    "value": "8192",
+    "unit": "GiB"
+  },
+  "iops": {
+    "value": "6000",
+    "unit": "IOPS"
+  },
+  "throughput_mib_s": {
+    "value": "250",
+    "unit": "MiB/s"
+  },
+  "network_traffic_gib_per_month": {
+    "value": "2000",
+    "unit": "GiB"
+  },
+  "latency_ms": {
+    "value": "20",
+    "unit": "ms"
+  },
+  "availability_percent": {
+    "value": "99.9",
+    "unit": "percent"
+  },
+  "rto_hours": {
+    "value": "4",
+    "unit": "hours"
+  },
+  "rpo_hours": {
+    "value": "1",
+    "unit": "hours"
+  },
+  "data_sovereignty": [
+    "US"
+  ],
+  "budget_usd": "1500.00",
+  "budget_period": null,
+  "budget_cost_view": null,
+  "upfront_cash_limit_usd": null,
+  "currency": "USD",
+  "term_months": 36,
+  "hard_constraints": [
+    "US data residency",
+    "RTO <= 4 hours",
+    "RPO <= 1 hour"
+  ],
+  "preferences": [
+    "SYNTHETIC workload for R3 verification (storage fixture without the declared missing input); not customer data"
+  ],
+  "missing_inputs": []
+}

@@ -1,0 +1,11 @@
+scenario=10a-interrupted case=crash version=v1 status=incomplete revisions=0 tool_calls=24 denied=0 wall_seconds=20.1
+TEST-ONLY fault: crash_in_financial_once
+
+ 1 supervisor               plan         planned: 10 tasks; evidence needs ['baseline_performance:gp3', 'volume_limits:gp3', 'volume_limits:io2', 'availability', 'recovery_time', 'latency']; declared missing inputs []
+ 2 supervisor               evidence     delegate: evidence researcher: retrieve and validate
+ 3 evidence_researcher      evidence     retrieved: 6 MCP stdio queries; accepted ['aws-gp3-iops-1', 'aws-gp3-limits-1', 'aws-gp3-throughput-1', 'aws-io2-contrast-1']; 2 conflict(s); 10 missing parameter(s)
+ 4 supervisor               architecture delegate: architecture specialist: bounded Tree-of-Thought search
+ 5 architecture_specialist  architecture searched: search completed; 17 configurations evaluated; selected ['cost-1.1.1:conditional', 'performance-1.2:infeasible', 'balanced-resilience-1:infeasible']; model proposals: not used
+ 6 supervisor               financial    delegate: financial analyst fan-out over ['cost-1.1.1', 'performance-1.2', 'balanced-resilience-1']
+ 7 supervisor               finalize     interrupted: resumable from checkpoint: FAULT INJECTED (test): financial analyst crashed before calculating
+ESCALATION: interrupted: FAULT INJECTED (test): financial analyst crashed before calculating
