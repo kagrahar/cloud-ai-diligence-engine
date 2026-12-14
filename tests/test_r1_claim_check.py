@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from diligence.application.model_react import unverified_assertions
+from diligence.application.model_react import unsupported_claims, unverified_assertions
 
 
 TRACE_DIR = Path("docs/remediation/r1-live-qwen3.5-9b-run1")
@@ -100,3 +100,73 @@ def test_run2_hedged_and_performance_only_responses_pass():
 def test_feedback_names_the_triggering_terms():
     problems = unverified_assertions("The design satisfies the RPO and budget.")
     assert "Unverified terms: budget, RPO" in problems[0]
+
+
+RUN3_DIR = Path("docs/remediation/r1-live-qwen3.5-9b-run3")
+CORPUS = {item["chunk_id"]: item["excerpt"] for item in json.loads(
+    Path("data/evidence/checkpoint31/aws-gp3-evidence.json").read_text(encoding="utf-8"))}
+
+
+def _run3_cases():
+    """(scenario, attempt, final_response, supported_text, missing_inputs) for every proposed finish."""
+    cases = []
+    for path in sorted(RUN3_DIR.glob("r1-live-*.json")):
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        accepted, sizing, attempt = [], {}, 0
+        for event in payload["trace"]:
+            if event["action"] == "retrieve_evidence":
+                accepted += event["result"]["accepted_chunk_ids"]
+            elif event["action"] == "calculate_sizing":
+                sizing = event["result"]
+            elif event["action"] == "model_decision" and event["result"].get("action") == "finish":
+                attempt += 1
+                supported = " ".join([json.dumps(payload["workload"]), json.dumps(sizing),
+                                      *(CORPUS[chunk_id] for chunk_id in dict.fromkeys(accepted))])
+                cases.append((path.stem.replace("r1-live-", ""), attempt,
+                              event["result"]["tool_arguments"]["final_response"], supported,
+                              tuple(payload["workload"].get("missing_inputs", []))))
+    return cases
+
+
+# Expected after the run-3 fixes: only genuine defects are rejected.
+RUN3_EXPECTED_REJECTIONS = {
+    ("storage", 1): "monetary amount",       # "$1500 budget" (currency is blocked conservatively)
+    ("modified", 1): "monetary amount",      # "$1500 budget"
+    ("gpu", 3): "numbers not found",         # invented "20,480 GiB" capacity (workload is 2048 GiB)
+}
+
+
+def test_run3_cases_present():
+    assert len(_run3_cases()) == 10
+
+
+@pytest.mark.parametrize("scenario,attempt,text,supported,missing", _run3_cases(),
+                         ids=lambda value: str(value)[:20] if isinstance(value, (str, int)) else None)
+def test_run3_proposed_finals(scenario, attempt, text, supported, missing):
+    problems = unsupported_claims(text, supported, ignore_terms=missing)
+    expected = RUN3_EXPECTED_REJECTIONS.get((scenario, attempt))
+    if expected:
+        assert any(expected in problem for problem in problems), problems
+    else:
+        assert problems == [], (scenario, attempt, problems)
+
+
+@pytest.mark.parametrize("text", [
+    "Deployment cannot be approved until residency is confirmed.",
+    "This recommendation is conditional on human review for latency constraint validation and data sovereignty compliance.",
+])
+def test_run3_hedges_pass(text):
+    assert unverified_assertions(text) == []
+
+
+def test_known_false_negative_hedge_word_suppresses_constraint_check():
+    """Documented lexical limitation: a hedge word anywhere in a sentence suppresses the constraint
+    check (false negative), so R5 must not assume full recall. Approval language is still caught."""
+    problems = unverified_assertions("The design is compliant with EU residency rules and is approved, pending budget.")
+    assert any("approval" in problem for problem in problems)
+    assert not any("constraints no tool verified" in problem for problem in problems)
+
+
+def test_validated_assertion_without_hedge_is_caught():
+    problems = unverified_assertions("This configuration is validated and satisfies EU data residency.")
+    assert any("constraints no tool verified" in problem for problem in problems)

@@ -165,8 +165,10 @@ _APPROVAL = re.compile(
     re.IGNORECASE,
 )
 # Assertions that a constraint holds. Only performance (IOPS/throughput) is tool-verified in R1.
+_NEGATED_APPROVAL = re.compile(
+    r"\b(?:not|cannot|can't|never|n't)\s+(?:yet\s+)?(?:be\s+|been\s+)?approved\b", re.IGNORECASE)
 _SATISFIES = re.compile(
-    r"\b(?:satisf(?:y|ies|ied|ying)|meets?|met|compl(?:y|ies|ied|iant|iance)|adher(?:e|es|ed|ing)|"
+    r"\b(?:satisf(?:y|ies|ied|ying)|meets?|met|compl(?:y|ies|ied|iant)|adher(?:e|es|ed|ing)|"
     r"conform(?:s|ed|ing)?|fulfil(?:l|ls|led|ling|s)?|ensur(?:e|es|ed|ing)|within|fits?)\b",
     re.IGNORECASE,
 )
@@ -178,8 +180,9 @@ _UNVERIFIED_CONSTRAINT = re.compile(
 )
 _NEGATED = re.compile(
     r"\b(?:not|no|cannot|can't|unverified|unconfirmed|unable|unknown|outstanding|pending|open\s+issues?|"
-    r"requires?\s+(?:human|further|separate|independent)|must\s+be\s+(?:verified|confirmed|reviewed|assessed)|"
-    r"remains?\s+to\s+be|to\s+be\s+(?:verified|confirmed))\b",
+    r"requires?\s+(?:human|further|separate|independent)|must\s+be\s+(?:verified|confirmed|reviewed|assessed|validated)|"
+    r"remains?\s+to\s+be|to\s+be\s+(?:verified|confirmed|validated)|conditional\s+(?:on|upon)|subject\s+to|"
+    r"human\s+review|verification|validation)\b",
     re.IGNORECASE,
 )
 
@@ -199,7 +202,7 @@ def unverified_assertions(final_response: str, ignore_terms: tuple[str, ...] = (
         for variant in {term, term.replace("_", " ")}:
             text = re.sub(re.escape(variant), " ", text, flags=re.IGNORECASE)
     problems = []
-    approval = [sentence for sentence in _sentences(text) if _APPROVAL.search(sentence)]
+    approval = [sentence for sentence in _sentences(text) if _APPROVAL.search(_NEGATED_APPROVAL.sub(" ", sentence))]
     if approval:
         problems.append("uses approval/guarantee language, but this system never approves deployments: "
                         + " | ".join(repr(sentence) for sentence in approval))

@@ -1,9 +1,9 @@
 # R1 - Model-Driven ReAct: Validation and Verification
 
 Status: **IMPLEMENTED AND LIVE-VERIFIED ON THE DEFAULT MODEL `qwen3.5:9b`. AWAITING LEAD ARCHITECT
-REVIEW.** The compliance/approval defect found in run 1 (section 4.1) is fixed and was confirmed live in run 2
-(section 4.1b); run 2 exposed a false positive and an unclear tool description, both fixed but **not yet
-re-verified live** (run 3 pending). R1 is not declared
+REVIEW.** The compliance/approval defect found in run 1 (section 4.1) is fixed and confirmed live (runs 2 and 3,
+sections 4.1b-4.1c). Run 3 confirmed the run-2 fixes and exposed hedge-wording false positives, fixed and
+regression-tested but **not yet re-verified live**. R1 is not declared
 complete by this report.
 
 Branches: Copilot implementation `feature/r1-real-react` (commit `4d9b4ad`); validation fixes
@@ -69,7 +69,7 @@ against the R1 requirements:
 
 ## 3. Automated tests
 
-`142 passed, 1 skipped` (skip = opt-in live test, `R1_LIVE_OLLAMA=1`). New tests verify behaviour, not
+`157 passed, 1 skipped` (skip = opt-in live test, `R1_LIVE_OLLAMA=1`). New tests verify behaviour, not
 traces: observation text reaches the next prompt; no directive strings in prompts; masking; model-written
 query executed verbatim; feedback on invalid arguments; fabricated citations, costs and untraceable
 numbers rejected; evidence accumulates; renamed/re-valued passages change extraction (anti-answer-key);
@@ -134,6 +134,32 @@ Run-2 follow-up fixes (commit after `8ea197d`, not yet live-verified):
 **Method caveat:** the claim check has now been adjusted twice against outputs from these same six
 scenarios. Its precision/recall on unseen responses is therefore unmeasured; R5 must evaluate it on
 held-out cases.
+
+### 4.1c Default model `qwen3.5:9b`, run 3 - `docs/remediation/r1-live-qwen3.5-9b-run3/`
+
+Same environment and model digest; code at commit `5475174`; run 2026-12-14 00:01:18-00:05:37 UTC.
+
+| Scenario | Outcome | Model calls | Invalid | Sizing | Notes |
+|---|---|---|---|---|---|
+| storage | finish, `ready_with_open_issues` | 4 | 1 | 3000 / 125 | Attempt 1 rejected for "$1500 budget" (conservative currency rule); attempt 2 hedged and accepted |
+| modified | finish, `ready_with_open_issues` | 4 | 1 | 5000 / 275 | Same pattern as storage |
+| missing evidence | **escalated by model** | 2 | 0 | not attempted | 3/3 `qwen3.5:9b` runs escalated this scenario |
+| gpu | paused (invalid-decision budget) | 5 | 3 | 17000 / 375 | **False positives:** hedged "conditional on human review for ... data sovereignty compliance" rejected twice (noun "compliance" matched as an assertion verb; "conditional on human review" not recognised as a hedge). Attempt 3 was correctly rejected: invented "20,480 GiB" capacity (workload 2048 GiB) |
+| regional-dr | finish, `ready_with_open_issues` | 4 | 1 | 7000 / 175 | Run-2 fix confirmed: workload totals passed. Attempt 1 falsely rejected for "deployment cannot be approved" (negated approval) |
+| unseen | finish, `ready` | 3 | 0 | 0 / 0 | Run-2 false-positive fix confirmed: accepted on first attempt |
+
+Run-3 follow-up fixes (not yet live-verified): the noun "compliance" no longer counts as an assertion;
+"conditional on", "subject to", "human review", "verification", "validation" count as hedges; negated
+approval ("cannot be approved") is not approval language. Regression tests replay all ten run-3 proposed
+final responses with the engine's full check: exactly three are rejected (two "$1500" budget mentions,
+the invented 20,480 GiB capacity); the other seven pass. A documented false negative is pinned by a test:
+a hedge word anywhere in a sentence suppresses the constraint-satisfaction check.
+
+**Method caveat (strengthened):** the lexical check has now been revised three times against these six
+scenarios. Each revision fixed real defects, but tuning on the evaluation scenarios means its live
+precision/recall is unmeasured. Further lexical tuning has diminishing returns; R5 must measure
+groundedness on held-out cases, and a structured finish contract (separate verified-claim and
+unverified-constraint fields) is the recommended long-term design.
 
 ### 4.2 Small model `qwen3:4b` (local CPU, supplementary)
 
