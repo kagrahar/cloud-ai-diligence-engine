@@ -1,10 +1,9 @@
 # R1 - Model-Driven ReAct: Validation and Verification
 
-Status: **IMPLEMENTED AND LIVE-VERIFIED ON THE DEFAULT MODEL `qwen3.5:9b`. AWAITING LEAD ARCHITECT
-REVIEW.** The compliance/approval defect found in run 1 (section 4.1) is fixed and confirmed live (runs 2 and 3,
-sections 4.1b-4.1c). Run 3 confirmed the run-2 fixes and exposed hedge-wording false positives, fixed and
-regression-tested but **not yet re-verified live**. R1 is not declared
-complete by this report.
+Status: **IMPLEMENTED AND LIVE-VERIFIED ON THE DEFAULT MODEL `qwen3.5:9b` (4 Colab runs). READY FOR LEAD
+ARCHITECT REVIEW.** In the final run (4) all six scenarios reached a correct terminal state with no
+budget pauses. R1 is not declared complete by this report; completion is the lead architect's decision
+(section 6).
 
 Branches: Copilot implementation `feature/r1-real-react` (commit `4d9b4ad`); validation fixes
 `feature/r1-react-remediation-fixes`.
@@ -122,7 +121,7 @@ Same environment and model digest as run 1; code at commit `8ea197d`; run 2026-1
 | regional-dr | paused (invalid-decision budget) | 4 | 3 | not calculated | Sent `sku: null`, then twice passed the *additional* amounts 7000/175 instead of workload totals 10000/300; the feedback did not explain the distinction. Run 1 escalated instead (run-to-run variation) |
 | unseen 2500/100 | paused (invalid-decision budget) | 5 | 3 | 0 / 0 | **False positive of the new check:** "required IOPS (2500) and throughput (100 MiB/s) are satisfied by the gp3 baseline performance included in the storage price" is tool-verified, but the term "price" triggered rejection; feedback did not name the term, so the model repeated it |
 
-Run-2 follow-up fixes (commit after `8ea197d`, not yet live-verified):
+Run-2 follow-up fixes (commit `5475174`, live-confirmed in run 3):
 
 - `price`/`cost`/`pricing` removed from the unverified-constraint vocabulary (monetary amounts remain
   blocked by the currency check; `budget` remains); rejection feedback names the triggering terms.
@@ -148,7 +147,7 @@ Same environment and model digest; code at commit `5475174`; run 2026-12-14 00:0
 | regional-dr | finish, `ready_with_open_issues` | 4 | 1 | 7000 / 175 | Run-2 fix confirmed: workload totals passed. Attempt 1 falsely rejected for "deployment cannot be approved" (negated approval) |
 | unseen | finish, `ready` | 3 | 0 | 0 / 0 | Run-2 false-positive fix confirmed: accepted on first attempt |
 
-Run-3 follow-up fixes (not yet live-verified): the noun "compliance" no longer counts as an assertion;
+Run-3 follow-up fixes (live-confirmed in run 4): the noun "compliance" no longer counts as an assertion;
 "conditional on", "subject to", "human review", "verification", "validation" count as hedges; negated
 approval ("cannot be approved") is not approval language. Regression tests replay all ten run-3 proposed
 final responses with the engine's full check: exactly three are rejected (two "$1500" budget mentions,
@@ -160,6 +159,35 @@ scenarios. Each revision fixed real defects, but tuning on the evaluation scenar
 precision/recall is unmeasured. Further lexical tuning has diminishing returns; R5 must measure
 groundedness on held-out cases, and a structured finish contract (separate verified-claim and
 unverified-constraint fields) is the recommended long-term design.
+
+### 4.1d Default model `qwen3.5:9b`, run 4 (final confirmation) - `docs/remediation/r1-live-qwen3.5-9b-run4/`
+
+Same environment and model digest; code at commit `d386c7d`; run 2026-12-14 00:13:23-00:17:17 UTC (3 min 54 s).
+
+| Scenario | Outcome | Model calls | Tool calls | Invalid | Sizing | Model latency | Notes |
+|---|---|---|---|---|---|---|---|
+| storage 6000/250 | finish, `ready_with_open_issues` | 3 | 2 | 0 | 3000 / 125 | 25.5 s | Hedged: residency, RTO, RPO and budget fit "remain unverified" |
+| modified 8000/400 | finish, `ready_with_open_issues` | 4 | 2 | 1 | 5000 / 275 | 37.1 s | Attempt 1 rejected for "$1500 budget" (conservative currency rule); recovered |
+| missing evidence | **escalated by model** | 2 | 1 | 0 | not attempted | 13.6 s | 4/4 `qwen3.5:9b` runs escalated |
+| gpu (no SKU) | finish, `ready` | 4 | 2 | 1 | 17000 / 375 | 37.9 s | Run-3 hedge fix confirmed. Attempt 1 rejected for "$5,000 budget"; recovered |
+| regional-dr (no SKU) | finish, `ready_with_open_issues` | 3 | 2 | 0 | 7000 / 175 | 24.9 s | Negated-approval fix confirmed ("deployment cannot be approved"); open issue `region conflict owner` |
+| unseen 2500/100 | finish, `ready` | 3 | 2 | 0 | 0 / 0 | 23.0 s | Accepted first attempt |
+
+Findings:
+
+- 6/6 correct terminal states; 0 budget pauses; 2 invalid decisions, both conservative currency
+  rejections of the workload budget figure, each recovered in one step.
+- All sizing values come from the deterministic tool with evidence-derived baselines; all citations
+  are accepted evidence and cover the sizing evidence (5/5 finished runs).
+- No accepted final response contains a monetary amount, approval language or an unhedged claim that a
+  hard constraint is satisfied.
+- Residual qualitative claim not caught by the lexical check: unseen - "can be provisioned using a gp3
+  volume in eu-west-1" (regional availability is not in accepted evidence). Recorded, not tuned.
+- Regional DR finished with recorded open issues in runs 3-4 but escalated in run 1. Both are safe
+  outcomes; whether unresolved `missing_inputs` must force escalation is an architect decision.
+- At temperature 0 the same prompt produced identical outputs across runs (e.g. unseen and missing
+  evidence in runs 3-4), so runs 1-4 differ because the code changed, not by sampling. Run-to-run
+  variance across samples is unmeasured.
 
 ### 4.2 Small model `qwen3:4b` (local CPU, supplementary)
 
@@ -207,11 +235,16 @@ Observations:
 
 ## 5. Outstanding limitations
 
-- **Unverified compliance/approval claims:** observed in 4/4 finished `qwen3.5:9b` responses. Fix
-  implemented (section 2) and regression-tested against those responses; **a live Colab rerun is
-  required** to confirm the model can finish under the stricter check rather than exhausting its
-  invalid-decision budget. The check is lexical: paraphrases outside its vocabulary can still pass,
-  and R5 claim-level groundedness evaluation remains necessary.
+- **Claim check is lexical and was tuned on the evaluation scenarios.** It removed the observed
+  monetary, approval and constraint-compliance defects (run 1: 4/4 finished responses defective; run 4:
+  0/5), but it was revised three times against these six scenarios, has a pinned false negative (a hedge
+  word anywhere in a sentence suppresses the constraint check) and misses some qualitative claims
+  (run 4 unseen: regional availability). Live precision/recall is unmeasured; R5 must measure
+  groundedness on held-out cases. Recommended long-term design: a structured finish contract with
+  separate verified-claim and unverified-constraint fields.
+- The currency rule also rejects hedged mentions of the workload budget figure (e.g. "cannot be verified
+  against the $1500 budget"); the model recovers in one step. Kept deliberately strict because run 1's
+  fabrications were the budget figure restated as a cost.
 - Each scenario was executed once per model at temperature 0; run-to-run variance is unmeasured.
 - The claim check is lexical (currency patterns and number provenance). It does not detect
   unsupported qualitative claims; R5 groundedness evaluation is still required.
@@ -224,3 +257,30 @@ Observations:
   produced the human-review pause); `qwen3.5:9b` did escalate.
 - `docs/remediation/r1-original-gp3.json` was produced by the superseded Copilot engine (directive
   prompt, auto-finish) and is retained only as history.
+- `Checkpoint31Retriever.assess` (legacy Checkpoint 3.1 harness used by `run_checkpoint31`, the
+  Checkpoint 3.1 Streamlit page and `scripts/checkpoint31_verify.py`) still contains a fixed
+  6000/250 response text. It is not on the R1 production path.
+
+## 6. R1 acceptance criteria compliance
+
+| R1 requirement | Status | Evidence |
+|---|---|---|
+| Actual model-driven action selection in the ReAct workflow | Met | `model_react.py`; every action in runs 1-4 is a parsed model decision; no next-action directives (test asserts absence) |
+| Ollama support in `ConfiguredModelAdapter` via the provider abstraction; default `qwen3.5:9b` | Met | `model_adapters.py`; `test_r1_ollama_react.py`; run metadata digest `56671c2a...` |
+| Configurable model, context size, timeout, retries, execution limits | Met | Env vars and `r1-react` flags; adapter tests |
+| LLM interprets requirements, identifies missing evidence, formulates queries, selects tools, consumes observations, decides next action | Met | Workload-specific queries; model-selected SKU for gpu / regional-dr; self-escalation on missing evidence (4/4); corrections after validation feedback (runs 2-4) |
+| Hardcoded requirements and queries removed from the production path | Met for `r1-react`; legacy Checkpoint 3.1 harness labelled and retained | Section 5 |
+| Scripted execution only as a labelled offline test mode | Met | `r1-react` offers no scripted provider; offline tests use `mode="offline"`; M2 `react` labelled OFFLINE |
+| LLM not used merely for narrative after a fixed workflow | Met | Model chooses retrieval, sizing, escalation and finish |
+| Capture model execution, structured tool calls, observations, final response | Met | Traces contain prompts, raw responses, parsed actions, tokens, latency, tool results, final response; persisted to SQLite and JSON |
+| Verify >= 3 synthetic workloads including an unseen workload | Met | 6 scenarios (3 fixtures, modified workload, evidence removal, unseen JSON workload) on `qwen3.5:9b` |
+| Do not fabricate specifications, prices, citations or results | Met in run 4 within the limits of the lexical check | Section 4.1d; section 5 |
+
+### Decisions requested from the lead architect
+
+1. Accept precondition-based action masking (finish unavailable before sizing; sizing single-use)?
+2. Should specific unresolved `missing_inputs` (e.g. `region conflict owner`) force escalation instead of
+   `ready_with_open_issues`?
+3. Accept the lexical claim check as an R1 runtime guard, with structured finish contract and held-out
+   groundedness evaluation deferred to R3/R5?
+4. Approve R1 completion and authorise R2.

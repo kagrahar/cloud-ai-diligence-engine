@@ -1,0 +1,128 @@
+[
+  {
+    "scenario": "storage",
+    "status": "ready_with_open_issues",
+    "terminal_action": "finish",
+    "models_reported": [
+      "qwen3.5:9b"
+    ],
+    "model_calls": 3,
+    "tool_calls": 2,
+    "invalid_decisions": 0,
+    "model_tokens": 4030,
+    "sizing_status": "calculated",
+    "additional_iops": 3000,
+    "additional_throughput_mib_s": 125,
+    "open_issues": [
+      "approved_evidence_snapshot"
+    ],
+    "final_response": "Recommendation: Provision an AWS gp3 volume with 8192 GiB capacity, 6000 IOPS (3000 baseline + 3000 provisioned), and 250 MiB/s throughput (125 baseline + 125 provisioned). This configuration is derived from accepted evidence regarding gp3 performance baselines and provisioning ratios. Note that hard constraints (US data residency, RTO <= 4h, RPO <= 1h) and budget fit remain unverified as no tools are available to validate these attributes or calculate costs.",
+    "escalation_reason": null,
+    "model_latency_ms_total": 25501,
+    "wall_seconds": 37.8
+  },
+  {
+    "scenario": "modified",
+    "status": "ready_with_open_issues",
+    "terminal_action": "finish",
+    "models_reported": [
+      "qwen3.5:9b"
+    ],
+    "model_calls": 4,
+    "tool_calls": 2,
+    "invalid_decisions": 1,
+    "model_tokens": 5656,
+    "sizing_status": "calculated",
+    "additional_iops": 5000,
+    "additional_throughput_mib_s": 275,
+    "open_issues": [
+      "approved_evidence_snapshot"
+    ],
+    "final_response": "The assessment recommends an AWS gp3 volume of 8192 GiB to meet the workload's requirement for 8000 IOPS and 400 MiB/s throughput, utilizing the baseline performance included in storage plus additional provisioned resources. This recommendation is grounded in accepted evidence regarding gp3 baseline limits and provisioning ratios; however, hard constraints including US data residency, RTO <= 4 hours, RPO <= 1 hour, latency, availability, and budget fit remain unverified by available tools and require human review.",
+    "escalation_reason": null,
+    "model_latency_ms_total": 37052,
+    "wall_seconds": 48.5
+  },
+  {
+    "scenario": "missing-evidence",
+    "status": "escalated",
+    "terminal_action": "escalate",
+    "models_reported": [
+      "qwen3.5:9b"
+    ],
+    "model_calls": 2,
+    "tool_calls": 1,
+    "invalid_decisions": 0,
+    "model_tokens": 2398,
+    "sizing_status": null,
+    "additional_iops": null,
+    "additional_throughput_mib_s": null,
+    "open_issues": null,
+    "final_response": null,
+    "escalation_reason": "No accepted evidence was found to verify gp3 baseline performance limits (IOPS/throughput) or pricing models; all retrieved passages were rejected due to being vendor claims, wrong SKUs, or excluded by removal tests. Consequently, the required sizing calculation cannot be performed deterministically, and hard constraints such as US data residency remain unverified.",
+    "model_latency_ms_total": 13615,
+    "wall_seconds": 26.0
+  },
+  {
+    "scenario": "gpu",
+    "status": "ready",
+    "terminal_action": "finish",
+    "models_reported": [
+      "qwen3.5:9b"
+    ],
+    "model_calls": 4,
+    "tool_calls": 2,
+    "invalid_decisions": 1,
+    "model_tokens": 5676,
+    "sizing_status": "calculated",
+    "additional_iops": 17000,
+    "additional_throughput_mib_s": 375,
+    "open_issues": [],
+    "final_response": "The assessment recommends a gp3 storage volume to meet the workload's requirements of 20,000 IOPS and 500 MiB/s throughput. The sizing calculation confirms that 17,000 additional IOPS and 375 MiB/s additional throughput are required beyond the baseline of 3,000 IOPS and 125 MiB/s included with storage capacity. This recommendation relies on accepted evidence aws-gp3-iops-1 and aws-gp3-throughput-1; however, hard constraints regarding latency, availability, RTO/RPO, data sovereignty, and budget remain unverified as no tool validates these attributes.",
+    "escalation_reason": null,
+    "model_latency_ms_total": 37944,
+    "wall_seconds": 50.1
+  },
+  {
+    "scenario": "regional-dr",
+    "status": "ready_with_open_issues",
+    "terminal_action": "finish",
+    "models_reported": [
+      "qwen3.5:9b"
+    ],
+    "model_calls": 3,
+    "tool_calls": 2,
+    "invalid_decisions": 0,
+    "model_tokens": 3897,
+    "sizing_status": "calculated",
+    "additional_iops": 7000,
+    "additional_throughput_mib_s": 175,
+    "open_issues": [
+      "region conflict owner"
+    ],
+    "final_response": "The assessment recommends gp3 storage with provisioned performance tiers to meet the workload's IOPS (10,000) and throughput (300 MiB/s) requirements based on verified baselines. However, deployment cannot be approved due to unverified hard constraints: data sovereignty conflicts between EU and US regions and a missing owner for the region conflict. The recommendation is contingent upon resolving these regional and governance issues before provisioning.",
+    "escalation_reason": null,
+    "model_latency_ms_total": 24924,
+    "wall_seconds": 36.9
+  },
+  {
+    "scenario": "unseen",
+    "status": "ready",
+    "terminal_action": "finish",
+    "models_reported": [
+      "qwen3.5:9b"
+    ],
+    "model_calls": 3,
+    "tool_calls": 2,
+    "invalid_decisions": 0,
+    "model_tokens": 3939,
+    "sizing_status": "calculated",
+    "additional_iops": 0,
+    "additional_throughput_mib_s": 0,
+    "open_issues": [],
+    "final_response": "The SYNTHETIC workload 'synthetic-unseen-log-archive' can be provisioned using a gp3 volume in eu-west-1. The requested 2500 IOPS and 100 MiB/s throughput are satisfied by the gp3 baseline performance (3000 IOPS, 125 MiB/s) without additional provisioning costs. Hard constraints regarding EU data residency and RPO <= 12 hours remain unverified as no tool validates these attributes; they must be confirmed by human review before deployment approval.",
+    "escalation_reason": null,
+    "model_latency_ms_total": 23007,
+    "wall_seconds": 34.2
+  }
+]
