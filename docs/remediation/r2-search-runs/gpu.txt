@@ -1,0 +1,15 @@
+R2 bounded Tree-of-Thought architecture search
+workload=gpu-inference pricing=VERIFIED PUBLIC AWS PRICE LIST SNAPSHOT - list prices, not a quote; excludes tax, private pricing and credits
+status=completed stop_reason=None counters={'evaluations': 25, 'cost_units': 75, 'elapsed_seconds': 0.056, 'max_depth_reached': 3}
+[cost] cost-1.1.1 status=conditional score=57.27
+    us-east-1 1 x g6e.12xlarge (reserved_3yr_all_upfront); 1 x gp3 2048 GiB / 20000 IOPS / 500 MiB/s; single_az
+    run-rate known=3246.27 USD/month; TCO known={'36': '116865.64', '60': '229336.40'}; unknown costs=4
+    unknown constraints: ['latency <= 100 ms', 'RTO <= 2 hours', 'availability >= 99.9%', 'monthly budget <= 5000.00 USD']
+[performance] performance-1.2.2 status=conditional score=82.27
+    us-east-1 1 x g6e.12xlarge (reserved_3yr_no_upfront); 1 x gp3 2048 GiB / 30000 IOPS / 750 MiB/s; single_az
+    run-rate known=3735.20 USD/month; TCO known={'36': '134467.15', '60': '224111.92'}; unknown costs=4
+    unknown constraints: ['latency <= 100 ms', 'RTO <= 2 hours', 'availability >= 99.9%', 'monthly budget <= 5000.00 USD']
+[balanced-resilience] no non-infeasible candidate in the explored space
+pareto_front=['cost-1.1.1', 'cost-1.2.1', 'performance-1.2.2']
+single_path_baseline={'path': ['cheapest instance with published sustained EBS bandwidth >= 1.25x required throughput (g6e.12xlarge); 25% IOPS/throughput headroom', 'provision 1.5x required IOPS/throughput', 'purchase commitment: reserved_3yr_no_upfront'], 'final_profile': 'performance', 'final_status': 'conditional', 'final_weighted_score': '82.27', 'final_known_tco_term_usd': '134467.15'}
+wrote docs/remediation/r2-search-runs/gpu.json

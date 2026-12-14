@@ -1,0 +1,18 @@
+R2 bounded Tree-of-Thought architecture search
+workload=regional-dr-conflict pricing=VERIFIED PUBLIC AWS PRICE LIST SNAPSHOT - list prices, not a quote; excludes tax, private pricing and credits
+status=completed stop_reason=None counters={'evaluations': 27, 'cost_units': 81, 'elapsed_seconds': 0.053, 'max_depth_reached': 3}
+[cost] cost-1.1 status=conditional score=57.00
+    eu-west-1 1 x m6i.8xlarge (reserved_3yr_no_upfront); 1 x gp3 4096 GiB / 10000 IOPS / 300 MiB/s; single_az
+    run-rate known=1178.34 USD/month; TCO known={'36': '42420.13', '60': '70700.21'}; unknown costs=4
+    unknown constraints: ['US continuity control', 'RTO <= 1 hours', 'availability >= 99.99%', 'latency <= 75 ms']
+[performance] performance-1.2.2 status=conditional score=82.00
+    eu-west-1 1 x m6i.8xlarge (reserved_3yr_no_upfront); 1 x gp3 4096 GiB / 15000 IOPS / 450 MiB/s; single_az
+    run-rate known=1212.44 USD/month; TCO known={'36': '43647.73', '60': '72746.21'}; unknown costs=4
+    unknown constraints: ['US continuity control', 'RTO <= 1 hours', 'availability >= 99.99%', 'latency <= 75 ms']
+[balanced-resilience] balanced-resilience-1.1.1 status=conditional score=72.04
+    eu-west-1 1 x m6i.8xlarge (reserved_3yr_no_upfront); 1 x gp3 4096 GiB / 12500 IOPS / 375 MiB/s; multi_az
+    run-rate known=2185.97 USD/month; TCO known={'36': '78695.05', '60': '131158.42'}; unknown costs=5
+    unknown constraints: ['US continuity control', 'RTO <= 1 hours', 'availability >= 99.99%', 'latency <= 75 ms']
+pareto_front=['cost-1.1', 'performance-1.2.2', 'balanced-resilience-1.1.1']
+single_path_baseline={'path': ['cheapest instance with published sustained EBS bandwidth >= 1.25x required throughput (m6i.8xlarge); 25% IOPS/throughput headroom', 'provision 1.5x required IOPS/throughput', 'purchase commitment: reserved_3yr_no_upfront'], 'final_profile': 'performance', 'final_status': 'conditional', 'final_weighted_score': '82.00', 'final_known_tco_term_usd': '72746.21'}
+wrote docs/remediation/r2-search-runs/regional-dr.json

@@ -11,7 +11,6 @@ import json
 import math
 import re
 
-from sentence_transformers import SentenceTransformer
 
 
 ALLOWED_AWS_HOSTS = frozenset({"docs.aws.amazon.com"})
@@ -67,6 +66,31 @@ class EvidenceChunk:
             "source_type": self.source_type,
             "content_hash": self.content_hash,
         }
+
+
+def load_evidence_chunks(corpus_path: str | Path) -> list[EvidenceChunk]:
+    """Load corpus chunks without building embeddings (used by deterministic tools)."""
+    raw_chunks = json.loads(Path(corpus_path).read_text(encoding="utf-8"))
+    return [
+        EvidenceChunk(
+            chunk_id=str(item["chunk_id"]),
+            document_id=str(item["document_id"]),
+            document_title=str(item["document_title"]),
+            section=str(item["section"]),
+            source_url=str(item["source_url"]),
+            source_tier=int(item["source_tier"]),
+            provider=str(item["provider"]),
+            sku=None if item.get("sku") is None else str(item["sku"]),
+            region=None if item.get("region") is None else str(item["region"]),
+            retrieval_date=str(item["retrieval_date"]),
+            publication_date=item.get("publication_date"),
+            excerpt=str(item["excerpt"]),
+            verification_status=str(item["verification_status"]),
+            source_type=str(item["source_type"]),
+            content_hash=hashlib.sha256(str(item["excerpt"]).encode("utf-8")).hexdigest(),
+        )
+        for item in raw_chunks
+    ]
 
 
 @dataclass(frozen=True)
@@ -141,28 +165,11 @@ class Checkpoint31Retriever:
         model_name: str = "all-MiniLM-L6-v2",
     ) -> None:
         self.corpus_path = Path(corpus_path)
-        raw_chunks = json.loads(self.corpus_path.read_text(encoding="utf-8"))
-        self.chunks = [
-            EvidenceChunk(
-                chunk_id=str(item["chunk_id"]),
-                document_id=str(item["document_id"]),
-                document_title=str(item["document_title"]),
-                section=str(item["section"]),
-                source_url=str(item["source_url"]),
-                source_tier=int(item["source_tier"]),
-                provider=str(item["provider"]),
-                sku=None if item.get("sku") is None else str(item["sku"]),
-                region=None if item.get("region") is None else str(item["region"]),
-                retrieval_date=str(item["retrieval_date"]),
-                publication_date=item.get("publication_date"),
-                excerpt=str(item["excerpt"]),
-                verification_status=str(item["verification_status"]),
-                source_type=str(item["source_type"]),
-                content_hash=hashlib.sha256(str(item["excerpt"]).encode("utf-8")).hexdigest(),
-            )
-            for item in raw_chunks
-        ]
+        self.chunks = load_evidence_chunks(self.corpus_path)
         self.model_name = model_name
+        # Imported lazily so evidence parsing helpers do not load the embedding stack.
+        from sentence_transformers import SentenceTransformer
+
         self.embedding_model = SentenceTransformer(model_name)
         self.embeddings = self.embedding_model.encode(
             [chunk.excerpt for chunk in self.chunks],

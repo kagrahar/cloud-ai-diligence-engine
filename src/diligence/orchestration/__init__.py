@@ -1,12 +1,14 @@
 from .tot import (
-    ArchitectureCandidate,
+    ConfigSpec,
+    SearchContext,
     SearchLimits,
     SearchResult,
     TreeOfThoughtSearch,
 )
 
 __all__ = [
-    "ArchitectureCandidate",
+    "ConfigSpec",
+    "SearchContext",
     "SearchLimits",
     "SearchResult",
     "TreeOfThoughtSearch",

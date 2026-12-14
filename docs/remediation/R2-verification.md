@@ -1,0 +1,194 @@
+# R2 - Functional Architecture Search and Financial Modeling: Validation and Verification
+
+Status: **IMPLEMENTED AND VERIFIED OFFLINE (deterministic). READY FOR LEAD ARCHITECT REVIEW.**
+R2 is not declared complete by this report; completion is the lead architect's decision (section 9).
+A model-driven proposal step with a Colab notebook is planned as a follow-up (section 8), as agreed
+with the user; it is not part of the results below.
+
+Branch: `feature/r2-architecture-tco` (from `feature/r1-react-remediation-fixes` at `cd04602`).
+R1 approval: the user's instruction "proceed with next milestone" was taken as approval of R1. The
+R1 architect decisions (section 6 of `R1-verification.md`) were not answered, so R1's defaults
+stand: action masking kept, missing inputs reported as open issues, lexical claim check kept.
+
+## 1. Validation of the pre-R2 implementation
+
+| # | Finding | File | Severity |
+|---|---|---|---|
+| 1 | Children were synthetic: `monthly_tco = parent.monthly_tco + variant * 5`, fixed scores per variant | `orchestration/tot.py` | Critical |
+| 2 | Feasibility came from the variant number: `feasible = variant != 3` | `orchestration/tot.py` | Critical |
+| 3 | Candidates had no configuration: no provider, region, instance, storage, network, topology, capacity, evidence or rate references | `orchestration/tot.py`, `domain/schemas.py` (`Candidate`) | Critical |
+| 4 | CLI demo started from a hardcoded root (`monthly_tco=675.36`, scores 80) | `cli.py` | High |
+| 5 | TCO covered gp3 storage/IOPS/throughput only, one period, synthetic rates; no compute, egress, backup, DR, growth or commitments; no 36/60-month terms | `tools/tco.py` | High |
+| 6 | No hard-constraint evaluation (capacity, budget, region, residency, availability, recovery) | - | High |
+| 7 | Tests asserted the placeholder behaviour (e.g. pruning of a candidate built with `feasible=False`) | `tests/test_m4_acceptance.py` | Medium |
+
+## 2. What was implemented
+
+| Area | Files |
+|---|---|
+| Verified public price snapshot (AWS Price List bulk API, no credentials, allowlisted host, SHA-256 recorded) | `scripts/refresh_aws_pricing.py`, `data/pricing/aws-public-price-snapshot.json` |
+| Domain models: candidate configuration, capacity, constraint results, cost lines, multi-term TCO | `domain/architecture.py` |
+| Rate card (verified or labeled synthetic; missing rate = `None`, never invented) | `tools/pricing.py` |
+| Evidence-derived EBS limits (authoritative passages only; no chunk-ID keys) | `tools/volume_limits.py` |
+| Instance selection from the price-list catalogue, EBS layout, capacity lines | `tools/architecture_sizing.py` |
+| Candidate TCO: 36/60-month (and workload term), unknown costs listed | `tools/architecture_tco.py` |
+| Hard-constraint evaluation | `tools/constraints.py` |
+| Bounded ToT search, scoring, beam, Pareto, budgets, single-path baseline | `orchestration/tot.py` (rewritten) |
+| Disk wiring and JSON report | `orchestration/architecture_run.py` |
+| CLI `tot` (any workload or workload file; pricing, corpus, change rate, growth, limits, `--output`) | `cli.py` |
+| Lazy `sentence_transformers` import and `load_evidence_chunks` (deterministic tools no longer load the embedding stack) | `retrieval/checkpoint31.py` |
+
+The legacy `tools/tco.py` / `tools/sizing.py` remain for the M2 offline path; the R2 search does not use them.
+
+### Placeholders replaced
+
+- Variant-number children and feasibility -> configurations enumerated from the price-list catalogue
+  and moves over real options; status derived only from constraint results.
+- Numeric candidate stubs -> `ArchitectureCandidate` with provider, region, compute (instance spec from
+  the price list), storage layout, network assumptions, resilience topology, required vs provisioned
+  capacity, evidence IDs, rate IDs, pricing assumptions, cost lines, constraint results.
+- Hardcoded CLI root -> search from a workload fixture or file.
+
+## 3. Design
+
+### Candidate generation (depth 1-3, max 3 children, beam 2 per profile, max 30 nodes)
+
+| Profile | Depth 1 (baseline) | Depth 2 moves | Depth 3 moves |
+|---|---|---|---|
+| cost | cheapest eligible instance across allowed regions, single-AZ | 3-yr no-upfront reservation; next instance family; alternate allowed region | 3-yr all-upfront; 1-yr no-upfront; second instance family |
+| performance | cheapest instance with published *sustained* EBS bandwidth >= 1.25x required throughput; 25% IOPS/throughput headroom | io2 storage; 1.5x headroom; higher sustained-bandwidth instance | 1-yr / 3-yr no-upfront; other sustained-bandwidth family |
+| balanced-resilience | multi-AZ of the cheapest eligible instance | multi-AZ + cross-region snapshot copies; cross-region warm standby (50% compute); 1.25x headroom; other family | 3-yr / 1-yr no-upfront; snapshot interval halved |
+
+Eligible instances: price-list instance types whose vCPU, memory and (for GPU work) GPU count and
+per-GPU memory meet the requirement; single host by default (horizontal scaling not assumed).
+Allowed regions are pre-filtered by residency hard constraints; if none qualify, all are kept so
+the failure is reported.
+
+### Scoring (fixed before the search; same weights for ranking and beam)
+
+TCO 30% (100 x min(1, reference / known term TCO); reference = lowest known TCO among
+non-infeasible depth-1 nodes), performance 25% (headroom of volume IOPS, volume throughput and
+instance EBS bandwidth; unknown = no credit), resilience 20% (ordinal 25/60/80/100), compliance
+evidence 15% (hard constraints passed / evaluated; unknown is not passed), migration feasibility
+10% (rubric: -20 each for storage-type change, striping, multiple instances, second region).
+Ranking: status, weighted score, evidence coverage, lower known TCO, candidate ID.
+
+### Pruning
+
+Structural failures (capacity, volume limit, region, residency, recovery) are pruned. Nodes whose
+only failures are budget or performance stay expandable, because the next moves (commitments,
+storage type, headroom, instance) change exactly those; they are never reported as results.
+Fully evidenced nodes scoring below 60 are pruned.
+
+### Constraint evaluation
+
+pass / fail / unknown. `pass` requires a calculation or authoritative evidence. Unknown by design
+in R2: availability (no SLA evidence in the corpus), RTO (no restore-time evidence), latency (no
+measurements), burst-only ("Up to") instance EBS bandwidth, io2 IOPS-per-GiB and size limits (not in
+the corpus), free-text constraints that are not machine-checkable (e.g. "US continuity control").
+RPO passes when the snapshot interval is at or below the requirement (a design property; snapshot
+completion time is not evidenced and is noted).
+
+### TCO accounting boundaries
+
+730 h/month; list prices; monthly run-rate = recurring lines + upfront fees amortized over their
+commitment; term TCO = cash paid within the term (upfront fees whose commitment starts in the term,
+recurring lines per month); obligations after the term (no-upfront reservations outlasting it) are
+reported as `committed_beyond_term_usd`, not added; storage growth compounds yearly; snapshot
+baseline = full data copy; incremental snapshots, cross-AZ and cross-region change transfer need a
+daily change rate (unknown if not given); egress tiers without the free tier; operations and
+migration always unknown in R2; budget compared with the infrastructure run-rate.
+
+## 4. Pricing evidence
+
+`data/pricing/aws-public-price-snapshot.json`, basis `verified_public`, label "VERIFIED PUBLIC AWS
+PRICE LIST SNAPSHOT - list prices, not a quote; excludes tax, private pricing and credits".
+
+| Region | EC2 offer version | EC2 SHA-256 (prefix) | Rows kept (ec2/ebs/snapshot) | Data-transfer publication | DT rows |
+|---|---|---|---|---|---|
+| us-east-1 | 20261211174825 | a00702e761b209c7 | 858 / 12 / 1 | 2026-12-10T23:28:59Z | 93 |
+| us-west-2 | 20261211174825 | f6f1e3cd0e208ae5 | 858 / 12 / 1 | 2026-12-10T23:28:59Z | 101 |
+| eu-west-1 | 20261211174825 | b8ab2ee5cd2cfe01 | 682 / 12 / 1 | 2026-12-10T23:28:59Z | 115 |
+
+Retrieved 2026-12-14. Instance families kept: m6i, m7i, r6i, r7i, c6i, c7i, g5, g6, g6e (eu-west-1
+has no g6/g6e rows in this snapshot). Tests use a separate SYNTHETIC snapshot (`tests/r2_helpers.py`),
+labeled and rejected by the rate card if the label is missing.
+
+## 5. Test results
+
+`pytest`: **190 passed, 1 skipped** (the skip is the opt-in live Ollama test).
+
+| File | Tests | What is checked |
+|---|---|---|
+| `tests/test_r2_pricing_tco.py` | 13 | Hand-computed references: monthly lines, 36/60-month totals, reservations (all/no upfront, committed beyond term), yearly growth, multi-AZ, warm standby, io2 tiers, egress tiers, unknown costs listed, rate IDs trace to snapshot SKUs, verified snapshot provenance |
+| `tests/test_r2_constraints.py` | 11 | Evidence-derived limits (vendor claim excluded; removed passage -> unknown), striping, throughput ratio, per-GPU VRAM, residency/region, unknowns never pass, RPO fail, budget pass/fail/unknown, status independent of tree position |
+| `tests/test_m4_acceptance.py` (rewritten) | 17 | Plan gates: limits validation, node/depth/branching caps, stratified beam, real configurations, weighted-score consistency with beam, fixed TCO reference, pruning rules, no infeasible results, pending evidence -> conditional, tie-break, branch isolation, node/cost/time budget expiry, Pareto correctness, no-feasible scenario, single-path baseline |
+
+Expected values in the TCO tests are worked out by hand from the synthetic prices (comments show the
+arithmetic); they are not produced by the implementation.
+
+## 6. Execution evidence (verified public prices)
+
+Command: `python -m diligence.cli tot --workload <id> [--daily-change-percent N] --output ...`;
+outputs in `docs/remediation/r2-search-runs/` (`.txt` summary, `.json` full candidates, costs and trace).
+
+| Run | Status | Best per profile (known run-rate USD/month; known TCO 36 / 60 months) | Finding |
+|---|---|---|---|
+| storage (no change rate) | completed, 28 nodes | cost: m6i.4xlarge 3-yr all-upfront, gp3 8192 GiB / 6000 IOPS / 250 MiB/s, single-AZ - conditional (1486.29; 53,506.56 / 91,833.60). performance and balanced: none | Only a 3-yr all-upfront reservation fits the 1,500 budget, and only while incremental backup cost is unknown |
+| storage, 1% daily change (labeled assumption) | no_feasible | none | Incremental snapshots add 28.67/month -> 1514.96 > 1500: no explored configuration meets the budget |
+| gpu | completed, 25 nodes | cost: g6e.12xlarge 3-yr all-upfront - conditional (3246.27; 116,865.64 / 229,336.40); performance: g6e.12xlarge 3-yr no-upfront, 1.5x IOPS/throughput - conditional (3735.20; 134,467.15 / 224,111.92). balanced: none (multi-AZ/DR double the GPU cost, > 5,000) | Only g6e (48 GB per GPU) satisfies 48 GiB per GPU; g5/g6 (24 GB) excluded |
+| regional-dr | completed, 27 nodes | all three profiles in eu-west-1 (cost 1178.34; performance 1212.44; balanced multi-AZ 2185.97 per month) - conditional | EU residency limits data to eu-west-1, so no cross-region DR is possible; "US continuity control" is reported as not machine-checkable - the EU/US conflict surfaces for human review |
+| unseen log archive | no_feasible | none | 3072 GiB gp3 + snapshot baseline + egress in eu-west-1 exceed the 400 budget before compute |
+
+Single-path baseline (greedy, one profile): on `storage` it ends on an infeasible node
+(c6i.8xlarge 3-yr no-upfront, 1722.05/month) while the tree search finds the conditional cost
+candidate; on `gpu` and `regional-dr` the baseline reaches the same node as the best performance
+candidate. This is one comparison on three fixtures, not a general claim.
+
+## 7. Outstanding limitations
+
+- No candidate is `feasible`: availability, RTO and latency have no evidence in the corpus, so every
+  candidate is at best `conditional`. Adding authoritative SLA / recovery evidence is R3 Evidence
+  Researcher work.
+- io2 IOPS-per-GiB and size limits are not in the corpus (unknown); instance sustained EBS bandwidth
+  is unknown for "Up to" types; instance IOPS limits are not checked.
+- Operations and migration costs are always unknown; change-driven costs need a user-supplied change
+  rate; the free egress tier is not applied (conservative); `network_traffic_gib_per_month` is treated
+  as internet egress.
+- GPU memory "GB" in the Price List is treated as GiB (stated in each GPU candidate's assumptions).
+- AWS only; three regions and nine instance families in the snapshot; single-host workloads only.
+- The search is deterministic enumeration, not model inference (allowed by the R2 requirement). The
+  TCO score saturates at 100 for nodes cheaper than the depth-1 reference, so cheaper refinements
+  win on the TCO tie-break rather than on score.
+- Design RPO is the snapshot interval; replication lag and snapshot completion time are not evidenced.
+
+## 8. Planned follow-up (not in these results): model-driven proposal step on Colab
+
+As agreed with the user: after R2, add a step in which `qwen3.5:9b` proposes candidate
+configurations or refinements (instance family, storage type, topology, commitment) as structured
+JSON, which the same deterministic tools size, price and check; and a Colab notebook to run it on
+the four workloads. Model proposals will be validated against the catalogue and never priced or
+scored by the model.
+
+## 9. Acceptance criteria and decisions requested
+
+| R2 requirement | Status | Evidence |
+|---|---|---|
+| Candidates contain provider, region, compute, storage, networking, availability/recovery topology, required vs provisioned capacity, evidence refs, pricing assumptions, costs, constraint results | Met | `domain/architecture.py`; `test_candidates_are_real_configurations_with_costs_and_constraints` |
+| No arbitrary increments; feasibility not from variant numbers | Met | `test_status_comes_from_constraints_only`, `test_branch_isolation...` |
+| Alternatives from meaningful configuration enumeration; properties from deterministic tools | Met | section 3; `orchestration/tot.py` `MOVES` |
+| Hard constraints: capacity, performance, budget, region, availability, compliance | Met (availability, RTO, latency evaluate to unknown for lack of evidence) | `tools/constraints.py`; `test_r2_constraints.py` |
+| Documented normalization; weighted scoring consistent in ranking and beam | Met | section 3; `test_weighted_score_is_applied_consistently` |
+| Objective-profile diversity | Met | `test_every_profile_is_represented_and_beam_is_stratified` |
+| Pareto dominance in final comparison | Met | `test_pareto_dominance_on_raw_objectives` |
+| Cumulative node, time and cost budgets | Met | budget-expiry tests |
+| 36/60-month TCO with compute, storage, provisioned performance, egress, growth, commitments, recovery | Met | `test_r2_pricing_tco.py` |
+| Unknown costs explicit, never zero | Met | `test_unknown_costs_are_listed_not_zeroed` |
+| Synthetic pricing labeled; verified public snapshot used when available | Met | section 4 |
+
+Decisions requested from the lead architect:
+1. Budget meaning: monthly infrastructure run-rate with upfront fees amortized (current) vs total TCO over the term.
+2. Keep budget/performance failures expandable (not pruned) so commitments can repair them?
+3. GPU VRAM requirement per GPU (current) vs total across GPUs.
+4. Is `conditional` (availability/RTO/latency unknown) acceptable as the best R2 status until R3 adds evidence?
+5. Approve R2 completion and authorize the Colab model step, then R3.

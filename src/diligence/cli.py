@@ -41,11 +41,23 @@ def build_parser() -> argparse.ArgumentParser:
     retrieve.add_argument("--freshness-cutoff", default="2026-01-01")
     retrieve.add_argument("--corpus", default="data/evidence/m3_synthetic_corpus.json")
 
-    tot = subcommands.add_parser("tot", help="Run the M4 bounded architecture search demo")
+    tot = subcommands.add_parser(
+        "tot", help="R2 bounded Tree-of-Thought architecture search over real configurations and cited prices")
+    tot.add_argument("--workload", choices=("storage", "gpu", "regional-dr"), default="storage")
+    tot.add_argument("--workload-file", help="JSON WorkloadRequirements file (overrides --workload)")
+    tot.add_argument("--pricing", default="data/pricing/aws-public-price-snapshot.json",
+                     help="price snapshot (verified public AWS Price List, or a labeled synthetic snapshot)")
+    tot.add_argument("--corpus", default="data/evidence/checkpoint31/aws-gp3-evidence.json")
+    tot.add_argument("--daily-change-percent", help="share of data changed per day; omitted = change-driven costs unknown")
+    tot.add_argument("--annual-growth-percent", default="0")
+    tot.add_argument("--snapshot-retention-days", type=int, default=7)
     tot.add_argument("--max-depth", type=int, default=3)
+    tot.add_argument("--max-branching", type=int, default=3)
     tot.add_argument("--max-nodes", type=int, default=30)
     tot.add_argument("--beam-width", type=int, default=2)
-    tot.add_argument("--cost-units", type=int, default=0)
+    tot.add_argument("--max-seconds", type=float, default=120)
+    tot.add_argument("--max-cost-units", type=int, default=90)
+    tot.add_argument("--output", help="write the full search result (candidates, costs, trace) as JSON")
 
     multi_agent = subcommands.add_parser("multi-agent", help="Run the M5 five-role orchestration demo")
     multi_agent.add_argument("--db", default=".data/diligence.sqlite3")
@@ -291,45 +303,43 @@ def main() -> int:
         return 0
 
     if args.command == "tot":
-        from decimal import Decimal
+        import json
 
-        from diligence.orchestration.tot import (
-            ArchitectureCandidate,
-            SearchLimits,
-            TreeOfThoughtSearch,
-        )
+        from diligence.infrastructure.fixtures import load_workload_file
+        from diligence.orchestration.architecture_run import parse_percent, run_architecture_search, search_report
+        from diligence.orchestration.tot import SearchLimits
+        from diligence.tools.architecture_tco import CostAssumptions
 
-        root = ArchitectureCandidate(
-            candidate_id="requirements-root",
-            parent_id=None,
-            objective_profile="balanced-resilience",
-            depth=0,
-            topology="requirements",
-            monthly_tco=Decimal("675.36"),
-            performance_headroom=80,
-            resilience=80,
-            compliance_evidence=80,
-            migration_feasibility=80,
-            feasible=True,
-            evidence_coverage=80,
+        requirements = load_workload_file(args.workload_file) if args.workload_file else workload_by_id(args.workload)
+        assumptions = CostAssumptions(
+            annual_storage_growth=parse_percent(args.annual_growth_percent),
+            daily_change_fraction=parse_percent(args.daily_change_percent),
+            snapshot_retention_days=args.snapshot_retention_days,
         )
-        result = TreeOfThoughtSearch(
-            SearchLimits(
-                max_depth=args.max_depth,
-                max_nodes=args.max_nodes,
-                beam_width=args.beam_width,
-            )
-        ).run((root,), cost_units=args.cost_units)
-        print("M4 bounded Tree-of-Thought demo")
-        print(f"status={result.status} stop_reason={result.stop_reason}")
-        print(f"max_depth={result.max_depth} non_root_evaluations={result.non_root_evaluations}")
-        for line in result.trace:
-            print(line)
-        for candidate in result.retained:
-            print(
-                f"retained={candidate.candidate_id} profile={candidate.objective_profile} "
-                f"tco={candidate.monthly_tco}"
-            )
+        limits = SearchLimits(max_depth=args.max_depth, max_branching=args.max_branching, max_nodes=args.max_nodes,
+                              beam_width=args.beam_width, max_seconds=args.max_seconds,
+                              max_cost_units=args.max_cost_units)
+        result, context = run_architecture_search(requirements, pricing_path=args.pricing, corpus_path=args.corpus,
+                                                  assumptions=assumptions, limits=limits)
+        report = search_report(result)
+        print("R2 bounded Tree-of-Thought architecture search")
+        print(f"workload={requirements.workload_id} pricing={context.rate_card.label}")
+        print(f"status={result.status} stop_reason={result.stop_reason} counters={result.counters}")
+        for profile, summary in report["best_by_profile"].items():
+            if summary is None:
+                print(f"[{profile}] no non-infeasible candidate in the explored space")
+                continue
+            print(f"[{profile}] {summary['candidate_id']} status={summary['status']} score={summary['weighted_score']}")
+            print(f"    {summary['configuration']}")
+            print(f"    run-rate known={summary['monthly_run_rate_known_usd']} USD/month; "
+                  f"TCO known={summary['tco_known_usd']}; unknown costs={len(summary['unknown_cost_items'])}")
+            print(f"    unknown constraints: {summary['unknown_constraints']}")
+        print(f"pareto_front={report['pareto_front']}")
+        print(f"single_path_baseline={report['single_path_baseline']}")
+        if args.output:
+            Path(args.output).parent.mkdir(parents=True, exist_ok=True)
+            Path(args.output).write_text(json.dumps(report, indent=2), encoding="utf-8")
+            print(f"wrote {args.output}")
         return 0
 
     if args.command == "retrieve":
