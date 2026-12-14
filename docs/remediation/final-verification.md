@@ -13,7 +13,8 @@ The capstone's completion gate needs two things that can only come from the live
 - the complete application executed with actual model inference;
 - the independent evaluation with the prompt-only and single-agent baselines and the model judge.
 
-That run is `notebooks/final_colab_verification.ipynb` (qwen3.5:9b on a Colab GPU); section 9 lists what it adds.
+That run is `notebooks/final_colab_verification.ipynb` (qwen3.5:9b on a Colab GPU). Its Part B (the five
+demonstrations with live model inference) is recorded in section 9; Part A (the live evaluation) is not yet received.
 Even after that run, the release gate stays **blocked** on two items that need people (section 7).
 
 All workloads, vendor proposals and test conditions are SYNTHETIC. Prices are public AWS list prices from the
@@ -183,6 +184,8 @@ Passing: numeric provenance, conflict recall, run-rate and term exactness, zero 
 9. **Two release-gate items need people:** the manual citation entailment audit, and an independent manual
    architecture review to compare oversight detection against.
 10. **Reviewer identity** is a typed name with separation of duties, not authentication.
+11. **Model proposals can fill a profile with an off-profile design** (section 9.2): live D4 shows two nearly
+    identical candidates out of three.
 
 ## 8. Decisions for the lead architect
 
@@ -194,23 +197,78 @@ Passing: numeric provenance, conflict recall, run-rate and term exactness, zero 
    baseline.
 4. After the Colab run: approve the final verification or not, given that the release gate stays blocked on the
    items above.
+5. **Model proposals and profiles (found by the live run, 9.2).** Require a proposal's topology to match its
+   profile (balanced-resilience must be multi-AZ or stronger) and label model-proposed rows in the memo, in a
+   follow-up with a fresh holdout?
 
-## 9. Live run (pending)
+## 9. Live run (qwen3.5:9b on Colab)
 
-`notebooks/final_colab_verification.ipynb` on a T4 with `qwen3.5:9b` runs three things:
-- **Part A:** modes A (prompt-only), B (single ReAct agent with RAG and tools) and C (full multi-agent with live
-  model proposals) on the 17 holdout cases, with the model judge (12 claims per case). The results go to
-  `evals/final/colab-…/holdout-all-modes/`, scored together and gated.
-- **Part B:** the five demonstrations with live model proposals, saved to `docs/remediation/final-runs-colab-…/`.
+`notebooks/final_colab_verification.ipynb` on a Colab GPU with `qwen3.5:9b` has three parts:
+- **Part A:** modes A, B and C with the model judge on the 17 holdout cases;
+- **Part B:** the five demonstrations with live model proposals;
 - **Run metadata:** model digest, Ollama version, GPU and git commit.
 
-This section will be completed with the actual results when the run is done.
+**Received so far: Part B only** (`docs/remediation/final-runs-colab-qwen3.5-9b/`, run on 2026-12-14). The
+Part A folder (`evals/final/colab-…/`) and `run-metadata.json` were not in the copy received, so the git commit,
+model digest and GPU are **not recorded** for this run. The notebook clones `feature/final-verification`, whose
+head was `50522ed`; that is inferred, not recorded. `summary.json` records `ollama_model: qwen3.5:9b`,
+`model_proposals: true` and `transport: stdio`.
+
+### 9.1 Part B: five demonstrations with live model proposals
+
+Every demonstration ended with the same status as offline. The model was called in every assessment: 2
+proposal rounds per case, 8 model calls, 205.6 s of model time in total; each assessment took 62–73 s, against
+about 17 s offline.
+
+| Demonstration | Live result | Same as offline? |
+|---|---|---|
+| D1 storage migration | Draft → requester's self-approval refused → second reviewer approved → `human_approved`. Cost $1,486.29, performance $1,722.05 per month. Vendor finding: unverified burst bandwidth | Yes |
+| D2 vendor conflict | 16,000 → 3,000 IOPS and 1,000 → 125 MiB/s, authoritative source preferred | Yes |
+| D5 modified workload | v1 superseded; v2 `awaiting_human`, cost candidate $1,502.29 | Yes for cost and performance; balanced-resilience slot differs (9.2) |
+| D3 GPU alternatives | $3,246.27 / $3,735.20 / $7,308.00 per month; vendor `gpu_memory` fail (24 GiB per GPU < 48) | Yes: no model proposal was selected |
+| D4 missing evidence | `escalated` with "critical evidence missing: baseline_performance:gp3" | Yes for status; balanced-resilience slot differs (9.2) |
+
+No tool call was denied in any assessment (53–59 tool calls each).
+
+Model proposals across the four cases:
+
+| | Count |
+|---|---|
+| Proposals | 24 |
+| Rejected by the tools | 13: 9 asked for a cross-region pattern when only one region is allowed; 4 duplicated an evaluated configuration |
+| Accepted and evaluated | 11 |
+| Selected for the memo | 2 (D4 `model-r2-1`; D2 v1 `model-r2-1` and D5 v2 `model-r2-3`, same case) |
+
+As in R2, the model repeated rejected patterns in its second round (cross-region with a single allowed region).
+
+### 9.2 Defect found by the live run: a single-AZ design fills the balanced-resilience slot
+
+The model chooses the `target_profile` of each proposal freely. The specialist then keeps the best
+non-infeasible candidate per profile. When the search's balanced-resilience design (multi-AZ) is infeasible, a
+model proposal labelled "balanced-resilience" but using `single_az` replaces it:
+- **D4:** `model-r2-1` differs from the cost candidate only in provisioned IOPS and throughput (9,000 / 375
+  instead of 6,000 / 250). Same instance, purchase option, topology and known run-rate ($1,466.29, because the
+  above-baseline performance cost is unknown without the gp3 evidence). The memo therefore shows two nearly
+  identical candidates out of three.
+- **D2/D5:** `c6i.8xlarge` `single_az` designs (`model-r2-1`, `model-r2-3`) replace the multi-AZ design that
+  failed the budget. The memo no longer shows that the resilient option is over budget.
+- The memo table does not mark these candidates as model-proposed other than by their `model-` id prefix.
+
+The search itself never labels a single-AZ design as balanced-resilience (it seeds that profile multi-AZ), and the
+offline tests use a scripted proposer that did not trigger this. This weakens R2's profile diversity and R4's
+"three meaningful candidates". It is **not fixed here**: the live and holdout runs measured the code as merged.
+A fix (reject or relabel proposals whose topology does not match the profile, and label model-proposed rows in
+the memo) is decision 5 in section 8.
+
+### 9.3 Part A: pending
+
+The holdout evaluation results (modes A, B, C, judge, release gate) are needed to meet the completion gate.
 
 ## 10. Acceptance criteria (final verification)
 
 | Criterion | Status |
 |---|---|
-| Execute the complete application with actual Ollama inference | **Pending**: Colab run (tooling ready, verified offline) |
+| Execute the complete application with actual Ollama inference | **Part B done** (section 9.1: five demonstrations with live qwen3.5:9b proposals); Part A results not yet received |
 | Valid enterprise storage migration | Offline: D1 (draft → human-approved → released) |
 | Vendor claim conflicting with authoritative evidence | Offline: D2 (and holdout conflicts 3/3) |
 | Alternative architecture comparison with actual TCO | Offline: D3 (three priced GPU candidates, independent reference exact) |
@@ -219,8 +277,8 @@ This section will be completed with the actual results when the run is done.
 | Complete automated regression suite | 284 passed, 1 skipped |
 | Integration tests on one assessment state (UI, graph, retrieval, search, tools, reviewer, reporting) | Done: `tests/test_final_integration.py` plus the R4 UI tests |
 | Tests do not merely verify hardcoded traces or labels | Integration assertions compare with direct component calls and with tampered state |
-| New verification report with execution evidence and limitations | This document. The live section is pending |
-| Completion gate: end-to-end with actual inference and independent evaluation | **Not met** until the Colab run, and the release gate stays blocked on the human items |
+| New verification report with execution evidence and limitations | This document. Live Part B recorded; Part A pending |
+| Completion gate: end-to-end with actual inference and independent evaluation | **Not met**: end-to-end with live inference is done; the live independent evaluation (Part A) is not yet received, and the release gate stays blocked on the human items |
 
 ## 11. Files
 
@@ -229,7 +287,7 @@ New:
 - `tests/test_final_defect_fixes.py`, `tests/test_final_integration.py`
 - `data/evals/fv_holdout_cases.json`, `data/evals/fv_holdout_labels.json`
 - `scripts/final_verification_walkthrough.py`, `notebooks/final_colab_verification.ipynb`
-- `evals/final/` and `docs/remediation/final-runs-offline/` (recorded evidence)
+- `evals/final/`, `docs/remediation/final-runs-offline/` and `docs/remediation/final-runs-colab-qwen3.5-9b/` (recorded evidence)
 
 Changed:
 - Agents: `agents/{architecture_specialist,evidence_researcher,reviewer,runtime,state,supervisor}.py`
