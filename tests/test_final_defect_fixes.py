@@ -212,3 +212,41 @@ def test_vendor_design_outside_residency_is_flagged(rate_card):
 
 def test_claims_without_a_design_are_not_reviewed_as_a_design():
     assert not parse_vendor_design("gp3 volumes include a baseline of 16,000 IOPS at no extra cost.").is_design
+
+
+# live model-proposal record is kept in the run state and shown on the page --------------------------
+class _ScriptedProposer:
+    """Offline stand-in for the model: returns fixed proposal JSON; the tools decide everything."""
+
+    def __init__(self, *responses):
+        self.responses = list(responses)
+
+    def complete(self, prompt, response_schema=None):
+        import json
+        from types import SimpleNamespace
+
+        payload = self.responses.pop(0) if self.responses else {"assessment": "done", "proposals": []}
+        return SimpleNamespace(response=json.dumps(payload), status="success", provider="scripted",
+                               model="offline-test", mode="offline", latency_ms=3, prompt_tokens=11,
+                               completion_tokens=7)
+
+
+def test_model_proposal_record_is_stored_in_the_run_and_shown(tmp_path):
+    from diligence.ui import assessment_service as svc
+
+    proposer = _ScriptedProposer({"assessment": "try more memory", "proposals": [
+        {"target_profile": "cost", "region": "us-east-1", "instance_type": "r6i.4xlarge",
+         "purchase_option": "on_demand", "volume_type": "gp3", "performance_headroom": 1.37,
+         "pattern": "single_az", "dr_region": None, "rationale": "memory headroom"},
+        {"target_profile": "cost", "region": "eu-west-1", "instance_type": "r6i.4xlarge",
+         "purchase_option": "on_demand", "volume_type": "gp3", "performance_headroom": 1.0,
+         "pattern": "single_az", "dr_region": None, "rationale": "outside allowed regions"}]})
+    run = run_assessment(_request("model"), AssessmentConfig(db_path=tmp_path / "m.sqlite3", model=proposer))
+    record = run.architecture.model_proposals
+    assert record is not None and record["rounds"][0]["model"]["model"] == "offline-test"
+    assert "prompt" not in record["rounds"][0] and record["rounds"][0]["prompt_chars"] > 0
+    verdicts = {p["proposal"]["region"]: p for p in record["rounds"][0]["proposals"]}
+    assert verdicts["us-east-1"]["accepted"] is True
+    assert verdicts["eu-west-1"]["accepted"] is False and "not an allowed" in verdicts["eu-west-1"]["rejection"]
+    rows = svc.model_proposal_rows(run)
+    assert [r["Accepted"] for r in rows if r["Proposed"] != "-"] == [True, False]

@@ -36,6 +36,8 @@ with st.sidebar:
                          help="stdio: separate MCP server process. memory: same MCP server over in-process "
                               "streams (faster start).")
     as_of = st.date_input("Evidence freshness date", date.today(), key="as_of")
+    corpus_path = st.text_input("Evidence corpus (approved snapshot)", os.getenv("DILIGENCE_UI_CORPUS", ""),
+                                key="corpus_path", help="Empty: the default Checkpoint 3.1 corpus.")
     model_proposals = st.toggle("Add model-proposed candidates (Ollama)", value=False, key="model_proposals",
                                 help="Runs the R2 model-proposal step; every proposal is checked by the "
                                      "deterministic tools.")
@@ -58,7 +60,8 @@ with st.sidebar:
 def options(daily: Decimal | None = None, growth: Decimal = Decimal("0")) -> svc.AssessmentOptions:
     return svc.AssessmentOptions(db_path=db_path, transport=transport, as_of=as_of, daily_change_percent=daily,
                                  annual_growth_percent=growth, model_proposals=model_proposals,
-                                 ollama_model=ollama_model, ollama_base_url=ollama_url)
+                                 ollama_model=ollama_model, ollama_base_url=ollama_url,
+                                 corpus_path=corpus_path or None)
 
 
 def follow(job: svc.AssessmentJob, title: str) -> None:
@@ -219,6 +222,10 @@ with tabs[2]:
         a = run.architecture
         st.caption(f"Search: {a.search_status}; {a.evaluated_count} configurations evaluated; "
                    f"Pareto front: {', '.join(a.pareto_front) or 'empty'}; stop reason: {a.stop_reason or '-'}")
+        proposal_rows = svc.model_proposal_rows(run)
+        if proposal_rows:
+            st.subheader("Model-proposed configurations (live inference, checked by the tools)")
+            st.dataframe(proposal_rows, hide_index=True, width="stretch")
 
 with tabs[3]:
     if run.architecture is None:

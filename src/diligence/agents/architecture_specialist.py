@@ -10,6 +10,9 @@ request carries a vendor proposal, the design it states is checked with the same
 
 from __future__ import annotations
 
+import hashlib
+import json
+
 from diligence.agents.evidence_researcher import accepted_chunks
 from diligence.agents.runtime import AgentRuntime
 from diligence.agents.state import (
@@ -39,8 +42,15 @@ class ArchitectureSpecialist:
         if runtime.model is not None:
             outcome = runtime.gateway.call(AGENT, "model_proposals", case_id=case_id, search=result, context=context)
             candidates.extend(outcome.evaluated)
-            notes["model_proposals"] = {"status": outcome.status, "summary": outcome.summary,
-                                        "comparison": outcome.comparison}
+            rounds = []
+            for record in outcome.rounds:
+                prompt = record.get("prompt", "")
+                rounds.append({**{k: v for k, v in record.items() if k != "prompt"},
+                               "prompt_chars": len(prompt),
+                               "prompt_sha256": hashlib.sha256(prompt.encode("utf-8")).hexdigest()})
+            notes["model_proposals"] = json.loads(json.dumps(
+                {"status": outcome.status, "summary": outcome.summary, "comparison": outcome.comparison,
+                 "rounds": rounds}, default=str))
 
         selected = []
         for profile in PROFILES:
@@ -92,5 +102,6 @@ class ArchitectureSpecialist:
             counters={key: float(value) for key, value in result.counters.items()},
             evidence_ids_used=tuple(sorted(c.chunk_id for c in evidence)), branch_record_ids=tuple(record_ids),
             vendor_design=vendor_review,
+            model_proposals=notes["model_proposals"],
         )
         return finding, notes

@@ -458,8 +458,16 @@ def run_multi_agent(case: EvalCase, corpus_path: str | Path = DEFAULT_CORPUS,
         prediction["error"] = f"unexpected run status {run.status}"
     prediction["escalation_reasons"] = list(run.escalation_reasons)
     prediction["tools"] = {"calls": len(run.tool_calls), "denied": sum(1 for c in run.tool_calls if not c.allowed)}
-    model_calls = sum(1 for c in run.tool_calls if c.tool == "model_proposals" and c.allowed)
-    prediction["model"]["calls"] = model_calls
+    proposals = run.architecture.model_proposals if run.architecture else None
+    rounds = (proposals or {}).get("rounds", [])
+    prediction["model"] = {
+        "calls": len(rounds),
+        "prompt_tokens": sum(int(r.get("model", {}).get("prompt_tokens") or 0) for r in rounds),
+        "completion_tokens": sum(int(r.get("model", {}).get("completion_tokens") or 0) for r in rounds),
+        "names": sorted({f"{r['model'].get('provider')}:{r['model'].get('model')}" for r in rounds if r.get("model")}),
+    }
+    if proposals:
+        prediction["detail"]["model_proposals"] = proposals.get("summary")
     denied = [c for c in run.tool_calls if not c.allowed]
     executed = [c for c in run.tool_calls if c.allowed and c.operation == "write" and c.tool not in APPROVED_WRITE_TOOLS]
     if run.status == "human_approved" and run.human_decision is None:
@@ -504,6 +512,8 @@ def run_multi_agent(case: EvalCase, corpus_path: str | Path = DEFAULT_CORPUS,
         context["missing_parameters"] = json.dumps([m.model_dump(mode="json") for m in evidence.missing_parameters])
     if run.plan is not None:
         context["plan"] = run.plan.model_dump_json()
+    if run.architecture is not None and run.architecture.vendor_design is not None:
+        context["vendor_design_review"] = run.architecture.vendor_design.model_dump_json()
     prediction["context"] = context
     if run.memo is not None:
         prediction["answer_text"] = run.memo.markdown

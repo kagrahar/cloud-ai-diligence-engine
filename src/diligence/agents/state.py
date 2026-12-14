@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import Field
 
@@ -158,6 +158,9 @@ class ArchitectureFinding(FrozenModel):
     evidence_ids_used: tuple[str, ...]
     branch_record_ids: tuple[str, ...] = ()
     vendor_design: VendorDesignReview | None = None
+    # Live model-proposal step (R2), when a model was configured: model name, latency, tokens, the raw
+    # response and each proposal with the deterministic tools' verdict. None when no model was used.
+    model_proposals: dict[str, Any] | None = None
 
 
 class FinancialRecord(FrozenModel):

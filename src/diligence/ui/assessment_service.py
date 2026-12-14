@@ -131,6 +131,7 @@ class AssessmentOptions:
     model_proposals: bool = False
     ollama_model: str = "qwen3.5:9b"
     ollama_base_url: str = "http://127.0.0.1:11434"
+    corpus_path: str | None = None  # approved evidence corpus; None = the default Checkpoint 3.1 corpus
 
 
 def build_request(case_id: str, requirements: WorkloadRequirements, claims: tuple[VendorClaim, ...],
@@ -153,7 +154,8 @@ def config_for(options: AssessmentOptions, model: Any = None) -> AssessmentConfi
         os.environ["OLLAMA_MODEL"] = options.ollama_model
         os.environ["OLLAMA_BASE_URL"] = options.ollama_base_url
         model = ConfiguredModelAdapter()
-    return AssessmentConfig(db_path=options.db_path, transport=options.transport, model=model)
+    extra = {"corpus_path": options.corpus_path} if options.corpus_path else {}
+    return AssessmentConfig(db_path=options.db_path, transport=options.transport, model=model, **extra)
 
 
 # ------------------------------------------------------------------------------------------- execution
@@ -308,6 +310,34 @@ def conflict_rows(run: AssessmentRun) -> list[dict[str, Any]]:
                                                               if c.authoritative_value is not None else "none"),
              "Evidence": c.authoritative_evidence_id or "-", "Severity": c.severity, "Resolution": c.resolution,
              "Claim text": c.claim_text} for c in run.evidence.conflicts]
+
+
+def model_proposal_rows(run: AssessmentRun) -> list[dict[str, Any]]:
+    """Each live model proposal with the tools' verdict (empty when no model was used)."""
+    record = run.architecture.model_proposals if run.architecture is not None else None
+    if not record:
+        return []
+    rows = []
+    for round_ in record.get("rounds", []):
+        model = round_.get("model", {})
+        for proposal in round_.get("proposals", []):
+            raw = proposal.get("proposal") or {}
+            candidate = proposal.get("candidate") or {}
+            rows.append({
+                "Round": round_.get("round"), "Model": f"{model.get('provider')}:{model.get('model')}",
+                "Latency ms": model.get("latency_ms"),
+                "Proposed": " ".join(str(raw.get(k, "")) for k in ("region", "instance_type", "purchase_option",
+                                                                  "volume_type", "pattern")).strip(),
+                "Accepted": bool(proposal.get("accepted")),
+                "Tool verdict": (proposal.get("rejection") if not proposal.get("accepted")
+                                 else f"{candidate.get('candidate_id')}: {candidate.get('status')}, "
+                                      f"{candidate.get('monthly_run_rate_known_usd')} USD/mo"),
+            })
+        if not round_.get("proposals"):
+            rows.append({"Round": round_.get("round"), "Model": f"{model.get('provider')}:{model.get('model')}",
+                         "Latency ms": model.get("latency_ms"), "Proposed": "-", "Accepted": False,
+                         "Tool verdict": round_.get("parse_error") or round_.get("note") or model.get("status")})
+    return rows
 
 
 def vendor_design_rows(run: AssessmentRun) -> list[dict[str, str]]:
