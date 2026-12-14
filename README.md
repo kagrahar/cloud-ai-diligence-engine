@@ -30,7 +30,7 @@ The repository currently has an isolated `.venv` prepared in the workspace.
 & .\.venv\Scripts\python.exe -m diligence.cli multi-agent-decide --case-id storage-demo --decision approved --reviewer reviewer-name --reason "reviewed draft"
 & .\.venv\Scripts\python.exe -m diligence.cli safety-check
 & .\.venv\Scripts\python.exe -m diligence.cli export-memo --case-id storage-demo --db .data/r3.sqlite3 --output-dir .data/exports
-& .\.venv\Scripts\python.exe -m diligence.cli evaluate-m8 --cases data/evals/m8_labeled_cases.json --output evals/m8_actual_results.json
+& .\.venv\Scripts\python.exe -m diligence.cli evaluate --modes full_multi_agent --output-dir evals/r5/local   # R5; add prompt_only single_agent_react_rag with --model and --judge-model for live runs
 & .\.venv\Scripts\python.exe -m streamlit run src/diligence/ui/app.py   # R4 assessment workflow
 & .\.venv\Scripts\python.exe scripts/r4_ui_walkthrough.py --output-dir docs/remediation/r4-runs
 ```

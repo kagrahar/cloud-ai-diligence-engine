@@ -5,8 +5,8 @@
 | R1 - Actual Ollama ReAct | LIVE-VERIFIED ON qwen3.5:9b (run 4: 6/6 correct terminal states) - TREATED AS APPROVED (user: "proceed with next milestone"); R1 defaults kept | `R1-verification.md` sections 4.1d and 6; traces in `docs/remediation/r1-live-qwen3.5-9b-run1/` ... `-run4/` |
 | R2 - Evidence-based ToT | IMPLEMENTED ON VERIFIED PUBLIC AWS PRICES; model-proposal step live-run on qwen3.5:9b (0 of 14 evaluated proposals improved the search); architect-decision recommendations implemented (budget basis, upfront limit, commitment label, budget lower bound, GPU memory scope, evidence work list) - APPROVED, MERGED (PR #13, #14) | `R2-verification.md`; `docs/remediation/r2-search-runs/`, `docs/remediation/r2-model-qwen3.5-9b/` |
 | R3 - Functional five-agent orchestration | IMPLEMENTED AND VERIFIED OFFLINE: five functional agents, supervisor-hub LangGraph with parallel financial fan-out, real MCP evidence server (stdio), gateway guardrails on every tool call, independent reviewer with targeted revision loop (cap 2), SQLite checkpoints with resume, human gate and versioned revision - APPROVED, MERGED (PR #15) | `R3-verification.md`; `docs/remediation/r3-runs/` |
-| R4 - Functional Streamlit | IMPLEMENTED AND VERIFIED OFFLINE: one Streamlit workflow over the R3 assessment state (inputs, live agent events, evidence, three candidates, calculations, conflicts, versioned rerun, human review with separation of duties, run-based memo export and release gate) - AWAITING ARCHITECT REVIEW | `R4-verification.md`; `docs/remediation/r4-runs/` |
-| R5 - Independent evaluation | NOT STARTED | Requires R4 approval |
+| R4 - Functional Streamlit | IMPLEMENTED AND VERIFIED OFFLINE: one Streamlit workflow over the R3 assessment state (inputs, live agent events, evidence, three candidates, calculations, conflicts, versioned rerun, human review with separation of duties, run-based memo export and release gate) - APPROVED, MERGED (PR #16) | `R4-verification.md`; `docs/remediation/r4-runs/` |
+| R5 - Independent evaluation | HARNESS IMPLEMENTED: label-isolated inputs/labels, three execution modes on the same inputs, independent reference TCO, claim-level groundedness and citation checks, release gate on every proposal target. Full multi-agent mode measured offline (holdout escalation recall 0.45, conflict recall 1.00, run-rate 30/30 exact, 0 unauthorized actions); 9 system defects recorded, not fixed. Prompt-only, single-agent and judge pending the Colab run. Release gate BLOCKED - AWAITING ARCHITECT REVIEW | `R5-verification.md`; `evals/r5/offline-full-multi-agent-stdio/`; `notebooks/r5_colab_evaluation.ipynb` |
 
 ## R1 acceptance
 
@@ -45,3 +45,12 @@
 - Rerun after a requirements change creates a new case version; requirement diff shown; approved versions cannot change.
 - Human review request and decision recorded on the run; requester cannot approve; escalations cannot be approved.
 - Memo export (Markdown, DOCX) is the run's memo with its status and a run-based release gate.
+
+## R5 acceptance
+
+- Predictions never read labels (separate files, loader refusal, source check, file-access test).
+- Three modes run on the same inputs; tuning and holdout reported separately; gate on holdout.
+- Financial reference computed from raw price rows without the system's pricing code.
+- Groundedness, citations, conflicts, oversights, escalation, unauthorized actions, latency and usage measured
+  from run records; unmeasured targets reported as unmeasured and failing the gate.
+- Live baselines (prompt-only, single agent) and judged groundedness recorded on `qwen3.5:9b` (pending).

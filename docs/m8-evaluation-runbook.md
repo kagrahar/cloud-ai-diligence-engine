@@ -1,5 +1,11 @@
 # M8 Evaluation Runbook
 
+> **Superseded by R5.** The M8 runner copied `expected_escalation` and `expected_conflict` into its
+> predictions, so `evals/m8_actual_results.json` (18/18 for every mode) is invalid. The `evaluate-m8`
+> command has been removed. See `docs/remediation/R5-verification.md` and run
+> `python -m diligence.cli evaluate`. The text below is kept for history.
+
+
 ## Run the offline suite
 
 ```powershell
