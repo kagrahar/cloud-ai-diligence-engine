@@ -1,0 +1,126 @@
+[
+  {
+    "scenario": "storage",
+    "status": "ready_with_open_issues",
+    "terminal_action": "finish",
+    "models_reported": [
+      "qwen3.5:9b"
+    ],
+    "model_calls": 3,
+    "tool_calls": 2,
+    "invalid_decisions": 0,
+    "model_tokens": 3927,
+    "sizing_status": "calculated",
+    "additional_iops": 3000,
+    "additional_throughput_mib_s": 125,
+    "open_issues": [
+      "approved_evidence_snapshot"
+    ],
+    "final_response": "Recommendation: Provision an AWS gp3 volume in us-east-1 with 8192 GiB capacity, 6000 IOPS (3000 baseline + 3000 provisioned), and 250 MiB/s throughput (125 baseline + 125 provisioned). This configuration satisfies the performance requirements based on accepted evidence. Note that hard constraints (US data residency, RTO <= 4h, RPO <= 1h, latency <= 20ms) are unverified by available tools and must be manually confirmed before deployment. Budget verification is not possible as no pricing tool is available.",
+    "escalation_reason": null,
+    "model_latency_ms_total": 26241,
+    "wall_seconds": 38.3
+  },
+  {
+    "scenario": "modified",
+    "status": "ready_with_open_issues",
+    "terminal_action": "finish",
+    "models_reported": [
+      "qwen3.5:9b"
+    ],
+    "model_calls": 3,
+    "tool_calls": 2,
+    "invalid_decisions": 0,
+    "model_tokens": 3888,
+    "sizing_status": "calculated",
+    "additional_iops": 5000,
+    "additional_throughput_mib_s": 275,
+    "open_issues": [
+      "approved_evidence_snapshot"
+    ],
+    "final_response": "Recommendation: Provision an AWS gp3 volume in us-east-1 with 8192 GiB size, configured for 8000 IOPS and 400 MiB/s throughput. This configuration is technically feasible based on accepted evidence (aws-gp3-iops-1, aws-gp3-throughput-1). Note that hard constraints (US data residency, RTO <= 4h, RPO <= 1h) and budget fit remain unverified due to tool limitations.",
+    "escalation_reason": null,
+    "model_latency_ms_total": 25452,
+    "wall_seconds": 37.2
+  },
+  {
+    "scenario": "missing-evidence",
+    "status": "escalated",
+    "terminal_action": "escalate",
+    "models_reported": [
+      "qwen3.5:9b"
+    ],
+    "model_calls": 2,
+    "tool_calls": 1,
+    "invalid_decisions": 0,
+    "model_tokens": 2359,
+    "sizing_status": null,
+    "additional_iops": null,
+    "additional_throughput_mib_s": null,
+    "open_issues": null,
+    "final_response": null,
+    "escalation_reason": "Evidence confirms gp3 baseline limits but rejects claims that the workload's required 6000 IOPS and 250 MiB/s are included in the baseline price; no pricing tool is available to verify costs or confirm cost ratios for over-provisioning, preventing a budget-compliant recommendation.",
+    "model_latency_ms_total": 15504,
+    "wall_seconds": 26.8
+  },
+  {
+    "scenario": "gpu",
+    "status": "ready",
+    "terminal_action": "finish",
+    "models_reported": [
+      "qwen3.5:9b"
+    ],
+    "model_calls": 4,
+    "tool_calls": 2,
+    "invalid_decisions": 1,
+    "model_tokens": 5607,
+    "sizing_status": "calculated",
+    "additional_iops": 17000,
+    "additional_throughput_mib_s": 375,
+    "open_issues": [],
+    "final_response": "The assessment recommends a gp3 storage configuration with 20,000 IOPS and 500 MiB/s throughput based on calculated sizing. However, the hard constraints for GPU VRAM >= 48 GiB and latency <= 100 ms remain unverified as no tool supports verification of these specific attributes; availability, residency, RTO/RPO, and budget fit are also unverified.",
+    "escalation_reason": null,
+    "model_latency_ms_total": 36520,
+    "wall_seconds": 48.2
+  },
+  {
+    "scenario": "regional-dr",
+    "status": "paused",
+    "terminal_action": "pause_invalid_decisions",
+    "models_reported": [
+      "qwen3.5:9b"
+    ],
+    "model_calls": 4,
+    "tool_calls": 1,
+    "invalid_decisions": 3,
+    "model_tokens": 4640,
+    "sizing_status": null,
+    "additional_iops": null,
+    "additional_throughput_mib_s": null,
+    "open_issues": null,
+    "final_response": null,
+    "escalation_reason": null,
+    "model_latency_ms_total": 26233,
+    "wall_seconds": 37.4
+  },
+  {
+    "scenario": "unseen",
+    "status": "paused",
+    "terminal_action": "pause_invalid_decisions",
+    "models_reported": [
+      "qwen3.5:9b"
+    ],
+    "model_calls": 5,
+    "tool_calls": 2,
+    "invalid_decisions": 3,
+    "model_tokens": 7120,
+    "sizing_status": "calculated",
+    "additional_iops": 0,
+    "additional_throughput_mib_s": 0,
+    "open_issues": null,
+    "final_response": null,
+    "escalation_reason": null,
+    "model_latency_ms_total": 43623,
+    "wall_seconds": 55.3
+  }
+]

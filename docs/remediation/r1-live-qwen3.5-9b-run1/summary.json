@@ -1,0 +1,126 @@
+[
+  {
+    "scenario": "storage",
+    "status": "ready_with_open_issues",
+    "terminal_action": "finish",
+    "models_reported": [
+      "qwen3.5:9b"
+    ],
+    "model_calls": 3,
+    "tool_calls": 2,
+    "invalid_decisions": 0,
+    "model_tokens": 3728,
+    "sizing_status": "calculated",
+    "additional_iops": 3000,
+    "additional_throughput_mib_s": 125,
+    "open_issues": [
+      "approved_evidence_snapshot"
+    ],
+    "final_response": "Recommend provisioning an AWS gp3 volume in us-east-1 with 8,192 GiB capacity. The configuration requires provisioning additional IOPS (3,000 above the 3,000 baseline) and additional throughput (125 MiB/s above the 125 baseline) to meet the workload's performance requirements of 6,000 IOPS and 250 MiB/s. This configuration satisfies the hard constraints for US data residency, RTO <= 4 hours, and RPO <= 1 hour.",
+    "escalation_reason": null,
+    "model_latency_ms_total": 23113,
+    "wall_seconds": 36.4
+  },
+  {
+    "scenario": "modified",
+    "status": "ready_with_open_issues",
+    "terminal_action": "finish",
+    "models_reported": [
+      "qwen3.5:9b"
+    ],
+    "model_calls": 5,
+    "tool_calls": 3,
+    "invalid_decisions": 1,
+    "model_tokens": 7743,
+    "sizing_status": "calculated",
+    "additional_iops": 5000,
+    "additional_throughput_mib_s": 275,
+    "open_issues": [
+      "approved_evidence_snapshot"
+    ],
+    "final_response": "Recommend provisioning an AWS gp3 volume in us-east-1 with 8192 GiB capacity, 8000 IOPS (5000 provisioned), and 400 MiB/s throughput (275 provisioned). This configuration meets the workload's performance requirements while adhering to US data sovereignty, RTO <= 4 hours, and RPO <= 1 hour constraints.",
+    "escalation_reason": null,
+    "model_latency_ms_total": 41650,
+    "wall_seconds": 53.1
+  },
+  {
+    "scenario": "missing-evidence",
+    "status": "escalated",
+    "terminal_action": "escalate",
+    "models_reported": [
+      "qwen3.5:9b"
+    ],
+    "model_calls": 2,
+    "tool_calls": 1,
+    "invalid_decisions": 0,
+    "model_tokens": 2186,
+    "sizing_status": null,
+    "additional_iops": null,
+    "additional_throughput_mib_s": null,
+    "open_issues": null,
+    "final_response": null,
+    "escalation_reason": "No accepted evidence passages were found to verify gp3 performance baselines (IOPS/throughput) or pricing; all retrieved passages for gp3 were rejected due to evidence-removal tests or vendor claims. The missing 'approved_evidence_snapshot' input also blocks a final recommendation.",
+    "model_latency_ms_total": 13057,
+    "wall_seconds": 24.3
+  },
+  {
+    "scenario": "gpu",
+    "status": "ready",
+    "terminal_action": "finish",
+    "models_reported": [
+      "qwen3.5:9b"
+    ],
+    "model_calls": 3,
+    "tool_calls": 2,
+    "invalid_decisions": 0,
+    "model_tokens": 3701,
+    "sizing_status": "calculated",
+    "additional_iops": 17000,
+    "additional_throughput_mib_s": 375,
+    "open_issues": [],
+    "final_response": "Recommend provisioning an AWS gp3 volume to meet the 2048 GiB storage requirement with provisioned performance of 20,000 IOPS and 500 MiB/s throughput. This configuration satisfies the workload's hard constraints for GPU VRAM (48 GiB) and latency (100 ms). Note that a definitive budget fit cannot be confirmed as no pricing tool is available in this assessment environment.",
+    "escalation_reason": null,
+    "model_latency_ms_total": 23207,
+    "wall_seconds": 33.8
+  },
+  {
+    "scenario": "regional-dr",
+    "status": "escalated",
+    "terminal_action": "escalate",
+    "models_reported": [
+      "qwen3.5:9b"
+    ],
+    "model_calls": 2,
+    "tool_calls": 1,
+    "invalid_decisions": 0,
+    "model_tokens": 2180,
+    "sizing_status": null,
+    "additional_iops": null,
+    "additional_throughput_mib_s": null,
+    "open_issues": null,
+    "final_response": null,
+    "escalation_reason": "The workload requires a 1-hour RPO across US-East-1 and EU-West-1 with data sovereignty constraints. Standard gp3 evidence does not confirm a supported cross-region replication configuration that meets this specific RPO while maintaining the required performance baselines, and no deterministic tool exists to calculate sizing for a DR-specific SKU or verify the feasibility of the hard constraint.",
+    "model_latency_ms_total": 16346,
+    "wall_seconds": 28.3
+  },
+  {
+    "scenario": "unseen",
+    "status": "ready",
+    "terminal_action": "finish",
+    "models_reported": [
+      "qwen3.5:9b"
+    ],
+    "model_calls": 3,
+    "tool_calls": 2,
+    "invalid_decisions": 0,
+    "model_tokens": 3648,
+    "sizing_status": "calculated",
+    "additional_iops": 0,
+    "additional_throughput_mib_s": 0,
+    "open_issues": [],
+    "final_response": "The SYNTHETIC workload 'synthetic-unseen-log-archive' is approved for deployment in eu-west-1 using an AWS gp3 volume of 3072 GiB. The required performance (2500 IOPS, 100 MiB/s) is met within the included baseline limits (3000 IOPS, 125 MiB/s), so no additional performance costs apply. The configuration satisfies all hard constraints including EU data sovereignty and RPO <= 12 hours.",
+    "escalation_reason": null,
+    "model_latency_ms_total": 24809,
+    "wall_seconds": 36.9
+  }
+]
