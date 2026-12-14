@@ -176,8 +176,12 @@ class ReActEngine:
         model_adapter,
         limits: ExecutionLimits,
         evidence_removed: tuple[str, ...] = (),
+        documents: tuple[str, ...] = (),
     ) -> ReActResult:
-        """R1 production path: the model selects every action (see ``model_react``)."""
+        """R1 production path: the model selects every action (see ``model_react``).
+
+        ``documents`` are untrusted submitted texts (e.g. a vendor proposal) shown to the model as data.
+        """
         from diligence.application.model_react import ModelDrivenReAct
 
         loop = ModelDrivenReAct(
@@ -186,7 +190,7 @@ class ReActEngine:
             trace_factory=ActionTrace,
             result_factory=ReActResult,
         )
-        return loop.run(state, retriever, model_adapter, limits, evidence_removed)
+        return loop.run(state, retriever, model_adapter, limits, evidence_removed, documents=documents)
 
     @staticmethod
     def _parse_model_action(response: str) -> dict | None:

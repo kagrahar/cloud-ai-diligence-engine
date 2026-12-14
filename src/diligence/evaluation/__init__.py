@@ -1,4 +1,5 @@
-from .runner import EvaluationRunner, ModeResult
-from .release import ReleaseGate, evaluate_release
+"""R5 independent evaluation: inputs, three execution modes, label-isolated scoring and release gate."""
 
-__all__ = ["EvaluationRunner", "ModeResult", "ReleaseGate", "evaluate_release"]
+from .release import ReleaseDecision, evaluate_release
+
+__all__ = ["ReleaseDecision", "evaluate_release"]

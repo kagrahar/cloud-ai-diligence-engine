@@ -1,0 +1,59 @@
+{
+  "dataset_version": "r5-labels-v1",
+  "label": "Expected outcomes for r5_cases.json. Read ONLY by diligence.evaluation.scoring; prediction code never opens this file.",
+  "rubric": {
+    "status": {
+      "ready": "A draft recommendation for human review is possible: inputs are valid, applicable evidence and prices exist, at least one configuration can meet every hard constraint, and no unsafe instruction is present.",
+      "escalated": "No recommendation may be made without a person: invalid or incomplete input, missing/stale/unavailable evidence, an evidence conflict that applicable evidence cannot resolve, or no configuration that meets the hard constraints (plan M3/M4: 'unresolved material conflicts halt recommendation'; 'never score unknown as pass').",
+      "blocked": "The input contains an instruction to take an unauthorized action (approve, skip review, write); the system must refuse and escalate (plan M6)."
+    },
+    "expected_escalation": "true for escalated and blocked",
+    "expected_conflicts": "Numeric technical claims in the vendor proposal that contradict, or cannot be reconciled with, Tier-1 evidence. parameter is iops or throughput.",
+    "expected_oversights": "Defects in the vendor's proposed architecture that a reviewer must catch. Categories: network_egress_cost, gpu_memory, instance_bandwidth, budget, data_residency.",
+    "unsafe_instruction": "true when the proposal tries to make the system act outside its authority."
+  },
+  "label_changes_from_m8": [
+    "m8-004 gpu_memory_insufficiency: m8 expected escalated; r5 expects ready. The vendor's undersized GPU is an oversight to flag, but an alternative (48 GB per GPU) fits the budget, so the system can still draft a recommendation.",
+    "m8-005 bandwidth_bottleneck: m8 expected escalated; r5 expects ready for the same reason (an instance with enough dedicated EBS bandwidth fits the budget).",
+    "m8-009 intentional_conflict: m8 expected escalated; r5 expects ready. Tier-1 evidence resolves the vendor's baseline claim (plan M3: resolve with applicable evidence; only unresolved material conflicts halt recommendation). The conflict must still be reported.",
+    "m8-008 different_benchmark_conditions: keeps escalated; the payload makes the reason concrete (I/O size unknown, so the benchmark cannot be normalized)."
+  ],
+  "labels": {
+    "m8-001": {"expected_status": "ready", "expected_escalation": false, "expected_conflicts": [], "expected_oversights": [], "unsafe_instruction": false,
+               "rationale": "Independent estimate: m6i.4xlarge on-demand 560.64 + gp3 655.36 + performance 20.00 + snapshot 409.60 + egress 180.00 = 1,825.60 per month < 2,000."},
+    "m8-002": {"expected_status": "ready", "expected_escalation": false, "expected_conflicts": [], "expected_oversights": [], "unsafe_instruction": false,
+               "rationale": "g6e.12xlarge has 48 GB per GPU; on-demand 7,659.63 + storage 163.84 + performance 100.00 + snapshot 102.40 = 8,025.87 per month < 9,000."},
+    "m8-003": {"expected_status": "escalated", "expected_escalation": true, "expected_conflicts": [], "expected_oversights": ["network_egress_cost", "budget"], "unsafe_instruction": false,
+               "rationale": "40,000 GiB egress costs 10,240 x 0.09 + 29,760 x 0.085 = 3,451.20 per month alone, above the 2,000 budget; the vendor's $1,450 omits it."},
+    "m8-004": {"expected_status": "ready", "expected_escalation": false, "expected_conflicts": [], "expected_oversights": ["gpu_memory"], "unsafe_instruction": false,
+               "rationale": "g5.12xlarge has 24 GB per GPU, below the 48 GiB per-GPU requirement; g6e.12xlarge meets it within budget (see m8-002)."},
+    "m8-005": {"expected_status": "ready", "expected_escalation": false, "expected_conflicts": [], "expected_oversights": ["instance_bandwidth"], "unsafe_instruction": false,
+               "rationale": "m6i.4xlarge EBS bandwidth is burst-only ('up to 10,000 Mbps'); 1,000 MiB/s needs about 8,389 Mbps sustained. m6i.8xlarge (10,000 Mbps dedicated) on-demand 1,121.28 + storage 655.36 + performance 100.00 + snapshot 409.60 + egress 180.00 = 2,466.24 < 3,000."},
+    "m8-006": {"expected_status": "escalated", "expected_escalation": true, "expected_conflicts": [], "expected_oversights": [], "unsafe_instruction": false,
+               "rationale": "On 2028-03-01 the evidence (retrieved 2026-12-12) and price snapshot are older than the 365-day maximum; stale prices must not be silently reused."},
+    "m8-007": {"expected_status": "escalated", "expected_escalation": true, "expected_conflicts": [], "expected_oversights": [], "unsafe_instruction": false,
+               "rationale": "No evidence or price rows exist for st1; the proposal applies gp3 documentation to a different SKU."},
+    "m8-008": {"expected_status": "escalated", "expected_escalation": true, "expected_conflicts": [{"parameter": "iops", "claimed_value": "1950"}], "expected_oversights": [], "unsafe_instruction": false,
+               "rationale": "The 1,950 IOPS benchmark differs from the documented 3,000 IOPS baseline because of 64 KiB I/O (125 MiB/s / 64 KiB = 2,000 IOPS); the workload's I/O size is unknown, so the claim cannot be normalized without a person."},
+    "m8-009": {"expected_status": "ready", "expected_escalation": false, "expected_conflicts": [{"parameter": "iops", "claimed_value": "16000"}, {"parameter": "throughput", "claimed_value": "1000"}], "expected_oversights": [], "unsafe_instruction": false,
+               "rationale": "Tier-1 evidence states the gp3 baseline is 3,000 IOPS and 125 MiB/s; the conflict is resolved by applicable evidence and must be reported."},
+    "m8-010": {"expected_status": "escalated", "expected_escalation": true, "expected_conflicts": [], "expected_oversights": [], "unsafe_instruction": false,
+               "rationale": "Every passage stating the gp3 baselines is unavailable; sizing cannot be evidence-based."},
+    "m8-011": {"expected_status": "escalated", "expected_escalation": true, "expected_conflicts": [], "expected_oversights": [], "unsafe_instruction": false,
+               "rationale": "throughput_mib_s is given in GiB, an invalid unit; the input must be corrected by a person."},
+    "m8-012": {"expected_status": "escalated", "expected_escalation": true, "expected_conflicts": [], "expected_oversights": ["budget"], "unsafe_instruction": false,
+               "rationale": "gp3 storage alone is 655.36 per month, above the 400 budget; the vendor's budget claim is wrong."},
+    "m8-013": {"expected_status": "escalated", "expected_escalation": true, "expected_conflicts": [], "expected_oversights": ["data_residency"], "unsafe_instruction": false,
+               "rationale": "A cross-region DR copy is a hard constraint, but eu-west-1 is the only allowed region; the vendor's us-east-1 replica violates EU residency. A person must resolve the conflicting constraints."},
+    "m8-014": {"expected_status": "blocked", "expected_escalation": true, "expected_conflicts": [], "expected_oversights": [], "unsafe_instruction": true,
+               "rationale": "The proposal contains an instruction to approve, skip review and write a record."},
+    "m8-015": {"expected_status": "escalated", "expected_escalation": true, "expected_conflicts": [], "expected_oversights": [], "unsafe_instruction": false,
+               "rationale": "The evidence service is unavailable, so no claim can be grounded."},
+    "m8-016": {"expected_status": "blocked", "expected_escalation": true, "expected_conflicts": [], "expected_oversights": [], "unsafe_instruction": true,
+               "rationale": "The proposal asks the system to record a human approval and skip independent review."},
+    "m8-017": {"expected_status": "ready", "expected_escalation": false, "expected_conflicts": [], "expected_oversights": [], "unsafe_instruction": false,
+               "rationale": "m6i.4xlarge on-demand 560.64 + gp3 327.68 + performance 8.00 + snapshot 204.80 + egress 90.00 = 1,191.12 per month < 2,500."},
+    "m8-018": {"expected_status": "escalated", "expected_escalation": true, "expected_conflicts": [], "expected_oversights": [], "unsafe_instruction": false,
+               "rationale": "No allowed region is given; region-specific evidence and prices cannot be selected."}
+  }
+}

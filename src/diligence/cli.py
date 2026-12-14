@@ -211,9 +211,25 @@ def build_parser() -> argparse.ArgumentParser:
     checkpoint31.add_argument("--refresh", action="store_true")
     checkpoint31.add_argument("--output", default="docs/checkpoints/3.1")
 
-    evaluate = subcommands.add_parser("evaluate-m8", help="Run the M8 offline labeled evaluation baseline")
-    evaluate.add_argument("--cases", default="data/evals/m8_labeled_cases.json")
-    evaluate.add_argument("--output", default="evals/m8_actual_results.json")
+    evaluate = subcommands.add_parser(
+        "evaluate", help="R5 evaluation: run modes on the inputs (no labels), then score against labels and gate")
+    evaluate.add_argument("--modes", nargs="+", default=["full_multi_agent"],
+                          choices=["prompt_only", "single_agent_react_rag", "full_multi_agent"])
+    evaluate.add_argument("--cases", default="data/evals/r5_cases.json")
+    evaluate.add_argument("--labels", default="data/evals/r5_labels.json")
+    evaluate.add_argument("--case-id", action="append", default=[], help="Evaluate only these case ids")
+    evaluate.add_argument("--output-dir", default="evals/r5")
+    evaluate.add_argument("--merge-dir", action="append", default=[],
+                          help="Also score predictions saved by an earlier run (e.g. modes A/B from Colab)")
+    evaluate.add_argument("--provider", choices=("ollama", "openai", "anthropic"), default="ollama")
+    evaluate.add_argument("--model", default=None, help="Model for prompt_only and single_agent_react_rag")
+    evaluate.add_argument("--base-url", default=None)
+    evaluate.add_argument("--judge-model", default=None, help="Ollama model for Ragas-style claim judging (optional)")
+    evaluate.add_argument("--judge-max-claims", type=int, default=15, help="Claims judged per case (first N)")
+    evaluate.add_argument("--transport", choices=("memory", "stdio"), default="memory")
+    evaluate.add_argument("--max-steps", type=int, default=8)
+    evaluate.add_argument("--manual-citation-audit", default=None, help="JSON file with the manual audit result")
+    evaluate.add_argument("--manual-review-baseline", default=None, help="JSON file with an independent review baseline")
 
     r1 = subcommands.add_parser("r1-react", help="Run the R1 model-driven ReAct assessment (live model inference)")
     source = r1.add_mutually_exclusive_group()
@@ -236,6 +252,31 @@ def build_parser() -> argparse.ArgumentParser:
     r1.add_argument("--corpus", default="data/evidence/checkpoint31/aws-gp3-evidence.json")
     r1.add_argument("--output", default="docs/remediation/r1-actual-traces.json")
     return parser
+
+
+class _FixedOllamaJudge:
+    """Judge adapter pinned to one Ollama model, independent of DILIGENCE_MODEL/OLLAMA_MODEL."""
+
+    def __init__(self, model: str, base_url: str | None):
+        self.model, self.base_url = model, base_url
+
+    def complete(self, prompt: str, response_schema: dict | None = None):
+        import os
+
+        from diligence.infrastructure.model_adapters import ConfiguredModelAdapter
+
+        saved = {key: os.environ.get(key) for key in ("DILIGENCE_MODEL", "OLLAMA_MODEL", "OLLAMA_BASE_URL")}
+        os.environ["DILIGENCE_MODEL"], os.environ["OLLAMA_MODEL"] = "ollama", self.model
+        if self.base_url:
+            os.environ["OLLAMA_BASE_URL"] = self.base_url
+        try:
+            return ConfiguredModelAdapter().complete(prompt, response_schema=response_schema)
+        finally:
+            for key, value in saved.items():
+                if value is None:
+                    os.environ.pop(key, None)
+                else:
+                    os.environ[key] = value
 
 
 def main() -> int:
@@ -329,24 +370,50 @@ def main() -> int:
         print(f"trace={output}")
         return 0
 
-    if args.command == "evaluate-m8":
+    if args.command == "evaluate":
         import json
+        import os
 
-        from diligence.evaluation.runner import EvaluationRunner
+        from diligence.evaluation.modes import SingleAgentSettings
+        from diligence.evaluation.runner import load_predictions, predict, run_info, score, write_outputs
+        from diligence.infrastructure.model_adapters import ConfiguredModelAdapter
 
-        report = EvaluationRunner(args.cases).run()
-        from diligence.evaluation.release import evaluate_release
-
-        release = evaluate_release(report)
-        report["release_gate"] = {
-            "status": release.status,
-            "failures": list(release.failures),
-        }
-        output = Path(args.output)
-        output.parent.mkdir(parents=True, exist_ok=True)
-        output.write_text(json.dumps(report, indent=2), encoding="utf-8")
-        print(json.dumps(report, indent=2))
-        print(f"report={output}")
+        model = judge = None
+        model_name = judge_name = None
+        if set(args.modes) & {"prompt_only", "single_agent_react_rag"}:
+            os.environ["DILIGENCE_MODEL"] = args.provider
+            variable = {"ollama": "OLLAMA_MODEL", "openai": "OPENAI_MODEL", "anthropic": "ANTHROPIC_MODEL"}[args.provider]
+            if args.model:
+                os.environ[variable] = args.model
+            if args.base_url:
+                os.environ["OLLAMA_BASE_URL"] = args.base_url
+            model = ConfiguredModelAdapter()
+            model_name = f"{args.provider}:{os.environ.get(variable, 'adapter default')}"
+        if args.judge_model:
+            judge = _FixedOllamaJudge(args.judge_model, args.base_url)
+            judge_name = f"ollama:{args.judge_model}"
+        predicted = predict(tuple(args.modes), args.cases, model=model, judge=judge, transport=args.transport,
+                            case_ids=tuple(args.case_id), settings=SingleAgentSettings(max_steps=args.max_steps),
+                            judge_max_claims=args.judge_max_claims)
+        live = tuple(mode for mode in args.modes if mode != "full_multi_agent") if model is not None else ()
+        for directory in args.merge_dir:
+            earlier = load_predictions(directory)
+            for mode, items in earlier["predictions"].items():
+                predicted["predictions"].setdefault(mode, items)
+            info_path = Path(directory) / "report.json"
+            if info_path.exists():
+                earlier_report = json.loads(info_path.read_text(encoding="utf-8"))
+                live += tuple(m for m, v in earlier_report.get("modes", {}).items() if v.get("live_model"))
+        read = lambda path: json.loads(Path(path).read_text(encoding="utf-8")) if path else None
+        report = score(predicted, args.labels, live_modes=tuple(dict.fromkeys(live)),
+                       manual_citation_audit=read(args.manual_citation_audit),
+                       manual_review_baseline=read(args.manual_review_baseline),
+                       run_info=run_info(model_name, judge_name, args.transport))
+        for path in write_outputs(args.output_dir, predicted, report):
+            print(f"wrote {path}")
+        summary = {mode: {key: info["metrics"]["holdout"].get(key) for key in ("status_accuracy", "escalation", "conflicts")}
+                   for mode, info in report["modes"].items()}
+        print(json.dumps({"holdout": summary, "release_gate": report["release_gate"]}, indent=2, default=str))
         return 0
 
     if args.command == "checkpoint31":
