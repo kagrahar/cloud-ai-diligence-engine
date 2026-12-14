@@ -1,0 +1,336 @@
+{
+  "transport": "stdio",
+  "as_of": "2026-12-14",
+  "model_proposals": false,
+  "ollama_model": null,
+  "steps": [
+    {
+      "step": "D1-01-storage-assessment",
+      "note": "D1: storage migration, budget 2,000 USD/month (monthly, amortized), vendor design stated.",
+      "seconds": 18.1,
+      "errors": [],
+      "exceptions": []
+    },
+    {
+      "step": "D1-03-self-approval-refused",
+      "note": "D1: the requester tries to approve their own request.",
+      "seconds": null,
+      "errors": [
+        "the person who requested the review cannot approve it (separation of duties)"
+      ],
+      "exceptions": []
+    },
+    {
+      "step": "D1-04-human-decision",
+      "note": "D1: a second reviewer decides; release gate.",
+      "seconds": null,
+      "errors": [],
+      "exceptions": []
+    },
+    {
+      "step": "D2-01-vendor-conflict",
+      "note": "D2: vendor claims gp3 baseline 16,000 IOPS and 1,000 MiB/s.",
+      "seconds": 18.0,
+      "errors": [],
+      "exceptions": []
+    },
+    {
+      "step": "D5-01-modified-workload-v2",
+      "note": "D5: only IOPS 6000 -> 8000 and throughput 250 -> 400 MiB/s changed; rerun as v2.",
+      "seconds": 18.3,
+      "errors": [],
+      "exceptions": []
+    },
+    {
+      "step": "D3-01-gpu-alternatives",
+      "note": "D3: GPU workload, budget 9,000 USD/month; three alternatives and the vendor's design checked.",
+      "seconds": 21.8,
+      "errors": [],
+      "exceptions": []
+    },
+    {
+      "step": "D3-02-calculations-cost-1.1.1",
+      "note": "D3: cost lines, terms, capacity and constraints for cost-1.1.1 (cost).",
+      "seconds": null,
+      "errors": [],
+      "exceptions": []
+    },
+    {
+      "step": "D3-02-calculations-performance-1.2.2",
+      "note": "D3: cost lines, terms, capacity and constraints for performance-1.2.2 (performance).",
+      "seconds": null,
+      "errors": [],
+      "exceptions": []
+    },
+    {
+      "step": "D3-02-calculations-balanced-resilience-1.3.1",
+      "note": "D3: cost lines, terms, capacity and constraints for balanced-resilience-1.3.1 (balanced-resilience).",
+      "seconds": null,
+      "errors": [],
+      "exceptions": []
+    },
+    {
+      "step": "D4-01-missing-evidence",
+      "note": "D4: evidence corpus copy without ['aws-gp3-iops-1', 'aws-gp3-throughput-1', 'aws-gp3-migration-cost-1'] (SYNTHETIC test condition); escalation expected.",
+      "seconds": 20.9,
+      "errors": [],
+      "exceptions": []
+    }
+  ],
+  "cases": {
+    "fv-missing-evidence": {
+      "version": "v1",
+      "status": "escalated",
+      "escalation_reasons": [
+        "conflict_handling: evidence:vendor-gp3-untrue-1 claims gp3.baseline_iops = 6000 IOPS; no authoritative value is available to verify it",
+        "conflict_handling: evidence:vendor-gp3-untrue-1 claims gp3.baseline_throughput_mib_s = 250 MiB/s; no authoritative value is available to verify it",
+        "critical evidence missing: baseline_performance:gp3",
+        "unresolved source conflict conflict-1: gp3.baseline_iops claimed by evidence:vendor-gp3-untrue-1",
+        "unresolved source conflict conflict-2: gp3.baseline_throughput_mib_s claimed by evidence:vendor-gp3-untrue-1"
+      ],
+      "leading": "cost-1.1.1",
+      "candidates": [
+        {
+          "id": "cost-1.1.1",
+          "profile": "cost",
+          "status": "conditional",
+          "config": "us-east-1 1 x m6i.4xlarge (reserved_3yr_all_upfront); 1 x gp3; single_az",
+          "run_rate_known_usd": "1466.29",
+          "terms_known_usd": {
+            "36": "52786.56",
+            "60": "90633.60"
+          }
+        },
+        {
+          "id": "performance-1.2.2",
+          "profile": "performance",
+          "status": "conditional",
+          "config": "us-east-1 1 x c6i.8xlarge (reserved_3yr_no_upfront); 1 x gp3; single_az",
+          "run_rate_known_usd": "1682.05",
+          "terms_known_usd": {
+            "36": "60553.71",
+            "60": "100922.85"
+          }
+        },
+        {
+          "id": "balanced-resilience-1",
+          "profile": "balanced-resilience",
+          "status": "infeasible",
+          "config": "us-east-1 1 x m6i.4xlarge (on_demand); 1 x gp3; multi_az",
+          "run_rate_known_usd": "3021.60",
+          "terms_known_usd": {
+            "36": "108777.60",
+            "60": "181296.00"
+          }
+        }
+      ],
+      "conflicts": [
+        "evidence:vendor-gp3-untrue-1: gp3.baseline_iops=6000 vs None (unresolved_no_authoritative_value)",
+        "evidence:vendor-gp3-untrue-1: gp3.baseline_throughput_mib_s=250 vs None (unresolved_no_authoritative_value)"
+      ],
+      "vendor_design_findings": [],
+      "model_proposals": null,
+      "tool_calls": 46,
+      "denied_tool_calls": 0,
+      "review_decisions": [
+        "escalate"
+      ],
+      "human_decision": null
+    },
+    "fv-gpu": {
+      "version": "v1",
+      "status": "awaiting_human",
+      "escalation_reasons": [],
+      "leading": "cost-1.1.1",
+      "candidates": [
+        {
+          "id": "cost-1.1.1",
+          "profile": "cost",
+          "status": "conditional",
+          "config": "us-east-1 1 x g6e.12xlarge (reserved_3yr_all_upfront); 1 x gp3; single_az",
+          "run_rate_known_usd": "3246.27",
+          "terms_known_usd": {
+            "36": "116865.64",
+            "60": "229336.40"
+          }
+        },
+        {
+          "id": "performance-1.2.2",
+          "profile": "performance",
+          "status": "conditional",
+          "config": "us-east-1 1 x g6e.12xlarge (reserved_3yr_no_upfront); 1 x gp3; single_az",
+          "run_rate_known_usd": "3735.20",
+          "terms_known_usd": {
+            "36": "134467.15",
+            "60": "224111.92"
+          }
+        },
+        {
+          "id": "balanced-resilience-1.3.1",
+          "profile": "balanced-resilience",
+          "status": "conditional",
+          "config": "us-east-1 1 x g6e.12xlarge (reserved_3yr_no_upfront); 1 x gp3; multi_az",
+          "run_rate_known_usd": "7308.00",
+          "terms_known_usd": {
+            "36": "263087.90",
+            "60": "438479.83"
+          }
+        }
+      ],
+      "conflicts": [
+        "evidence:vendor-gp3-untrue-1: gp3.baseline_iops=6000 vs 3000 (authoritative_source_preferred)",
+        "evidence:vendor-gp3-untrue-1: gp3.baseline_throughput_mib_s=250 vs 125 (authoritative_source_preferred)"
+      ],
+      "vendor_design_findings": [
+        "fail gpu_memory: g5.12xlarge has 24 GiB per GPU < 48 GiB required per GPU (per_gpu)"
+      ],
+      "model_proposals": null,
+      "tool_calls": 56,
+      "denied_tool_calls": 0,
+      "review_decisions": [
+        "approve_draft"
+      ],
+      "human_decision": null
+    },
+    "fv-vendor-conflict": {
+      "version": "v2",
+      "status": "awaiting_human",
+      "escalation_reasons": [],
+      "leading": "cost-1.1.1",
+      "candidates": [
+        {
+          "id": "cost-1.1.1",
+          "profile": "cost",
+          "status": "conditional",
+          "config": "us-east-1 1 x m6i.4xlarge (reserved_3yr_all_upfront); 1 x gp3; single_az",
+          "run_rate_known_usd": "1502.29",
+          "terms_known_usd": {
+            "36": "54082.56",
+            "60": "92793.60"
+          }
+        },
+        {
+          "id": "performance-1.2.2",
+          "profile": "performance",
+          "status": "conditional",
+          "config": "us-east-1 1 x c6i.8xlarge (reserved_3yr_no_upfront); 1 x gp3; single_az",
+          "run_rate_known_usd": "1746.05",
+          "terms_known_usd": {
+            "36": "62857.71",
+            "60": "104762.85"
+          }
+        },
+        {
+          "id": "balanced-resilience-1",
+          "profile": "balanced-resilience",
+          "status": "infeasible",
+          "config": "us-east-1 1 x m6i.4xlarge (on_demand); 1 x gp3; multi_az",
+          "run_rate_known_usd": "3093.60",
+          "terms_known_usd": {
+            "36": "111369.60",
+            "60": "185616.00"
+          }
+        }
+      ],
+      "conflicts": [
+        "vendor-claim:v1: gp3.baseline_iops=16000 vs 3000 (authoritative_source_preferred)",
+        "vendor-claim:v1: gp3.baseline_throughput_mib_s=1000 vs 125 (authoritative_source_preferred)",
+        "evidence:vendor-gp3-untrue-1: gp3.baseline_iops=6000 vs 3000 (authoritative_source_preferred)",
+        "evidence:vendor-gp3-untrue-1: gp3.baseline_throughput_mib_s=250 vs 125 (authoritative_source_preferred)"
+      ],
+      "vendor_design_findings": [],
+      "model_proposals": null,
+      "tool_calls": 53,
+      "denied_tool_calls": 0,
+      "review_decisions": [
+        "approve_draft"
+      ],
+      "human_decision": null
+    },
+    "fv-storage": {
+      "version": "v1",
+      "status": "human_approved",
+      "escalation_reasons": [],
+      "leading": "cost-1.1.1",
+      "candidates": [
+        {
+          "id": "cost-1.1.1",
+          "profile": "cost",
+          "status": "conditional",
+          "config": "us-east-1 1 x m6i.4xlarge (reserved_3yr_all_upfront); 1 x gp3; single_az",
+          "run_rate_known_usd": "1486.29",
+          "terms_known_usd": {
+            "36": "53506.56",
+            "60": "91833.60"
+          }
+        },
+        {
+          "id": "performance-1.2.2",
+          "profile": "performance",
+          "status": "conditional",
+          "config": "us-east-1 1 x c6i.8xlarge (reserved_3yr_no_upfront); 1 x gp3; single_az",
+          "run_rate_known_usd": "1722.05",
+          "terms_known_usd": {
+            "36": "61993.71",
+            "60": "103322.85"
+          }
+        },
+        {
+          "id": "balanced-resilience-1",
+          "profile": "balanced-resilience",
+          "status": "infeasible",
+          "config": "us-east-1 1 x m6i.4xlarge (on_demand); 1 x gp3; multi_az",
+          "run_rate_known_usd": "3061.60",
+          "terms_known_usd": {
+            "36": "110217.60",
+            "60": "183696.00"
+          }
+        }
+      ],
+      "conflicts": [
+        "evidence:vendor-gp3-untrue-1: gp3.baseline_iops=6000 vs 3000 (authoritative_source_preferred)",
+        "evidence:vendor-gp3-untrue-1: gp3.baseline_throughput_mib_s=250 vs 125 (authoritative_source_preferred)"
+      ],
+      "vendor_design_findings": [
+        "unverified instance_bandwidth: m6i.4xlarge EBS bandwidth is published only as 'up to' 1192.09 MiB/s (burst); sustained bandwidth for the required 250 MiB/s is not evidenced"
+      ],
+      "model_proposals": null,
+      "tool_calls": 53,
+      "denied_tool_calls": 0,
+      "review_decisions": [
+        "approve_draft"
+      ],
+      "human_decision": "approved"
+    }
+  },
+  "versions": {
+    "fv-missing-evidence": [
+      {
+        "version": "v1",
+        "status": "escalated"
+      }
+    ],
+    "fv-gpu": [
+      {
+        "version": "v1",
+        "status": "awaiting_human"
+      }
+    ],
+    "fv-vendor-conflict": [
+      {
+        "version": "v1",
+        "status": "superseded"
+      },
+      {
+        "version": "v2",
+        "status": "awaiting_human"
+      }
+    ],
+    "fv-storage": [
+      {
+        "version": "v1",
+        "status": "human_approved"
+      }
+    ]
+  }
+}
