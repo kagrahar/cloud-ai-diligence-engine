@@ -1,12 +1,15 @@
 R2 bounded Tree-of-Thought architecture search
 workload=storage-aws-migration pricing=VERIFIED PUBLIC AWS PRICE LIST SNAPSHOT - list prices, not a quote; excludes tax, private pricing and credits
-status=completed stop_reason=None counters={'evaluations': 28, 'cost_units': 84, 'elapsed_seconds': 0.064, 'max_depth_reached': 3}
+status=completed stop_reason=None counters={'evaluations': 17, 'cost_units': 51, 'elapsed_seconds': 0.064, 'max_depth_reached': 3, 'budget_bound_tco_calls': 8}
 [cost] cost-1.1.1 status=conditional score=56.25
     us-east-1 1 x m6i.4xlarge (reserved_3yr_all_upfront); 1 x gp3 8192 GiB / 6000 IOPS / 250 MiB/s; single_az
     run-rate known=1486.29 USD/month; TCO known={'36': '53506.56', '60': '91833.60'}; unknown costs=3
-    unknown constraints: ['instance_ebs_throughput >= 250 MiB/s', 'RTO <= 4 hours', 'availability >= 99.9%', 'latency <= 20 ms', 'monthly budget <= 1500.00 USD']
+    unknown constraints: ['instance_ebs_throughput >= 250 MiB/s', 'RTO <= 4 hours', 'availability >= 99.9%', 'latency <= 20 ms', 'monthly budget (amortized) <= 1500.00 USD']
+    upfront commitment=7968.00 USD; first-month cash known=9232.96 USD
+    COMMITMENT DEPENDENCY: fits the budget only with reserved_3yr_all_upfront (36-month commitment, 7968.00 USD upfront); priced on demand it would be 1825.60 USD (monthly run-rate, upfront fees amortized over their commitment), above the 1500.00 USD budget: financial approval of the commitment is required
 [performance] no non-infeasible candidate in the explored space
 [balanced-resilience] no non-infeasible candidate in the explored space
+OPEN ISSUE: budget basis not stated: compared as monthly amortized cost; confirm budget_period and budget_cost_view
 pareto_front=['cost-1.1.1']
 single_path_baseline={'path': ['cheapest instance with published sustained EBS bandwidth >= 1.25x required throughput (c6i.8xlarge); 25% IOPS/throughput headroom', 'provision 1.5x required IOPS/throughput', 'purchase commitment: reserved_3yr_no_upfront'], 'final_profile': 'performance', 'final_status': 'infeasible', 'final_weighted_score': '82.00', 'final_known_tco_term_usd': '61993.71'}
 wrote docs/remediation/r2-search-runs/storage.json

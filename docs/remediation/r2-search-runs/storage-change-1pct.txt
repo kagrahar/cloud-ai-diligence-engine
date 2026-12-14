@@ -1,9 +1,10 @@
 R2 bounded Tree-of-Thought architecture search
 workload=storage-aws-migration pricing=VERIFIED PUBLIC AWS PRICE LIST SNAPSHOT - list prices, not a quote; excludes tax, private pricing and credits
-status=no_feasible stop_reason=None counters={'evaluations': 28, 'cost_units': 84, 'elapsed_seconds': 0.076, 'max_depth_reached': 3}
+status=no_feasible stop_reason=None counters={'evaluations': 3, 'cost_units': 9, 'elapsed_seconds': 0.042, 'max_depth_reached': 1, 'budget_bound_tco_calls': 6}
 [cost] no non-infeasible candidate in the explored space
 [performance] no non-infeasible candidate in the explored space
 [balanced-resilience] no non-infeasible candidate in the explored space
+OPEN ISSUE: budget basis not stated: compared as monthly amortized cost; confirm budget_period and budget_cost_view
 pareto_front=[]
 single_path_baseline={'path': ['cheapest instance with published sustained EBS bandwidth >= 1.25x required throughput (c6i.8xlarge); 25% IOPS/throughput headroom', 'provision 1.5x required IOPS/throughput', 'purchase commitment: reserved_3yr_no_upfront'], 'final_profile': 'performance', 'final_status': 'infeasible', 'final_weighted_score': '82.00', 'final_known_tco_term_usd': '63025.90'}
 wrote docs/remediation/r2-search-runs/storage-change-1pct.json

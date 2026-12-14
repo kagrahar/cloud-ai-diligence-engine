@@ -51,6 +51,11 @@ class WorkloadRequirements(FrozenModel):
     ram_gib: MeasuredValue
     gpu_count: int | None = Field(default=None, ge=0)
     gpu_vram_gib: MeasuredValue | None = None
+    # per_gpu: every GPU must hold gpu_vram_gib (model not split across GPUs).
+    # aggregate: gpu_vram_gib is the total across gpu_count GPUs; only valid when the serving stack
+    # can split the model across GPUs (gpu_model_sharding_supported=True).
+    gpu_memory_scope: Literal["per_gpu", "aggregate"] | None = None
+    gpu_model_sharding_supported: bool | None = None
     storage_type: str | None = None
     storage_gib: MeasuredValue
     iops: MeasuredValue
@@ -62,6 +67,13 @@ class WorkloadRequirements(FrozenModel):
     rpo_hours: MeasuredValue
     data_sovereignty: tuple[str, ...] = ()
     budget_usd: Decimal | None = Field(default=None, ge=0)
+    # How budget_usd is compared with costs (R2): per month or for the whole term_months, and on an
+    # amortized basis (upfront fees spread over their commitment, as in AWS Cost Explorer's
+    # amortized view) or on a cash basis (upfront fees counted when paid).
+    # None = not stated by the workload: compared as monthly / amortized and reported as an open issue.
+    budget_period: Literal["monthly", "term"] | None = None
+    budget_cost_view: Literal["amortized", "cash"] | None = None
+    upfront_cash_limit_usd: Decimal | None = Field(default=None, ge=0)
     currency: Units = Units.USD
     term_months: int = Field(ge=1, le=60)
     hard_constraints: tuple[str, ...] = ()

@@ -1,0 +1,9 @@
+R2 bounded Tree-of-Thought architecture search
+workload=storage-aws-migration pricing=VERIFIED PUBLIC AWS PRICE LIST SNAPSHOT - list prices, not a quote; excludes tax, private pricing and credits
+status=no_feasible stop_reason=None counters={'evaluations': 17, 'cost_units': 51, 'elapsed_seconds': 0.054, 'max_depth_reached': 3, 'budget_bound_tco_calls': 8}
+[cost] no non-infeasible candidate in the explored space
+[performance] no non-infeasible candidate in the explored space
+[balanced-resilience] no non-infeasible candidate in the explored space
+pareto_front=[]
+single_path_baseline={'path': ['cheapest instance with published sustained EBS bandwidth >= 1.25x required throughput (c6i.8xlarge); 25% IOPS/throughput headroom', 'provision 1.5x required IOPS/throughput', 'purchase commitment: reserved_3yr_no_upfront'], 'final_profile': 'performance', 'final_status': 'infeasible', 'final_weighted_score': '82.00', 'final_known_tco_term_usd': '61993.71'}
+wrote docs/remediation/r2-search-runs/storage-cash-basis.json

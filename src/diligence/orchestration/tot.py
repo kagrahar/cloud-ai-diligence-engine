@@ -30,12 +30,25 @@ recovery) and fully evidenced nodes (no unknown constraint) scoring below 60 are
 whose only failures are budget or performance stay expandable, because the next depth's moves
 (purchase commitments, storage type, headroom, instance) change exactly those properties; they are
 still infeasible and are never reported as results.
+Budget bound (monthly budgets only): a node that fails the budget is still pruned when a lower bound on
+the monthly run-rate of every configuration reachable from it already exceeds the budget. The bound is
+(cheapest non-compute run-rate of the node's storage/recovery design over every allowed region and over
+the volume types reachable from it) + (cheapest compute: pattern copies x the lowest count x amortized
+instance rate over every allowed region, eligible instance and purchase option; zero when any of those
+is unpriced, because an unknown price adds nothing to the known run-rate), less 5 cents for cent
+rounding. It relies on the moves
+only ever raising headroom, resilience pattern and snapshot frequency; a property test checks the bound
+against every evaluated descendant. A monthly cash budget is bounded too, because first-month cash is
+never below the amortized run-rate.
+Commitment dependency: a reserved-capacity candidate that fits the budget is re-priced on demand; when
+the on-demand figure exceeds the budget, the candidate is labelled as depending on that commitment, which
+needs financial approval.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
-from decimal import Decimal
+from decimal import ROUND_FLOOR, Decimal
 import time
 from typing import Callable
 
@@ -54,7 +67,15 @@ from diligence.tools.architecture_sizing import (
     layout_storage,
 )
 from diligence.tools.architecture_tco import CostAssumptions, calculate_candidate_tco
-from diligence.tools.constraints import candidate_status, evaluate_constraints, jurisdiction, required_jurisdictions
+from diligence.tools.constraints import (
+    budget_basis,
+    budget_measure,
+    candidate_status,
+    evaluate_constraints,
+    jurisdiction,
+    requirement_open_issues,
+    required_jurisdictions,
+)
 from diligence.tools.pricing import RateCard
 from diligence.tools.volume_limits import VolumeLimits, derive_volume_limits
 
@@ -225,6 +246,8 @@ def evaluate_spec(spec: ConfigSpec, context: SearchContext, candidate_id: str, p
     if choice.spec.gpu_count:
         pricing_assumptions += ("GPU memory reported as 'GB' in the AWS Price List is treated as GiB; "
                                 "verify against the instance-type documentation",)
+    dependency = _commitment_dependency(spec, context, compute, layout.config, resilience, network, limits,
+                                        tco, constraints)
     return ArchitectureCandidate(
         candidate_id=candidate_id, parent_id=parent_id, objective_profile=spec.profile, depth=depth,
         change_summary=spec.change_summary or "baseline configuration", region=spec.region,
@@ -233,7 +256,98 @@ def evaluate_spec(spec: ConfigSpec, context: SearchContext, candidate_id: str, p
         rate_ids=tuple(sorted({rate for line in tco.lines for rate in line.rate_ids})),
         pricing_assumptions=pricing_assumptions, tco=tco, constraints=constraints, objectives=objectives,
         scores={}, weighted_score=Decimal("0"), status=candidate_status(constraints),
+        commitment_dependency=dependency,
     )
+
+
+def _commitment_dependency(spec, context, compute, storage, resilience, network, limits, tco,
+                           constraints) -> str | None:
+    """Label a reserved candidate whose budget fit disappears when priced on demand."""
+    requirements = context.requirements
+    if spec.purchase_option == "on_demand" or requirements.budget_usd is None:
+        return None
+    budget = next((c for c in constraints if c.category == "budget" and "budget (" in c.constraint), None)
+    if budget is None or budget.status == "fail":
+        return None
+    on_demand = calculate_candidate_tco(
+        requirements=requirements, compute=compute.model_copy(update={"purchase_option": "on_demand"}),
+        storage=storage, resilience=resilience, network=network, rate_card=context.rate_card, limits=limits,
+        assumptions=context.assumptions)
+    label, amount, _unknown = budget_measure(requirements, on_demand)
+    if amount <= requirements.budget_usd:
+        return None
+    months = next((line.commitment_months for line in tco.lines if line.compute and line.commitment_months), None)
+    return (f"fits the budget only with {spec.purchase_option} ({months}-month commitment, "
+            f"{tco.upfront_commitment_usd} USD upfront); priced on demand it would be {amount} USD ({label}), "
+            f"above the {requirements.budget_usd} USD budget: financial approval of the commitment is required")
+
+
+def compute_run_rate(tco) -> Decimal:
+    """Monthly run-rate of the compute lines (primary, second-AZ and standby), upfront fees amortized."""
+    total = Decimal("0")
+    for line in tco.lines:
+        if not line.compute or line.status != "calculated" or not line.in_run_rate:
+            continue
+        if line.monthly_usd is not None:
+            total += line.monthly_usd
+        if line.one_time_usd is not None and line.commitment_months:
+            total += line.one_time_usd / line.commitment_months
+    return total
+
+
+BOUND_ROUNDING_MARGIN = Decimal("0.05")  # absorbs per-line cent rounding in the TCO tool
+PURCHASE_OPTIONS = ("on_demand", "reserved_1yr_no_upfront", "reserved_3yr_no_upfront", "reserved_3yr_all_upfront")
+MIN_COMPUTE_COPIES = {"single_az": 1, "multi_az": 2, "multi_az_cross_region_backup": 2,
+                      "cross_region_warm_standby": 1}
+
+
+def budget_lower_bound(spec: ConfigSpec, context: SearchContext,
+                       cache: dict[tuple, Decimal] | None = None) -> tuple[Decimal, int]:
+    """(lower bound on the monthly run-rate of every configuration reachable from spec, TCO calls used)."""
+    cache = {} if cache is None else cache
+    calls = 0
+    regions = context.regions()
+    noncompute = []
+    for region in regions:
+        if region == spec.dr_region:
+            continue
+        eligible = context.eligible(region)
+        if not eligible:
+            continue
+        for volume in dict.fromkeys((spec.volume_type, "io2")):
+            key = ("noncompute", region, volume, spec.performance_headroom, spec.pattern, spec.dr_region,
+                   spec.standby_fraction, spec.snapshot_interval_hours)
+            if key not in cache:
+                probe = replace(spec, region=region, volume_type=volume, instance_type=eligible[0].spec.instance_type,
+                                purchase_option="on_demand")
+                try:
+                    candidate = evaluate_spec(probe, context, "bound-probe", None, 1)
+                except ValueError:
+                    candidate = None
+                calls += 1
+                cache[key] = (None if candidate is None
+                              else candidate.tco.monthly_run_rate_known_usd - compute_run_rate(candidate.tco))
+            if cache[key] is not None:
+                noncompute.append(cache[key])
+    if ("compute",) not in cache:
+        cheapest = None
+        for region in regions:
+            for choice in context.eligible(region):
+                for option in PURCHASE_OPTIONS:
+                    rate = context.rate_card.compute_rate(region, choice.spec.instance_type, option)
+                    if rate is None:
+                        # An unpriced option adds nothing to the known run-rate, so the bound must too.
+                        cheapest = Decimal("0")
+                        continue
+                    monthly = rate.hourly.price_usd * Decimal("730")
+                    if rate.upfront is not None and rate.commitment_months:
+                        monthly += rate.upfront.price_usd / rate.commitment_months
+                    monthly *= choice.count
+                    cheapest = monthly if cheapest is None else min(cheapest, monthly)
+        cache[("compute",)] = cheapest or Decimal("0")
+    compute = cache[("compute",)] * MIN_COMPUTE_COPIES[spec.pattern]
+    raw = (min(noncompute) if noncompute else Decimal("0")) + compute - BOUND_ROUNDING_MARGIN
+    return max(Decimal("0"), raw.quantize(Decimal("0.01"), rounding=ROUND_FLOOR)), calls
 
 
 def score_candidate(candidate: ArchitectureCandidate, tco_reference: Decimal | None) -> ArchitectureCandidate:
@@ -491,6 +605,7 @@ class SearchResult:
     trace: tuple[dict, ...]
     baseline: dict | None
     specs: dict[str, ConfigSpec] = field(default_factory=dict)
+    open_issues: tuple[str, ...] = ()
 
     def candidate(self, candidate_id: str) -> ArchitectureCandidate:
         return next(c for c in self.candidates if c.candidate_id == candidate_id)
@@ -527,6 +642,8 @@ class TreeOfThoughtSearch:
         self._evaluations = 0
         self._cost_units = 0
         self._specs: dict[str, ConfigSpec] = {}
+        self._bound_cache: dict[tuple, Decimal] = {}
+        self._bound_calls = 0
         trace: list[dict] = []
         evaluated: list[ArchitectureCandidate] = []
         seen: set[tuple] = set()
@@ -606,19 +723,21 @@ class TreeOfThoughtSearch:
         status = "budget_exhausted" if stop_reason else ("no_feasible" if not viable else "completed")
         counters = {"evaluations": self._evaluations, "cost_units": self._cost_units,
                     "elapsed_seconds": round(self.clock() - self._started, 3),
-                    "max_depth_reached": max((c.depth for c in evaluated), default=0)}
+                    "max_depth_reached": max((c.depth for c in evaluated), default=0),
+                    "budget_bound_tco_calls": self._bound_calls}
         baseline = self._single_path_baseline(evaluated, reference)
         return SearchResult(status=status, stop_reason=stop_reason, candidates=tuple(evaluated),
                             best_by_profile=best_by_profile, profiles_without_feasible=without, ranking=ranking,
                             pareto_front=front, dominated_by=dominated_by, tco_reference_usd=reference,
-                            counters=counters, trace=tuple(trace), baseline=baseline, specs=dict(self._specs))
+                            counters=counters, trace=tuple(trace), baseline=baseline, specs=dict(self._specs),
+                            open_issues=requirement_open_issues(self.context.requirements))
 
     def _select(self, candidates: list[ArchitectureCandidate], trace: list[dict], depth: int):
         frontier: dict[str, list[ArchitectureCandidate]] = {profile: [] for profile in PROFILES}
         for profile in PROFILES:
             ranked = sorted((c for c in candidates if c.objective_profile == profile), key=rank_key)
             for candidate in ranked:
-                reason = should_prune(candidate)
+                reason = should_prune(candidate) or self._budget_unreachable(candidate, depth)
                 if reason:
                     trace.append({"event": "prune", "candidate_id": candidate.candidate_id, "reason": reason})
                     continue
@@ -628,6 +747,20 @@ class TreeOfThoughtSearch:
                 else:
                     trace.append({"event": "beam_cut", "candidate_id": candidate.candidate_id, "depth": depth})
         return frontier
+
+    def _budget_unreachable(self, candidate: ArchitectureCandidate, depth: int) -> str | None:
+        requirements = self.context.requirements
+        if (depth >= self.limits.max_depth or requirements.budget_usd is None
+                or budget_basis(requirements)[0] != "monthly"):
+            return None
+        if not any(c.category == "budget" and c.status == "fail" for c in candidate.constraints):
+            return None
+        bound, calls = budget_lower_bound(self._specs[candidate.candidate_id], self.context, self._bound_cache)
+        self._bound_calls += calls
+        if bound > requirements.budget_usd:
+            return (f"budget unreachable: lower bound {bound} USD/month for every "
+                    f"reachable configuration > budget {requirements.budget_usd} USD")
+        return None
 
     def _single_path_baseline(self, evaluated: list[ArchitectureCandidate], reference: Decimal | None) -> dict | None:
         """Greedy single path (beam 1, one profile) for comparison; uncounted against the search budget."""

@@ -10,6 +10,36 @@ from diligence.infrastructure.model_adapters import ScriptedModelAdapter
 from diligence.infrastructure.sqlite_store import SQLiteStore
 
 
+def _requirement_override_arguments(parser: argparse.ArgumentParser) -> None:
+    """R2 architect decisions: state the budget basis and GPU memory scope for a run."""
+    parser.add_argument("--budget-period", choices=("monthly", "term"),
+                        help="compare budget_usd per month or with the whole term (unset: monthly, flagged)")
+    parser.add_argument("--budget-cost-view", choices=("amortized", "cash"),
+                        help="upfront fees spread over their commitment, or counted when paid (unset: amortized, flagged)")
+    parser.add_argument("--upfront-cash-limit", help="maximum upfront commitment payment in USD")
+    parser.add_argument("--gpu-memory-scope", choices=("per_gpu", "aggregate"),
+                        help="GPU VRAM requirement per GPU, or across all GPUs (unset: per GPU, flagged)")
+    parser.add_argument("--gpu-sharding-supported", choices=("true", "false"),
+                        help="whether the serving stack can split the model across GPUs (needed for aggregate)")
+
+
+def _apply_requirement_overrides(requirements, args):
+    overrides = {}
+    if args.budget_period:
+        overrides["budget_period"] = args.budget_period
+    if args.budget_cost_view:
+        overrides["budget_cost_view"] = args.budget_cost_view
+    if args.upfront_cash_limit:
+        overrides["upfront_cash_limit_usd"] = args.upfront_cash_limit
+    if args.gpu_memory_scope:
+        overrides["gpu_memory_scope"] = args.gpu_memory_scope
+    if args.gpu_sharding_supported:
+        overrides["gpu_model_sharding_supported"] = args.gpu_sharding_supported == "true"
+    if not overrides:
+        return requirements
+    return type(requirements).model_validate({**requirements.model_dump(mode="json"), **overrides})
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="diligence")
     subcommands = parser.add_subparsers(dest="command", required=True)
@@ -58,6 +88,7 @@ def build_parser() -> argparse.ArgumentParser:
     tot.add_argument("--max-seconds", type=float, default=120)
     tot.add_argument("--max-cost-units", type=int, default=90)
     tot.add_argument("--output", help="write the full search result (candidates, costs, trace) as JSON")
+    _requirement_override_arguments(tot)
 
     proposals = subcommands.add_parser(
         "r2-proposals",
@@ -77,6 +108,7 @@ def build_parser() -> argparse.ArgumentParser:
     proposals.add_argument("--max-rounds", type=int, default=2)
     proposals.add_argument("--max-evaluations", type=int, default=6)
     proposals.add_argument("--output", help="write search summary, model rounds and evaluated proposals as JSON")
+    _requirement_override_arguments(proposals)
 
     multi_agent = subcommands.add_parser("multi-agent", help="Run the M5 five-role orchestration demo")
     multi_agent.add_argument("--db", default=".data/diligence.sqlite3")
@@ -329,7 +361,8 @@ def main() -> int:
         from diligence.orchestration.tot import SearchLimits
         from diligence.tools.architecture_tco import CostAssumptions
 
-        requirements = load_workload_file(args.workload_file) if args.workload_file else workload_by_id(args.workload)
+        requirements = _apply_requirement_overrides(
+            load_workload_file(args.workload_file) if args.workload_file else workload_by_id(args.workload), args)
         assumptions = CostAssumptions(
             annual_storage_growth=parse_percent(args.annual_growth_percent),
             daily_change_fraction=parse_percent(args.daily_change_percent),
@@ -353,6 +386,13 @@ def main() -> int:
             print(f"    run-rate known={summary['monthly_run_rate_known_usd']} USD/month; "
                   f"TCO known={summary['tco_known_usd']}; unknown costs={len(summary['unknown_cost_items'])}")
             print(f"    unknown constraints: {summary['unknown_constraints']}")
+            if summary["upfront_commitment_usd"] != "0.00":
+                print(f"    upfront commitment={summary['upfront_commitment_usd']} USD; "
+                      f"first-month cash known={summary['month_one_cash_known_usd']} USD")
+            if summary["commitment_dependency"]:
+                print(f"    COMMITMENT DEPENDENCY: {summary['commitment_dependency']}")
+        for issue in report["open_issues"]:
+            print(f"OPEN ISSUE: {issue}")
         print(f"pareto_front={report['pareto_front']}")
         print(f"single_path_baseline={report['single_path_baseline']}")
         if args.output:
@@ -384,7 +424,8 @@ def main() -> int:
         if args.timeout:
             os.environ["OLLAMA_TIMEOUT_SECONDS"] = str(args.timeout)
 
-        requirements = load_workload_file(args.workload_file) if args.workload_file else workload_by_id(args.workload)
+        requirements = _apply_requirement_overrides(
+            load_workload_file(args.workload_file) if args.workload_file else workload_by_id(args.workload), args)
         assumptions = CostAssumptions(annual_storage_growth=parse_percent(args.annual_growth_percent),
                                       daily_change_fraction=parse_percent(args.daily_change_percent))
         result, context = run_architecture_search(requirements, pricing_path=args.pricing, corpus_path=args.corpus,

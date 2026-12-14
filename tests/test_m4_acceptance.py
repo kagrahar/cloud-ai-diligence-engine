@@ -101,13 +101,17 @@ def test_tco_reference_is_fixed_from_depth_one():
 
 
 def test_structural_failures_are_pruned_but_budget_failures_stay_expandable():
-    # Budget 1500 is below every on-demand run-rate; commitments at depth 2-3 can fix that.
+    # Budget 1500 is below every on-demand run-rate; commitments at depth 2-3 can fix that for the
+    # cost profile, so its root is expanded. Budget-only failures are pruned only by the lower bound.
     result = _search()
-    pruned = {e["candidate_id"] for e in result.trace if e["event"] == "prune"}
+    reasons = {e["candidate_id"]: e["reason"] for e in result.trace if e["event"] == "prune"}
     budget_only = [c for c in result.candidates if c.depth == 1 and c.status == "infeasible"
                    and {x.category for x in c.constraints if x.status == "fail"} == {"budget"}]
-    assert budget_only and not (pruned & {c.candidate_id for c in budget_only})
-    assert any(c.parent_id in {b.candidate_id for b in budget_only} for c in result.candidates)
+    assert budget_only
+    assert "cost-1" not in reasons
+    assert any(c.parent_id == "cost-1" for c in result.candidates)
+    assert all(reasons[c.candidate_id].startswith("budget unreachable")
+               for c in budget_only if c.candidate_id in reasons)
     # A residency failure is structural: no allowed region satisfies EU residency -> nodes are pruned.
     residency = _search(hard_constraints=("EU data residency",), data_sovereignty=(), budget_usd=D("5000"))
     assert residency.status == "no_feasible"

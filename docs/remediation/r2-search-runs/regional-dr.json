@@ -4,8 +4,9 @@
   "counters": {
     "evaluations": 27,
     "cost_units": 81,
-    "elapsed_seconds": 0.053,
-    "max_depth_reached": 3
+    "elapsed_seconds": 0.047,
+    "max_depth_reached": 3,
+    "budget_bound_tco_calls": 0
   },
   "tco_reference_usd": "111672.48",
   "best_by_profile": {
@@ -23,11 +24,18 @@
       },
       "configuration": "eu-west-1 1 x m6i.8xlarge (reserved_3yr_no_upfront); 1 x gp3 4096 GiB / 10000 IOPS / 300 MiB/s; single_az",
       "monthly_run_rate_known_usd": "1178.34",
+      "month_one_cash_known_usd": "1178.34",
+      "upfront_commitment_usd": "0.00",
+      "commitment_dependency": null,
       "run_rate_unknown_items": [
         "incremental snapshot storage",
         "internet egress"
       ],
       "tco_known_usd": {
+        "36": "42420.13",
+        "60": "70700.21"
+      },
+      "tco_amortized_known_usd": {
         "36": "42420.13",
         "60": "70700.21"
       },
@@ -51,6 +59,36 @@
         "availability >= 99.99%",
         "latency <= 75 ms"
       ],
+      "evidence_requests": [
+        {
+          "constraint": "US continuity control",
+          "category": "compliance",
+          "resolution": "human_decision",
+          "request": "not machine-checkable: an accountable owner must confirm or decide",
+          "current_detail": "constraint is not machine-checkable; requires human review"
+        },
+        {
+          "constraint": "RTO <= 1 hours",
+          "category": "recovery",
+          "resolution": "benchmark_or_measurement",
+          "request": "restore-time evidence: documented snapshot restore behaviour confirmed by a restore test",
+          "current_detail": "no evidenced RTO for this topology (EBS snapshots every 1 h; snapshot completion time is not evidenced)"
+        },
+        {
+          "constraint": "availability >= 99.99%",
+          "category": "availability",
+          "resolution": "public_documentation",
+          "request": "authoritative availability evidence for this topology (AWS service SLAs for EC2/EBS)",
+          "current_detail": "no SLA or availability evidence in the evidence corpus"
+        },
+        {
+          "constraint": "latency <= 75 ms",
+          "category": "latency",
+          "resolution": "benchmark_or_measurement",
+          "request": "latency measurement or benchmark for this configuration",
+          "current_detail": "no latency measurement or benchmark evidence for this configuration"
+        }
+      ],
       "evidence_ids": [
         "aws-gp3-iops-1",
         "aws-gp3-limits-1",
@@ -71,11 +109,18 @@
       },
       "configuration": "eu-west-1 1 x m6i.8xlarge (reserved_3yr_no_upfront); 1 x gp3 4096 GiB / 15000 IOPS / 450 MiB/s; single_az",
       "monthly_run_rate_known_usd": "1212.44",
+      "month_one_cash_known_usd": "1212.44",
+      "upfront_commitment_usd": "0.00",
+      "commitment_dependency": null,
       "run_rate_unknown_items": [
         "incremental snapshot storage",
         "internet egress"
       ],
       "tco_known_usd": {
+        "36": "43647.73",
+        "60": "72746.21"
+      },
+      "tco_amortized_known_usd": {
         "36": "43647.73",
         "60": "72746.21"
       },
@@ -99,6 +144,36 @@
         "availability >= 99.99%",
         "latency <= 75 ms"
       ],
+      "evidence_requests": [
+        {
+          "constraint": "US continuity control",
+          "category": "compliance",
+          "resolution": "human_decision",
+          "request": "not machine-checkable: an accountable owner must confirm or decide",
+          "current_detail": "constraint is not machine-checkable; requires human review"
+        },
+        {
+          "constraint": "RTO <= 1 hours",
+          "category": "recovery",
+          "resolution": "benchmark_or_measurement",
+          "request": "restore-time evidence: documented snapshot restore behaviour confirmed by a restore test",
+          "current_detail": "no evidenced RTO for this topology (EBS snapshots every 1 h; snapshot completion time is not evidenced)"
+        },
+        {
+          "constraint": "availability >= 99.99%",
+          "category": "availability",
+          "resolution": "public_documentation",
+          "request": "authoritative availability evidence for this topology (AWS service SLAs for EC2/EBS)",
+          "current_detail": "no SLA or availability evidence in the evidence corpus"
+        },
+        {
+          "constraint": "latency <= 75 ms",
+          "category": "latency",
+          "resolution": "benchmark_or_measurement",
+          "request": "latency measurement or benchmark for this configuration",
+          "current_detail": "no latency measurement or benchmark evidence for this configuration"
+        }
+      ],
       "evidence_ids": [
         "aws-gp3-iops-1",
         "aws-gp3-limits-1",
@@ -119,12 +194,19 @@
       },
       "configuration": "eu-west-1 1 x m6i.8xlarge (reserved_3yr_no_upfront); 1 x gp3 4096 GiB / 12500 IOPS / 375 MiB/s; multi_az",
       "monthly_run_rate_known_usd": "2185.97",
+      "month_one_cash_known_usd": "2185.97",
+      "upfront_commitment_usd": "0.00",
+      "commitment_dependency": null,
       "run_rate_unknown_items": [
         "incremental snapshot storage",
         "cross-AZ replication transfer (charged in and out)",
         "internet egress"
       ],
       "tco_known_usd": {
+        "36": "78695.05",
+        "60": "131158.42"
+      },
+      "tco_amortized_known_usd": {
         "36": "78695.05",
         "60": "131158.42"
       },
@@ -149,6 +231,36 @@
         "availability >= 99.99%",
         "latency <= 75 ms"
       ],
+      "evidence_requests": [
+        {
+          "constraint": "US continuity control",
+          "category": "compliance",
+          "resolution": "human_decision",
+          "request": "not machine-checkable: an accountable owner must confirm or decide",
+          "current_detail": "constraint is not machine-checkable; requires human review"
+        },
+        {
+          "constraint": "RTO <= 1 hours",
+          "category": "recovery",
+          "resolution": "benchmark_or_measurement",
+          "request": "restore-time evidence: documented snapshot restore behaviour confirmed by a restore test",
+          "current_detail": "no evidenced RTO for this topology (EBS snapshots every 1 h; snapshot completion time is not evidenced; standby instance and replica volume in a second Availability Zone)"
+        },
+        {
+          "constraint": "availability >= 99.99%",
+          "category": "availability",
+          "resolution": "public_documentation",
+          "request": "authoritative availability evidence for this topology (AWS service SLAs for EC2/EBS)",
+          "current_detail": "no SLA or availability evidence in the evidence corpus"
+        },
+        {
+          "constraint": "latency <= 75 ms",
+          "category": "latency",
+          "resolution": "benchmark_or_measurement",
+          "request": "latency measurement or benchmark for this configuration",
+          "current_detail": "no latency measurement or benchmark evidence for this configuration"
+        }
+      ],
       "evidence_ids": [
         "aws-gp3-iops-1",
         "aws-gp3-limits-1",
@@ -157,6 +269,7 @@
     }
   },
   "profiles_without_feasible": [],
+  "open_issues": [],
   "ranking": [
     "performance-1.2.2",
     "balanced-resilience-1.1.1",
@@ -905,7 +1018,7 @@
         "daily changed data not provided: change-driven backup and replication costs are unknown",
         "incremental snapshot retention 7 days",
         "workload network_traffic_gib_per_month treated as internet egress; free tier not applied",
-        "budget compared with the monthly infrastructure run-rate (operations and migration excluded)",
+        "budget compared per the workload's budget_period and budget_cost_view (default: monthly, amortized); operations and migration excluded",
         "Linux/UNIX price-list rows with 'No License required' (OS licence included in the hourly rate)"
       ],
       "tco": {
@@ -913,6 +1026,8 @@
           "verified_public"
         ],
         "monthly_run_rate_known_usd": "1861.21",
+        "month_one_cash_known_usd": "1861.21",
+        "upfront_commitment_usd": "0.00",
         "run_rate_unknown_items": [
           "incremental snapshot storage",
           "internet egress"
@@ -926,6 +1041,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": true,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:APGPZTNQ6CESKCVJ:on_demand:hourly"
@@ -941,6 +1057,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": true,
             "rate_ids": [
               "verified_public:eu-west-1:TXACT7E3PV6ZX2NM:storage"
@@ -956,6 +1073,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:RC6HKYUDYUP35XBV:iops"
@@ -971,6 +1089,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:RCDVGPFWPEZE4D4N:throughput"
@@ -986,6 +1105,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": true,
             "rate_ids": [
               "verified_public:eu-west-1:UZ7N3QU3DRSU25FK:snapshot"
@@ -1001,6 +1121,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -1014,6 +1135,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -1027,6 +1149,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "0: Linux 'No License required' price rows",
@@ -1040,6 +1163,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": false,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -1053,6 +1177,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": false,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -1063,6 +1188,7 @@
           {
             "term_months": 36,
             "known_total_usd": "67003.49",
+            "amortized_known_total_usd": "67003.49",
             "by_category_usd": {
               "backup": "7372.80",
               "compute": "44991.36",
@@ -1081,6 +1207,7 @@
           {
             "term_months": 60,
             "known_total_usd": "111672.48",
+            "amortized_known_total_usd": "111672.48",
             "by_category_usd": {
               "backup": "12288.00",
               "compute": "74985.60",
@@ -1104,7 +1231,7 @@
           "daily changed data not provided: change-driven backup and replication costs are unknown",
           "incremental snapshot retention 7 days",
           "workload network_traffic_gib_per_month treated as internet egress; free tier not applied",
-          "budget compared with the monthly infrastructure run-rate (operations and migration excluded)",
+          "budget compared per the workload's budget_period and budget_cost_view (default: monthly, amortized); operations and migration excluded",
           "Linux/UNIX price-list rows with 'No License required' (OS licence included in the hourly rate)"
         ]
       },
@@ -1301,7 +1428,8 @@
         "migration": "100.00"
       },
       "weighted_score": "57.00",
-      "status": "conditional"
+      "status": "conditional",
+      "commitment_dependency": null
     },
     {
       "candidate_id": "performance-1",
@@ -1408,7 +1536,7 @@
         "daily changed data not provided: change-driven backup and replication costs are unknown",
         "incremental snapshot retention 7 days",
         "workload network_traffic_gib_per_month treated as internet egress; free tier not applied",
-        "budget compared with the monthly infrastructure run-rate (operations and migration excluded)",
+        "budget compared per the workload's budget_period and budget_cost_view (default: monthly, amortized); operations and migration excluded",
         "Linux/UNIX price-list rows with 'No License required' (OS licence included in the hourly rate)"
       ],
       "tco": {
@@ -1416,6 +1544,8 @@
           "verified_public"
         ],
         "monthly_run_rate_known_usd": "1878.26",
+        "month_one_cash_known_usd": "1878.26",
+        "upfront_commitment_usd": "0.00",
         "run_rate_unknown_items": [
           "incremental snapshot storage",
           "internet egress"
@@ -1429,6 +1559,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": true,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:APGPZTNQ6CESKCVJ:on_demand:hourly"
@@ -1444,6 +1575,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": true,
             "rate_ids": [
               "verified_public:eu-west-1:TXACT7E3PV6ZX2NM:storage"
@@ -1459,6 +1591,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:RC6HKYUDYUP35XBV:iops"
@@ -1474,6 +1607,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:RCDVGPFWPEZE4D4N:throughput"
@@ -1489,6 +1623,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": true,
             "rate_ids": [
               "verified_public:eu-west-1:UZ7N3QU3DRSU25FK:snapshot"
@@ -1504,6 +1639,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -1517,6 +1653,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -1530,6 +1667,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "0: Linux 'No License required' price rows",
@@ -1543,6 +1681,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": false,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -1556,6 +1695,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": false,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -1566,6 +1706,7 @@
           {
             "term_months": 36,
             "known_total_usd": "67617.29",
+            "amortized_known_total_usd": "67617.29",
             "by_category_usd": {
               "backup": "7372.80",
               "compute": "44991.36",
@@ -1584,6 +1725,7 @@
           {
             "term_months": 60,
             "known_total_usd": "112695.48",
+            "amortized_known_total_usd": "112695.48",
             "by_category_usd": {
               "backup": "12288.00",
               "compute": "74985.60",
@@ -1607,7 +1749,7 @@
           "daily changed data not provided: change-driven backup and replication costs are unknown",
           "incremental snapshot retention 7 days",
           "workload network_traffic_gib_per_month treated as internet egress; free tier not applied",
-          "budget compared with the monthly infrastructure run-rate (operations and migration excluded)",
+          "budget compared per the workload's budget_period and budget_cost_view (default: monthly, amortized); operations and migration excluded",
           "Linux/UNIX price-list rows with 'No License required' (OS licence included in the hourly rate)"
         ]
       },
@@ -1804,7 +1946,8 @@
         "migration": "100.00"
       },
       "weighted_score": "69.23",
-      "status": "conditional"
+      "status": "conditional",
+      "commitment_dependency": null
     },
     {
       "candidate_id": "balanced-resilience-1",
@@ -1912,7 +2055,7 @@
         "daily changed data not provided: change-driven backup and replication costs are unknown",
         "incremental snapshot retention 7 days",
         "workload network_traffic_gib_per_month treated as internet egress; free tier not applied",
-        "budget compared with the monthly infrastructure run-rate (operations and migration excluded)",
+        "budget compared per the workload's budget_period and budget_cost_view (default: monthly, amortized); operations and migration excluded",
         "Linux/UNIX price-list rows with 'No License required' (OS licence included in the hourly rate)"
       ],
       "tco": {
@@ -1920,6 +2063,8 @@
           "verified_public"
         ],
         "monthly_run_rate_known_usd": "3517.62",
+        "month_one_cash_known_usd": "3517.62",
+        "upfront_commitment_usd": "0.00",
         "run_rate_unknown_items": [
           "incremental snapshot storage",
           "cross-AZ replication transfer (charged in and out)",
@@ -1934,6 +2079,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": true,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:APGPZTNQ6CESKCVJ:on_demand:hourly"
@@ -1949,6 +2095,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": true,
             "rate_ids": [
               "verified_public:eu-west-1:TXACT7E3PV6ZX2NM:storage"
@@ -1964,6 +2111,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:RC6HKYUDYUP35XBV:iops"
@@ -1979,6 +2127,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:RCDVGPFWPEZE4D4N:throughput"
@@ -1994,6 +2143,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": true,
             "rate_ids": [
               "verified_public:eu-west-1:UZ7N3QU3DRSU25FK:snapshot"
@@ -2009,6 +2159,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -2022,6 +2173,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": true,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:APGPZTNQ6CESKCVJ:on_demand:hourly"
@@ -2037,6 +2189,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": true,
             "rate_ids": [
               "verified_public:eu-west-1:TXACT7E3PV6ZX2NM:storage"
@@ -2052,6 +2205,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:RC6HKYUDYUP35XBV:iops"
@@ -2067,6 +2221,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:RCDVGPFWPEZE4D4N:throughput"
@@ -2082,6 +2237,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -2095,6 +2251,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -2108,6 +2265,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "0: Linux 'No License required' price rows",
@@ -2121,6 +2279,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": false,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -2134,6 +2293,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": false,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -2144,6 +2304,7 @@
           {
             "term_months": 36,
             "known_total_usd": "126634.18",
+            "amortized_known_total_usd": "126634.18",
             "by_category_usd": {
               "backup": "7372.80",
               "compute": "44991.36",
@@ -2164,6 +2325,7 @@
           {
             "term_months": 60,
             "known_total_usd": "211056.96",
+            "amortized_known_total_usd": "211056.96",
             "by_category_usd": {
               "backup": "12288.00",
               "compute": "74985.60",
@@ -2189,7 +2351,7 @@
           "daily changed data not provided: change-driven backup and replication costs are unknown",
           "incremental snapshot retention 7 days",
           "workload network_traffic_gib_per_month treated as internet egress; free tier not applied",
-          "budget compared with the monthly infrastructure run-rate (operations and migration excluded)",
+          "budget compared per the workload's budget_period and budget_cost_view (default: monthly, amortized); operations and migration excluded",
           "Linux/UNIX price-list rows with 'No License required' (OS licence included in the hourly rate)"
         ]
       },
@@ -2386,7 +2548,8 @@
         "migration": "100.00"
       },
       "weighted_score": "49.87",
-      "status": "conditional"
+      "status": "conditional",
+      "commitment_dependency": null
     },
     {
       "candidate_id": "cost-1.1",
@@ -2493,7 +2656,7 @@
         "daily changed data not provided: change-driven backup and replication costs are unknown",
         "incremental snapshot retention 7 days",
         "workload network_traffic_gib_per_month treated as internet egress; free tier not applied",
-        "budget compared with the monthly infrastructure run-rate (operations and migration excluded)",
+        "budget compared per the workload's budget_period and budget_cost_view (default: monthly, amortized); operations and migration excluded",
         "Linux/UNIX price-list rows with 'No License required' (OS licence included in the hourly rate)"
       ],
       "tco": {
@@ -2501,6 +2664,8 @@
           "verified_public"
         ],
         "monthly_run_rate_known_usd": "1178.34",
+        "month_one_cash_known_usd": "1178.34",
+        "upfront_commitment_usd": "0.00",
         "run_rate_unknown_items": [
           "incremental snapshot storage",
           "internet egress"
@@ -2514,6 +2679,7 @@
             "one_time_usd": null,
             "commitment_months": 36,
             "in_run_rate": true,
+            "compute": true,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:APGPZTNQ6CESKCVJ:reserved_3yr_no_upfront:hourly"
@@ -2529,6 +2695,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": true,
             "rate_ids": [
               "verified_public:eu-west-1:TXACT7E3PV6ZX2NM:storage"
@@ -2544,6 +2711,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:RC6HKYUDYUP35XBV:iops"
@@ -2559,6 +2727,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:RCDVGPFWPEZE4D4N:throughput"
@@ -2574,6 +2743,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": true,
             "rate_ids": [
               "verified_public:eu-west-1:UZ7N3QU3DRSU25FK:snapshot"
@@ -2589,6 +2759,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -2602,6 +2773,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -2615,6 +2787,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "0: Linux 'No License required' price rows",
@@ -2628,6 +2801,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": false,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -2641,6 +2815,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": false,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -2651,6 +2826,7 @@
           {
             "term_months": 36,
             "known_total_usd": "42420.13",
+            "amortized_known_total_usd": "42420.13",
             "by_category_usd": {
               "backup": "7372.80",
               "compute": "20408.00",
@@ -2669,6 +2845,7 @@
           {
             "term_months": 60,
             "known_total_usd": "70700.21",
+            "amortized_known_total_usd": "70700.21",
             "by_category_usd": {
               "backup": "12288.00",
               "compute": "34013.33",
@@ -2692,7 +2869,7 @@
           "daily changed data not provided: change-driven backup and replication costs are unknown",
           "incremental snapshot retention 7 days",
           "workload network_traffic_gib_per_month treated as internet egress; free tier not applied",
-          "budget compared with the monthly infrastructure run-rate (operations and migration excluded)",
+          "budget compared per the workload's budget_period and budget_cost_view (default: monthly, amortized); operations and migration excluded",
           "Linux/UNIX price-list rows with 'No License required' (OS licence included in the hourly rate)"
         ]
       },
@@ -2889,7 +3066,8 @@
         "migration": "100.00"
       },
       "weighted_score": "57.00",
-      "status": "conditional"
+      "status": "conditional",
+      "commitment_dependency": null
     },
     {
       "candidate_id": "cost-1.2",
@@ -2996,7 +3174,7 @@
         "daily changed data not provided: change-driven backup and replication costs are unknown",
         "incremental snapshot retention 7 days",
         "workload network_traffic_gib_per_month treated as internet egress; free tier not applied",
-        "budget compared with the monthly infrastructure run-rate (operations and migration excluded)",
+        "budget compared per the workload's budget_period and budget_cost_view (default: monthly, amortized); operations and migration excluded",
         "Linux/UNIX price-list rows with 'No License required' (OS licence included in the hourly rate)"
       ],
       "tco": {
@@ -3004,6 +3182,8 @@
           "verified_public"
         ],
         "monthly_run_rate_known_usd": "1923.70",
+        "month_one_cash_known_usd": "1923.70",
+        "upfront_commitment_usd": "0.00",
         "run_rate_unknown_items": [
           "incremental snapshot storage",
           "internet egress"
@@ -3017,6 +3197,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": true,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:6DEHNTN962NKGK97:on_demand:hourly"
@@ -3032,6 +3213,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": true,
             "rate_ids": [
               "verified_public:eu-west-1:TXACT7E3PV6ZX2NM:storage"
@@ -3047,6 +3229,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:RC6HKYUDYUP35XBV:iops"
@@ -3062,6 +3245,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:RCDVGPFWPEZE4D4N:throughput"
@@ -3077,6 +3261,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": true,
             "rate_ids": [
               "verified_public:eu-west-1:UZ7N3QU3DRSU25FK:snapshot"
@@ -3092,6 +3277,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -3105,6 +3291,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -3118,6 +3305,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "0: Linux 'No License required' price rows",
@@ -3131,6 +3319,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": false,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -3144,6 +3333,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": false,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -3154,6 +3344,7 @@
           {
             "term_months": 36,
             "known_total_usd": "69253.06",
+            "amortized_known_total_usd": "69253.06",
             "by_category_usd": {
               "backup": "7372.80",
               "compute": "47240.93",
@@ -3172,6 +3363,7 @@
           {
             "term_months": 60,
             "known_total_usd": "115421.76",
+            "amortized_known_total_usd": "115421.76",
             "by_category_usd": {
               "backup": "12288.00",
               "compute": "78734.88",
@@ -3195,7 +3387,7 @@
           "daily changed data not provided: change-driven backup and replication costs are unknown",
           "incremental snapshot retention 7 days",
           "workload network_traffic_gib_per_month treated as internet egress; free tier not applied",
-          "budget compared with the monthly infrastructure run-rate (operations and migration excluded)",
+          "budget compared per the workload's budget_period and budget_cost_view (default: monthly, amortized); operations and migration excluded",
           "Linux/UNIX price-list rows with 'No License required' (OS licence included in the hourly rate)"
         ]
       },
@@ -3392,7 +3584,8 @@
         "migration": "100.00"
       },
       "weighted_score": "56.02",
-      "status": "conditional"
+      "status": "conditional",
+      "commitment_dependency": null
     },
     {
       "candidate_id": "performance-1.1",
@@ -3498,7 +3691,7 @@
         "daily changed data not provided: change-driven backup and replication costs are unknown",
         "incremental snapshot retention 7 days",
         "workload network_traffic_gib_per_month treated as internet egress; free tier not applied",
-        "budget compared with the monthly infrastructure run-rate (operations and migration excluded)",
+        "budget compared per the workload's budget_period and budget_cost_view (default: monthly, amortized); operations and migration excluded",
         "Linux/UNIX price-list rows with 'No License required' (OS licence included in the hourly rate)",
         "io2 throughput below the evidenced maximum-throughput IOPS level is not evidenced"
       ],
@@ -3507,6 +3700,8 @@
           "verified_public"
         ],
         "monthly_run_rate_known_usd": "2919.81",
+        "month_one_cash_known_usd": "2919.81",
+        "upfront_commitment_usd": "0.00",
         "run_rate_unknown_items": [
           "incremental snapshot storage",
           "internet egress"
@@ -3520,6 +3715,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": true,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:APGPZTNQ6CESKCVJ:on_demand:hourly"
@@ -3535,6 +3731,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": true,
             "rate_ids": [
               "verified_public:eu-west-1:TN2XFMNDXRZZ5CGK:storage"
@@ -3550,6 +3747,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:85KRDVUN28TUQW7Y:iops:io2",
@@ -3567,6 +3765,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": true,
             "rate_ids": [
               "verified_public:eu-west-1:UZ7N3QU3DRSU25FK:snapshot"
@@ -3582,6 +3781,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -3595,6 +3795,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -3608,6 +3809,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "0: Linux 'No License required' price rows",
@@ -3621,6 +3823,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": false,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -3634,6 +3837,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": false,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -3644,6 +3848,7 @@
           {
             "term_months": 36,
             "known_total_usd": "105113.09",
+            "amortized_known_total_usd": "105113.09",
             "by_category_usd": {
               "backup": "7372.80",
               "compute": "44991.36",
@@ -3662,6 +3867,7 @@
           {
             "term_months": 60,
             "known_total_usd": "175188.48",
+            "amortized_known_total_usd": "175188.48",
             "by_category_usd": {
               "backup": "12288.00",
               "compute": "74985.60",
@@ -3685,7 +3891,7 @@
           "daily changed data not provided: change-driven backup and replication costs are unknown",
           "incremental snapshot retention 7 days",
           "workload network_traffic_gib_per_month treated as internet egress; free tier not applied",
-          "budget compared with the monthly infrastructure run-rate (operations and migration excluded)",
+          "budget compared per the workload's budget_period and budget_cost_view (default: monthly, amortized); operations and migration excluded",
           "Linux/UNIX price-list rows with 'No License required' (OS licence included in the hourly rate)"
         ]
       },
@@ -3856,7 +4062,8 @@
         "migration": "100.00"
       },
       "weighted_score": "42.46",
-      "status": "conditional"
+      "status": "conditional",
+      "commitment_dependency": null
     },
     {
       "candidate_id": "performance-1.2",
@@ -3963,7 +4170,7 @@
         "daily changed data not provided: change-driven backup and replication costs are unknown",
         "incremental snapshot retention 7 days",
         "workload network_traffic_gib_per_month treated as internet egress; free tier not applied",
-        "budget compared with the monthly infrastructure run-rate (operations and migration excluded)",
+        "budget compared per the workload's budget_period and budget_cost_view (default: monthly, amortized); operations and migration excluded",
         "Linux/UNIX price-list rows with 'No License required' (OS licence included in the hourly rate)"
       ],
       "tco": {
@@ -3971,6 +4178,8 @@
           "verified_public"
         ],
         "monthly_run_rate_known_usd": "1895.31",
+        "month_one_cash_known_usd": "1895.31",
+        "upfront_commitment_usd": "0.00",
         "run_rate_unknown_items": [
           "incremental snapshot storage",
           "internet egress"
@@ -3984,6 +4193,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": true,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:APGPZTNQ6CESKCVJ:on_demand:hourly"
@@ -3999,6 +4209,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": true,
             "rate_ids": [
               "verified_public:eu-west-1:TXACT7E3PV6ZX2NM:storage"
@@ -4014,6 +4225,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:RC6HKYUDYUP35XBV:iops"
@@ -4029,6 +4241,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:RCDVGPFWPEZE4D4N:throughput"
@@ -4044,6 +4257,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": true,
             "rate_ids": [
               "verified_public:eu-west-1:UZ7N3QU3DRSU25FK:snapshot"
@@ -4059,6 +4273,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -4072,6 +4287,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -4085,6 +4301,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "0: Linux 'No License required' price rows",
@@ -4098,6 +4315,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": false,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -4111,6 +4329,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": false,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -4121,6 +4340,7 @@
           {
             "term_months": 36,
             "known_total_usd": "68231.09",
+            "amortized_known_total_usd": "68231.09",
             "by_category_usd": {
               "backup": "7372.80",
               "compute": "44991.36",
@@ -4139,6 +4359,7 @@
           {
             "term_months": 60,
             "known_total_usd": "113718.48",
+            "amortized_known_total_usd": "113718.48",
             "by_category_usd": {
               "backup": "12288.00",
               "compute": "74985.60",
@@ -4162,7 +4383,7 @@
           "daily changed data not provided: change-driven backup and replication costs are unknown",
           "incremental snapshot retention 7 days",
           "workload network_traffic_gib_per_month treated as internet egress; free tier not applied",
-          "budget compared with the monthly infrastructure run-rate (operations and migration excluded)",
+          "budget compared per the workload's budget_period and budget_cost_view (default: monthly, amortized); operations and migration excluded",
           "Linux/UNIX price-list rows with 'No License required' (OS licence included in the hourly rate)"
         ]
       },
@@ -4359,7 +4580,8 @@
         "migration": "100.00"
       },
       "weighted_score": "81.46",
-      "status": "conditional"
+      "status": "conditional",
+      "commitment_dependency": null
     },
     {
       "candidate_id": "performance-1.3",
@@ -4466,7 +4688,7 @@
         "daily changed data not provided: change-driven backup and replication costs are unknown",
         "incremental snapshot retention 7 days",
         "workload network_traffic_gib_per_month treated as internet egress; free tier not applied",
-        "budget compared with the monthly infrastructure run-rate (operations and migration excluded)",
+        "budget compared per the workload's budget_period and budget_cost_view (default: monthly, amortized); operations and migration excluded",
         "Linux/UNIX price-list rows with 'No License required' (OS licence included in the hourly rate)"
       ],
       "tco": {
@@ -4474,6 +4696,8 @@
           "verified_public"
         ],
         "monthly_run_rate_known_usd": "2226.32",
+        "month_one_cash_known_usd": "2226.32",
+        "upfront_commitment_usd": "0.00",
         "run_rate_unknown_items": [
           "incremental snapshot storage",
           "internet egress"
@@ -4487,6 +4711,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": true,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:Q3AFFCJEZTR989VK:on_demand:hourly"
@@ -4502,6 +4727,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": true,
             "rate_ids": [
               "verified_public:eu-west-1:TXACT7E3PV6ZX2NM:storage"
@@ -4517,6 +4743,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:RC6HKYUDYUP35XBV:iops"
@@ -4532,6 +4759,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:RCDVGPFWPEZE4D4N:throughput"
@@ -4547,6 +4775,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": true,
             "rate_ids": [
               "verified_public:eu-west-1:UZ7N3QU3DRSU25FK:snapshot"
@@ -4562,6 +4791,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -4575,6 +4805,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -4588,6 +4819,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "0: Linux 'No License required' price rows",
@@ -4601,6 +4833,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": false,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -4614,6 +4847,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": false,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -4624,6 +4858,7 @@
           {
             "term_months": 36,
             "known_total_usd": "80147.59",
+            "amortized_known_total_usd": "80147.59",
             "by_category_usd": {
               "backup": "7372.80",
               "compute": "57521.66",
@@ -4642,6 +4877,7 @@
           {
             "term_months": 60,
             "known_total_usd": "133579.32",
+            "amortized_known_total_usd": "133579.32",
             "by_category_usd": {
               "backup": "12288.00",
               "compute": "95869.44",
@@ -4665,7 +4901,7 @@
           "daily changed data not provided: change-driven backup and replication costs are unknown",
           "incremental snapshot retention 7 days",
           "workload network_traffic_gib_per_month treated as internet egress; free tier not applied",
-          "budget compared with the monthly infrastructure run-rate (operations and migration excluded)",
+          "budget compared per the workload's budget_period and budget_cost_view (default: monthly, amortized); operations and migration excluded",
           "Linux/UNIX price-list rows with 'No License required' (OS licence included in the hourly rate)"
         ]
       },
@@ -4862,7 +5098,8 @@
         "migration": "100.00"
       },
       "weighted_score": "64.58",
-      "status": "conditional"
+      "status": "conditional",
+      "commitment_dependency": null
     },
     {
       "candidate_id": "balanced-resilience-1.1",
@@ -4970,7 +5207,7 @@
         "daily changed data not provided: change-driven backup and replication costs are unknown",
         "incremental snapshot retention 7 days",
         "workload network_traffic_gib_per_month treated as internet egress; free tier not applied",
-        "budget compared with the monthly infrastructure run-rate (operations and migration excluded)",
+        "budget compared per the workload's budget_period and budget_cost_view (default: monthly, amortized); operations and migration excluded",
         "Linux/UNIX price-list rows with 'No License required' (OS licence included in the hourly rate)"
       ],
       "tco": {
@@ -4978,6 +5215,8 @@
           "verified_public"
         ],
         "monthly_run_rate_known_usd": "3551.72",
+        "month_one_cash_known_usd": "3551.72",
+        "upfront_commitment_usd": "0.00",
         "run_rate_unknown_items": [
           "incremental snapshot storage",
           "cross-AZ replication transfer (charged in and out)",
@@ -4992,6 +5231,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": true,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:APGPZTNQ6CESKCVJ:on_demand:hourly"
@@ -5007,6 +5247,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": true,
             "rate_ids": [
               "verified_public:eu-west-1:TXACT7E3PV6ZX2NM:storage"
@@ -5022,6 +5263,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:RC6HKYUDYUP35XBV:iops"
@@ -5037,6 +5279,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:RCDVGPFWPEZE4D4N:throughput"
@@ -5052,6 +5295,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": true,
             "rate_ids": [
               "verified_public:eu-west-1:UZ7N3QU3DRSU25FK:snapshot"
@@ -5067,6 +5311,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -5080,6 +5325,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": true,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:APGPZTNQ6CESKCVJ:on_demand:hourly"
@@ -5095,6 +5341,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": true,
             "rate_ids": [
               "verified_public:eu-west-1:TXACT7E3PV6ZX2NM:storage"
@@ -5110,6 +5357,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:RC6HKYUDYUP35XBV:iops"
@@ -5125,6 +5373,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:RCDVGPFWPEZE4D4N:throughput"
@@ -5140,6 +5389,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -5153,6 +5403,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -5166,6 +5417,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "0: Linux 'No License required' price rows",
@@ -5179,6 +5431,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": false,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -5192,6 +5445,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": false,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -5202,6 +5456,7 @@
           {
             "term_months": 36,
             "known_total_usd": "127861.78",
+            "amortized_known_total_usd": "127861.78",
             "by_category_usd": {
               "backup": "7372.80",
               "compute": "44991.36",
@@ -5222,6 +5477,7 @@
           {
             "term_months": 60,
             "known_total_usd": "213102.96",
+            "amortized_known_total_usd": "213102.96",
             "by_category_usd": {
               "backup": "12288.00",
               "compute": "74985.60",
@@ -5247,7 +5503,7 @@
           "daily changed data not provided: change-driven backup and replication costs are unknown",
           "incremental snapshot retention 7 days",
           "workload network_traffic_gib_per_month treated as internet egress; free tier not applied",
-          "budget compared with the monthly infrastructure run-rate (operations and migration excluded)",
+          "budget compared per the workload's budget_period and budget_cost_view (default: monthly, amortized); operations and migration excluded",
           "Linux/UNIX price-list rows with 'No License required' (OS licence included in the hourly rate)"
         ]
       },
@@ -5444,7 +5700,8 @@
         "migration": "100.00"
       },
       "weighted_score": "62.22",
-      "status": "conditional"
+      "status": "conditional",
+      "commitment_dependency": null
     },
     {
       "candidate_id": "balanced-resilience-1.2",
@@ -5552,7 +5809,7 @@
         "daily changed data not provided: change-driven backup and replication costs are unknown",
         "incremental snapshot retention 7 days",
         "workload network_traffic_gib_per_month treated as internet egress; free tier not applied",
-        "budget compared with the monthly infrastructure run-rate (operations and migration excluded)",
+        "budget compared per the workload's budget_period and budget_cost_view (default: monthly, amortized); operations and migration excluded",
         "Linux/UNIX price-list rows with 'No License required' (OS licence included in the hourly rate)"
       ],
       "tco": {
@@ -5560,6 +5817,8 @@
           "verified_public"
         ],
         "monthly_run_rate_known_usd": "3642.59",
+        "month_one_cash_known_usd": "3642.59",
+        "upfront_commitment_usd": "0.00",
         "run_rate_unknown_items": [
           "incremental snapshot storage",
           "cross-AZ replication transfer (charged in and out)",
@@ -5574,6 +5833,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": true,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:6DEHNTN962NKGK97:on_demand:hourly"
@@ -5589,6 +5849,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": true,
             "rate_ids": [
               "verified_public:eu-west-1:TXACT7E3PV6ZX2NM:storage"
@@ -5604,6 +5865,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:RC6HKYUDYUP35XBV:iops"
@@ -5619,6 +5881,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:RCDVGPFWPEZE4D4N:throughput"
@@ -5634,6 +5897,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": true,
             "rate_ids": [
               "verified_public:eu-west-1:UZ7N3QU3DRSU25FK:snapshot"
@@ -5649,6 +5913,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -5662,6 +5927,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": true,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:6DEHNTN962NKGK97:on_demand:hourly"
@@ -5677,6 +5943,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": true,
             "rate_ids": [
               "verified_public:eu-west-1:TXACT7E3PV6ZX2NM:storage"
@@ -5692,6 +5959,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:RC6HKYUDYUP35XBV:iops"
@@ -5707,6 +5975,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:RCDVGPFWPEZE4D4N:throughput"
@@ -5722,6 +5991,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -5735,6 +6005,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -5748,6 +6019,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "0: Linux 'No License required' price rows",
@@ -5761,6 +6033,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": false,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -5774,6 +6047,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": false,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -5784,6 +6058,7 @@
           {
             "term_months": 36,
             "known_total_usd": "131133.32",
+            "amortized_known_total_usd": "131133.32",
             "by_category_usd": {
               "backup": "7372.80",
               "compute": "47240.93",
@@ -5804,6 +6079,7 @@
           {
             "term_months": 60,
             "known_total_usd": "218555.52",
+            "amortized_known_total_usd": "218555.52",
             "by_category_usd": {
               "backup": "12288.00",
               "compute": "78734.88",
@@ -5829,7 +6105,7 @@
           "daily changed data not provided: change-driven backup and replication costs are unknown",
           "incremental snapshot retention 7 days",
           "workload network_traffic_gib_per_month treated as internet egress; free tier not applied",
-          "budget compared with the monthly infrastructure run-rate (operations and migration excluded)",
+          "budget compared per the workload's budget_period and budget_cost_view (default: monthly, amortized); operations and migration excluded",
           "Linux/UNIX price-list rows with 'No License required' (OS licence included in the hourly rate)"
         ]
       },
@@ -6026,7 +6302,8 @@
         "migration": "100.00"
       },
       "weighted_score": "49.33",
-      "status": "conditional"
+      "status": "conditional",
+      "commitment_dependency": null
     },
     {
       "candidate_id": "cost-1.1.1",
@@ -6134,7 +6411,7 @@
         "daily changed data not provided: change-driven backup and replication costs are unknown",
         "incremental snapshot retention 7 days",
         "workload network_traffic_gib_per_month treated as internet egress; free tier not applied",
-        "budget compared with the monthly infrastructure run-rate (operations and migration excluded)",
+        "budget compared per the workload's budget_period and budget_cost_view (default: monthly, amortized); operations and migration excluded",
         "Linux/UNIX price-list rows with 'No License required' (OS licence included in the hourly rate)"
       ],
       "tco": {
@@ -6142,6 +6419,8 @@
           "verified_public"
         ],
         "monthly_run_rate_known_usd": "1104.86",
+        "month_one_cash_known_usd": "18374.45",
+        "upfront_commitment_usd": "17763.00",
         "run_rate_unknown_items": [
           "incremental snapshot storage",
           "internet egress"
@@ -6155,6 +6434,7 @@
             "one_time_usd": null,
             "commitment_months": 36,
             "in_run_rate": true,
+            "compute": true,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:APGPZTNQ6CESKCVJ:reserved_3yr_all_upfront:hourly"
@@ -6170,6 +6450,7 @@
             "one_time_usd": "17763.00",
             "commitment_months": 36,
             "in_run_rate": true,
+            "compute": true,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:APGPZTNQ6CESKCVJ:reserved_3yr_all_upfront:upfront"
@@ -6185,6 +6466,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": true,
             "rate_ids": [
               "verified_public:eu-west-1:TXACT7E3PV6ZX2NM:storage"
@@ -6200,6 +6482,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:RC6HKYUDYUP35XBV:iops"
@@ -6215,6 +6498,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:RCDVGPFWPEZE4D4N:throughput"
@@ -6230,6 +6514,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": true,
             "rate_ids": [
               "verified_public:eu-west-1:UZ7N3QU3DRSU25FK:snapshot"
@@ -6245,6 +6530,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -6258,6 +6544,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -6271,6 +6558,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "0: Linux 'No License required' price rows",
@@ -6284,6 +6572,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": false,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -6297,6 +6586,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": false,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -6307,6 +6597,7 @@
           {
             "term_months": 36,
             "known_total_usd": "39775.13",
+            "amortized_known_total_usd": "39775.13",
             "by_category_usd": {
               "backup": "7372.80",
               "compute": "17763.00",
@@ -6325,6 +6616,7 @@
           {
             "term_months": 60,
             "known_total_usd": "72212.88",
+            "amortized_known_total_usd": "66291.88",
             "by_category_usd": {
               "backup": "12288.00",
               "compute": "35526.00",
@@ -6348,7 +6640,7 @@
           "daily changed data not provided: change-driven backup and replication costs are unknown",
           "incremental snapshot retention 7 days",
           "workload network_traffic_gib_per_month treated as internet egress; free tier not applied",
-          "budget compared with the monthly infrastructure run-rate (operations and migration excluded)",
+          "budget compared per the workload's budget_period and budget_cost_view (default: monthly, amortized); operations and migration excluded",
           "Linux/UNIX price-list rows with 'No License required' (OS licence included in the hourly rate)"
         ]
       },
@@ -6545,7 +6837,8 @@
         "migration": "100.00"
       },
       "weighted_score": "57.00",
-      "status": "conditional"
+      "status": "conditional",
+      "commitment_dependency": null
     },
     {
       "candidate_id": "cost-1.1.2",
@@ -6652,7 +6945,7 @@
         "daily changed data not provided: change-driven backup and replication costs are unknown",
         "incremental snapshot retention 7 days",
         "workload network_traffic_gib_per_month treated as internet egress; free tier not applied",
-        "budget compared with the monthly infrastructure run-rate (operations and migration excluded)",
+        "budget compared per the workload's budget_period and budget_cost_view (default: monthly, amortized); operations and migration excluded",
         "Linux/UNIX price-list rows with 'No License required' (OS licence included in the hourly rate)"
       ],
       "tco": {
@@ -6660,6 +6953,8 @@
           "verified_public"
         ],
         "monthly_run_rate_known_usd": "1438.17",
+        "month_one_cash_known_usd": "1438.17",
+        "upfront_commitment_usd": "0.00",
         "run_rate_unknown_items": [
           "incremental snapshot storage",
           "internet egress"
@@ -6673,6 +6968,7 @@
             "one_time_usd": null,
             "commitment_months": 12,
             "in_run_rate": true,
+            "compute": true,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:APGPZTNQ6CESKCVJ:reserved_1yr_no_upfront:hourly"
@@ -6688,6 +6984,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": true,
             "rate_ids": [
               "verified_public:eu-west-1:TXACT7E3PV6ZX2NM:storage"
@@ -6703,6 +7000,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:RC6HKYUDYUP35XBV:iops"
@@ -6718,6 +7016,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:RCDVGPFWPEZE4D4N:throughput"
@@ -6733,6 +7032,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": true,
             "rate_ids": [
               "verified_public:eu-west-1:UZ7N3QU3DRSU25FK:snapshot"
@@ -6748,6 +7048,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -6761,6 +7062,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -6774,6 +7076,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "0: Linux 'No License required' price rows",
@@ -6787,6 +7090,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": false,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -6800,6 +7104,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": false,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -6810,6 +7115,7 @@
           {
             "term_months": 36,
             "known_total_usd": "51773.97",
+            "amortized_known_total_usd": "51773.97",
             "by_category_usd": {
               "backup": "7372.80",
               "compute": "29761.84",
@@ -6828,6 +7134,7 @@
           {
             "term_months": 60,
             "known_total_usd": "86289.94",
+            "amortized_known_total_usd": "86289.94",
             "by_category_usd": {
               "backup": "12288.00",
               "compute": "49603.06",
@@ -6851,7 +7158,7 @@
           "daily changed data not provided: change-driven backup and replication costs are unknown",
           "incremental snapshot retention 7 days",
           "workload network_traffic_gib_per_month treated as internet egress; free tier not applied",
-          "budget compared with the monthly infrastructure run-rate (operations and migration excluded)",
+          "budget compared per the workload's budget_period and budget_cost_view (default: monthly, amortized); operations and migration excluded",
           "Linux/UNIX price-list rows with 'No License required' (OS licence included in the hourly rate)"
         ]
       },
@@ -7048,7 +7355,8 @@
         "migration": "100.00"
       },
       "weighted_score": "57.00",
-      "status": "conditional"
+      "status": "conditional",
+      "commitment_dependency": null
     },
     {
       "candidate_id": "cost-1.1.3",
@@ -7155,7 +7463,7 @@
         "daily changed data not provided: change-driven backup and replication costs are unknown",
         "incremental snapshot retention 7 days",
         "workload network_traffic_gib_per_month treated as internet egress; free tier not applied",
-        "budget compared with the monthly infrastructure run-rate (operations and migration excluded)",
+        "budget compared per the workload's budget_period and budget_cost_view (default: monthly, amortized); operations and migration excluded",
         "Linux/UNIX price-list rows with 'No License required' (OS licence included in the hourly rate)"
       ],
       "tco": {
@@ -7163,6 +7471,8 @@
           "verified_public"
         ],
         "monthly_run_rate_known_usd": "1339.93",
+        "month_one_cash_known_usd": "1339.93",
+        "upfront_commitment_usd": "0.00",
         "run_rate_unknown_items": [
           "incremental snapshot storage",
           "internet egress"
@@ -7176,6 +7486,7 @@
             "one_time_usd": null,
             "commitment_months": 36,
             "in_run_rate": true,
+            "compute": true,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:Q3AFFCJEZTR989VK:reserved_3yr_no_upfront:hourly"
@@ -7191,6 +7502,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": true,
             "rate_ids": [
               "verified_public:eu-west-1:TXACT7E3PV6ZX2NM:storage"
@@ -7206,6 +7518,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:RC6HKYUDYUP35XBV:iops"
@@ -7221,6 +7534,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:RCDVGPFWPEZE4D4N:throughput"
@@ -7236,6 +7550,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": true,
             "rate_ids": [
               "verified_public:eu-west-1:UZ7N3QU3DRSU25FK:snapshot"
@@ -7251,6 +7566,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -7264,6 +7580,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -7277,6 +7594,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "0: Linux 'No License required' price rows",
@@ -7290,6 +7608,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": false,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -7303,6 +7622,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": false,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -7313,6 +7633,7 @@
           {
             "term_months": 36,
             "known_total_usd": "48237.47",
+            "amortized_known_total_usd": "48237.47",
             "by_category_usd": {
               "backup": "7372.80",
               "compute": "26225.34",
@@ -7331,6 +7652,7 @@
           {
             "term_months": 60,
             "known_total_usd": "80395.78",
+            "amortized_known_total_usd": "80395.78",
             "by_category_usd": {
               "backup": "12288.00",
               "compute": "43708.90",
@@ -7354,7 +7676,7 @@
           "daily changed data not provided: change-driven backup and replication costs are unknown",
           "incremental snapshot retention 7 days",
           "workload network_traffic_gib_per_month treated as internet egress; free tier not applied",
-          "budget compared with the monthly infrastructure run-rate (operations and migration excluded)",
+          "budget compared per the workload's budget_period and budget_cost_view (default: monthly, amortized); operations and migration excluded",
           "Linux/UNIX price-list rows with 'No License required' (OS licence included in the hourly rate)"
         ]
       },
@@ -7551,7 +7873,8 @@
         "migration": "100.00"
       },
       "weighted_score": "57.00",
-      "status": "conditional"
+      "status": "conditional",
+      "commitment_dependency": null
     },
     {
       "candidate_id": "cost-1.2.1",
@@ -7659,7 +7982,7 @@
         "daily changed data not provided: change-driven backup and replication costs are unknown",
         "incremental snapshot retention 7 days",
         "workload network_traffic_gib_per_month treated as internet egress; free tier not applied",
-        "budget compared with the monthly infrastructure run-rate (operations and migration excluded)",
+        "budget compared per the workload's budget_period and budget_cost_view (default: monthly, amortized); operations and migration excluded",
         "Linux/UNIX price-list rows with 'No License required' (OS licence included in the hourly rate)"
       ],
       "tco": {
@@ -7667,6 +7990,8 @@
           "verified_public"
         ],
         "monthly_run_rate_known_usd": "1129.53",
+        "month_one_cash_known_usd": "19262.45",
+        "upfront_commitment_usd": "18651.00",
         "run_rate_unknown_items": [
           "incremental snapshot storage",
           "internet egress"
@@ -7680,6 +8005,7 @@
             "one_time_usd": null,
             "commitment_months": 36,
             "in_run_rate": true,
+            "compute": true,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:6DEHNTN962NKGK97:reserved_3yr_all_upfront:hourly"
@@ -7695,6 +8021,7 @@
             "one_time_usd": "18651.00",
             "commitment_months": 36,
             "in_run_rate": true,
+            "compute": true,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:6DEHNTN962NKGK97:reserved_3yr_all_upfront:upfront"
@@ -7710,6 +8037,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": true,
             "rate_ids": [
               "verified_public:eu-west-1:TXACT7E3PV6ZX2NM:storage"
@@ -7725,6 +8053,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:RC6HKYUDYUP35XBV:iops"
@@ -7740,6 +8069,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:RCDVGPFWPEZE4D4N:throughput"
@@ -7755,6 +8085,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": true,
             "rate_ids": [
               "verified_public:eu-west-1:UZ7N3QU3DRSU25FK:snapshot"
@@ -7770,6 +8101,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -7783,6 +8115,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -7796,6 +8129,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "0: Linux 'No License required' price rows",
@@ -7809,6 +8143,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": false,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -7822,6 +8157,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": false,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -7832,6 +8168,7 @@
           {
             "term_months": 36,
             "known_total_usd": "40663.13",
+            "amortized_known_total_usd": "40663.13",
             "by_category_usd": {
               "backup": "7372.80",
               "compute": "18651.00",
@@ -7850,6 +8187,7 @@
           {
             "term_months": 60,
             "known_total_usd": "73988.88",
+            "amortized_known_total_usd": "67771.88",
             "by_category_usd": {
               "backup": "12288.00",
               "compute": "37302.00",
@@ -7873,7 +8211,7 @@
           "daily changed data not provided: change-driven backup and replication costs are unknown",
           "incremental snapshot retention 7 days",
           "workload network_traffic_gib_per_month treated as internet egress; free tier not applied",
-          "budget compared with the monthly infrastructure run-rate (operations and migration excluded)",
+          "budget compared per the workload's budget_period and budget_cost_view (default: monthly, amortized); operations and migration excluded",
           "Linux/UNIX price-list rows with 'No License required' (OS licence included in the hourly rate)"
         ]
       },
@@ -8070,7 +8408,8 @@
         "migration": "100.00"
       },
       "weighted_score": "57.00",
-      "status": "conditional"
+      "status": "conditional",
+      "commitment_dependency": null
     },
     {
       "candidate_id": "cost-1.2.2",
@@ -8177,7 +8516,7 @@
         "daily changed data not provided: change-driven backup and replication costs are unknown",
         "incremental snapshot retention 7 days",
         "workload network_traffic_gib_per_month treated as internet egress; free tier not applied",
-        "budget compared with the monthly infrastructure run-rate (operations and migration excluded)",
+        "budget compared per the workload's budget_period and budget_cost_view (default: monthly, amortized); operations and migration excluded",
         "Linux/UNIX price-list rows with 'No License required' (OS licence included in the hourly rate)"
       ],
       "tco": {
@@ -8185,6 +8524,8 @@
           "verified_public"
         ],
         "monthly_run_rate_known_usd": "1479.50",
+        "month_one_cash_known_usd": "1479.50",
+        "upfront_commitment_usd": "0.00",
         "run_rate_unknown_items": [
           "incremental snapshot storage",
           "internet egress"
@@ -8198,6 +8539,7 @@
             "one_time_usd": null,
             "commitment_months": 12,
             "in_run_rate": true,
+            "compute": true,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:6DEHNTN962NKGK97:reserved_1yr_no_upfront:hourly"
@@ -8213,6 +8555,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": true,
             "rate_ids": [
               "verified_public:eu-west-1:TXACT7E3PV6ZX2NM:storage"
@@ -8228,6 +8571,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:RC6HKYUDYUP35XBV:iops"
@@ -8243,6 +8587,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:RCDVGPFWPEZE4D4N:throughput"
@@ -8258,6 +8603,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": true,
             "rate_ids": [
               "verified_public:eu-west-1:UZ7N3QU3DRSU25FK:snapshot"
@@ -8273,6 +8619,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -8286,6 +8633,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -8299,6 +8647,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "0: Linux 'No License required' price rows",
@@ -8312,6 +8661,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": false,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -8325,6 +8675,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": false,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -8335,6 +8686,7 @@
           {
             "term_months": 36,
             "known_total_usd": "53261.94",
+            "amortized_known_total_usd": "53261.94",
             "by_category_usd": {
               "backup": "7372.80",
               "compute": "31249.81",
@@ -8353,6 +8705,7 @@
           {
             "term_months": 60,
             "known_total_usd": "88769.90",
+            "amortized_known_total_usd": "88769.90",
             "by_category_usd": {
               "backup": "12288.00",
               "compute": "52083.02",
@@ -8376,7 +8729,7 @@
           "daily changed data not provided: change-driven backup and replication costs are unknown",
           "incremental snapshot retention 7 days",
           "workload network_traffic_gib_per_month treated as internet egress; free tier not applied",
-          "budget compared with the monthly infrastructure run-rate (operations and migration excluded)",
+          "budget compared per the workload's budget_period and budget_cost_view (default: monthly, amortized); operations and migration excluded",
           "Linux/UNIX price-list rows with 'No License required' (OS licence included in the hourly rate)"
         ]
       },
@@ -8573,7 +8926,8 @@
         "migration": "100.00"
       },
       "weighted_score": "57.00",
-      "status": "conditional"
+      "status": "conditional",
+      "commitment_dependency": null
     },
     {
       "candidate_id": "cost-1.2.3",
@@ -8680,7 +9034,7 @@
         "daily changed data not provided: change-driven backup and replication costs are unknown",
         "incremental snapshot retention 7 days",
         "workload network_traffic_gib_per_month treated as internet egress; free tier not applied",
-        "budget compared with the monthly infrastructure run-rate (operations and migration excluded)",
+        "budget compared per the workload's budget_period and budget_cost_view (default: monthly, amortized); operations and migration excluded",
         "Linux/UNIX price-list rows with 'No License required' (OS licence included in the hourly rate)"
       ],
       "tco": {
@@ -8688,6 +9042,8 @@
           "verified_public"
         ],
         "monthly_run_rate_known_usd": "2209.27",
+        "month_one_cash_known_usd": "2209.27",
+        "upfront_commitment_usd": "0.00",
         "run_rate_unknown_items": [
           "incremental snapshot storage",
           "internet egress"
@@ -8701,6 +9057,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": true,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:Q3AFFCJEZTR989VK:on_demand:hourly"
@@ -8716,6 +9073,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": true,
             "rate_ids": [
               "verified_public:eu-west-1:TXACT7E3PV6ZX2NM:storage"
@@ -8731,6 +9089,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:RC6HKYUDYUP35XBV:iops"
@@ -8746,6 +9105,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:RCDVGPFWPEZE4D4N:throughput"
@@ -8761,6 +9121,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": true,
             "rate_ids": [
               "verified_public:eu-west-1:UZ7N3QU3DRSU25FK:snapshot"
@@ -8776,6 +9137,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -8789,6 +9151,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -8802,6 +9165,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "0: Linux 'No License required' price rows",
@@ -8815,6 +9179,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": false,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -8828,6 +9193,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": false,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -8838,6 +9204,7 @@
           {
             "term_months": 36,
             "known_total_usd": "79533.79",
+            "amortized_known_total_usd": "79533.79",
             "by_category_usd": {
               "backup": "7372.80",
               "compute": "57521.66",
@@ -8856,6 +9223,7 @@
           {
             "term_months": 60,
             "known_total_usd": "132556.32",
+            "amortized_known_total_usd": "132556.32",
             "by_category_usd": {
               "backup": "12288.00",
               "compute": "95869.44",
@@ -8879,7 +9247,7 @@
           "daily changed data not provided: change-driven backup and replication costs are unknown",
           "incremental snapshot retention 7 days",
           "workload network_traffic_gib_per_month treated as internet egress; free tier not applied",
-          "budget compared with the monthly infrastructure run-rate (operations and migration excluded)",
+          "budget compared per the workload's budget_period and budget_cost_view (default: monthly, amortized); operations and migration excluded",
           "Linux/UNIX price-list rows with 'No License required' (OS licence included in the hourly rate)"
         ]
       },
@@ -9076,7 +9444,8 @@
         "migration": "100.00"
       },
       "weighted_score": "52.28",
-      "status": "conditional"
+      "status": "conditional",
+      "commitment_dependency": null
     },
     {
       "candidate_id": "performance-1.2.1",
@@ -9183,7 +9552,7 @@
         "daily changed data not provided: change-driven backup and replication costs are unknown",
         "incremental snapshot retention 7 days",
         "workload network_traffic_gib_per_month treated as internet egress; free tier not applied",
-        "budget compared with the monthly infrastructure run-rate (operations and migration excluded)",
+        "budget compared per the workload's budget_period and budget_cost_view (default: monthly, amortized); operations and migration excluded",
         "Linux/UNIX price-list rows with 'No License required' (OS licence included in the hourly rate)"
       ],
       "tco": {
@@ -9191,6 +9560,8 @@
           "verified_public"
         ],
         "monthly_run_rate_known_usd": "1472.27",
+        "month_one_cash_known_usd": "1472.27",
+        "upfront_commitment_usd": "0.00",
         "run_rate_unknown_items": [
           "incremental snapshot storage",
           "internet egress"
@@ -9204,6 +9575,7 @@
             "one_time_usd": null,
             "commitment_months": 12,
             "in_run_rate": true,
+            "compute": true,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:APGPZTNQ6CESKCVJ:reserved_1yr_no_upfront:hourly"
@@ -9219,6 +9591,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": true,
             "rate_ids": [
               "verified_public:eu-west-1:TXACT7E3PV6ZX2NM:storage"
@@ -9234,6 +9607,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:RC6HKYUDYUP35XBV:iops"
@@ -9249,6 +9623,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:RCDVGPFWPEZE4D4N:throughput"
@@ -9264,6 +9639,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": true,
             "rate_ids": [
               "verified_public:eu-west-1:UZ7N3QU3DRSU25FK:snapshot"
@@ -9279,6 +9655,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -9292,6 +9669,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -9305,6 +9683,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "0: Linux 'No License required' price rows",
@@ -9318,6 +9697,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": false,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -9331,6 +9711,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": false,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -9341,6 +9722,7 @@
           {
             "term_months": 36,
             "known_total_usd": "53001.57",
+            "amortized_known_total_usd": "53001.57",
             "by_category_usd": {
               "backup": "7372.80",
               "compute": "29761.84",
@@ -9359,6 +9741,7 @@
           {
             "term_months": 60,
             "known_total_usd": "88335.94",
+            "amortized_known_total_usd": "88335.94",
             "by_category_usd": {
               "backup": "12288.00",
               "compute": "49603.06",
@@ -9382,7 +9765,7 @@
           "daily changed data not provided: change-driven backup and replication costs are unknown",
           "incremental snapshot retention 7 days",
           "workload network_traffic_gib_per_month treated as internet egress; free tier not applied",
-          "budget compared with the monthly infrastructure run-rate (operations and migration excluded)",
+          "budget compared per the workload's budget_period and budget_cost_view (default: monthly, amortized); operations and migration excluded",
           "Linux/UNIX price-list rows with 'No License required' (OS licence included in the hourly rate)"
         ]
       },
@@ -9579,7 +9962,8 @@
         "migration": "100.00"
       },
       "weighted_score": "82.00",
-      "status": "conditional"
+      "status": "conditional",
+      "commitment_dependency": null
     },
     {
       "candidate_id": "performance-1.2.2",
@@ -9686,7 +10070,7 @@
         "daily changed data not provided: change-driven backup and replication costs are unknown",
         "incremental snapshot retention 7 days",
         "workload network_traffic_gib_per_month treated as internet egress; free tier not applied",
-        "budget compared with the monthly infrastructure run-rate (operations and migration excluded)",
+        "budget compared per the workload's budget_period and budget_cost_view (default: monthly, amortized); operations and migration excluded",
         "Linux/UNIX price-list rows with 'No License required' (OS licence included in the hourly rate)"
       ],
       "tco": {
@@ -9694,6 +10078,8 @@
           "verified_public"
         ],
         "monthly_run_rate_known_usd": "1212.44",
+        "month_one_cash_known_usd": "1212.44",
+        "upfront_commitment_usd": "0.00",
         "run_rate_unknown_items": [
           "incremental snapshot storage",
           "internet egress"
@@ -9707,6 +10093,7 @@
             "one_time_usd": null,
             "commitment_months": 36,
             "in_run_rate": true,
+            "compute": true,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:APGPZTNQ6CESKCVJ:reserved_3yr_no_upfront:hourly"
@@ -9722,6 +10109,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": true,
             "rate_ids": [
               "verified_public:eu-west-1:TXACT7E3PV6ZX2NM:storage"
@@ -9737,6 +10125,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:RC6HKYUDYUP35XBV:iops"
@@ -9752,6 +10141,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:RCDVGPFWPEZE4D4N:throughput"
@@ -9767,6 +10157,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": true,
             "rate_ids": [
               "verified_public:eu-west-1:UZ7N3QU3DRSU25FK:snapshot"
@@ -9782,6 +10173,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -9795,6 +10187,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -9808,6 +10201,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "0: Linux 'No License required' price rows",
@@ -9821,6 +10215,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": false,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -9834,6 +10229,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": false,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -9844,6 +10240,7 @@
           {
             "term_months": 36,
             "known_total_usd": "43647.73",
+            "amortized_known_total_usd": "43647.73",
             "by_category_usd": {
               "backup": "7372.80",
               "compute": "20408.00",
@@ -9862,6 +10259,7 @@
           {
             "term_months": 60,
             "known_total_usd": "72746.21",
+            "amortized_known_total_usd": "72746.21",
             "by_category_usd": {
               "backup": "12288.00",
               "compute": "34013.33",
@@ -9885,7 +10283,7 @@
           "daily changed data not provided: change-driven backup and replication costs are unknown",
           "incremental snapshot retention 7 days",
           "workload network_traffic_gib_per_month treated as internet egress; free tier not applied",
-          "budget compared with the monthly infrastructure run-rate (operations and migration excluded)",
+          "budget compared per the workload's budget_period and budget_cost_view (default: monthly, amortized); operations and migration excluded",
           "Linux/UNIX price-list rows with 'No License required' (OS licence included in the hourly rate)"
         ]
       },
@@ -10082,7 +10480,8 @@
         "migration": "100.00"
       },
       "weighted_score": "82.00",
-      "status": "conditional"
+      "status": "conditional",
+      "commitment_dependency": null
     },
     {
       "candidate_id": "performance-1.2.3",
@@ -10189,7 +10588,7 @@
         "daily changed data not provided: change-driven backup and replication costs are unknown",
         "incremental snapshot retention 7 days",
         "workload network_traffic_gib_per_month treated as internet egress; free tier not applied",
-        "budget compared with the monthly infrastructure run-rate (operations and migration excluded)",
+        "budget compared per the workload's budget_period and budget_cost_view (default: monthly, amortized); operations and migration excluded",
         "Linux/UNIX price-list rows with 'No License required' (OS licence included in the hourly rate)"
       ],
       "tco": {
@@ -10197,6 +10596,8 @@
           "verified_public"
         ],
         "monthly_run_rate_known_usd": "1957.80",
+        "month_one_cash_known_usd": "1957.80",
+        "upfront_commitment_usd": "0.00",
         "run_rate_unknown_items": [
           "incremental snapshot storage",
           "internet egress"
@@ -10210,6 +10611,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": true,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:6DEHNTN962NKGK97:on_demand:hourly"
@@ -10225,6 +10627,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": true,
             "rate_ids": [
               "verified_public:eu-west-1:TXACT7E3PV6ZX2NM:storage"
@@ -10240,6 +10643,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:RC6HKYUDYUP35XBV:iops"
@@ -10255,6 +10659,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:RCDVGPFWPEZE4D4N:throughput"
@@ -10270,6 +10675,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": true,
             "rate_ids": [
               "verified_public:eu-west-1:UZ7N3QU3DRSU25FK:snapshot"
@@ -10285,6 +10691,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -10298,6 +10705,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -10311,6 +10719,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "0: Linux 'No License required' price rows",
@@ -10324,6 +10733,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": false,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -10337,6 +10747,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": false,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -10347,6 +10758,7 @@
           {
             "term_months": 36,
             "known_total_usd": "70480.66",
+            "amortized_known_total_usd": "70480.66",
             "by_category_usd": {
               "backup": "7372.80",
               "compute": "47240.93",
@@ -10365,6 +10777,7 @@
           {
             "term_months": 60,
             "known_total_usd": "117467.76",
+            "amortized_known_total_usd": "117467.76",
             "by_category_usd": {
               "backup": "12288.00",
               "compute": "78734.88",
@@ -10388,7 +10801,7 @@
           "daily changed data not provided: change-driven backup and replication costs are unknown",
           "incremental snapshot retention 7 days",
           "workload network_traffic_gib_per_month treated as internet egress; free tier not applied",
-          "budget compared with the monthly infrastructure run-rate (operations and migration excluded)",
+          "budget compared per the workload's budget_period and budget_cost_view (default: monthly, amortized); operations and migration excluded",
           "Linux/UNIX price-list rows with 'No License required' (OS licence included in the hourly rate)"
         ]
       },
@@ -10585,7 +10998,8 @@
         "migration": "100.00"
       },
       "weighted_score": "80.52",
-      "status": "conditional"
+      "status": "conditional",
+      "commitment_dependency": null
     },
     {
       "candidate_id": "performance-1.3.1",
@@ -10692,7 +11106,7 @@
         "daily changed data not provided: change-driven backup and replication costs are unknown",
         "incremental snapshot retention 7 days",
         "workload network_traffic_gib_per_month treated as internet egress; free tier not applied",
-        "budget compared with the monthly infrastructure run-rate (operations and migration excluded)",
+        "budget compared per the workload's budget_period and budget_cost_view (default: monthly, amortized); operations and migration excluded",
         "Linux/UNIX price-list rows with 'No License required' (OS licence included in the hourly rate)"
       ],
       "tco": {
@@ -10700,6 +11114,8 @@
           "verified_public"
         ],
         "monthly_run_rate_known_usd": "1686.27",
+        "month_one_cash_known_usd": "1686.27",
+        "upfront_commitment_usd": "0.00",
         "run_rate_unknown_items": [
           "incremental snapshot storage",
           "internet egress"
@@ -10713,6 +11129,7 @@
             "one_time_usd": null,
             "commitment_months": 12,
             "in_run_rate": true,
+            "compute": true,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:Q3AFFCJEZTR989VK:reserved_1yr_no_upfront:hourly"
@@ -10728,6 +11145,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": true,
             "rate_ids": [
               "verified_public:eu-west-1:TXACT7E3PV6ZX2NM:storage"
@@ -10743,6 +11161,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:RC6HKYUDYUP35XBV:iops"
@@ -10758,6 +11177,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:RCDVGPFWPEZE4D4N:throughput"
@@ -10773,6 +11193,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": true,
             "rate_ids": [
               "verified_public:eu-west-1:UZ7N3QU3DRSU25FK:snapshot"
@@ -10788,6 +11209,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -10801,6 +11223,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -10814,6 +11237,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "0: Linux 'No License required' price rows",
@@ -10827,6 +11251,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": false,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -10840,6 +11265,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": false,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -10850,6 +11276,7 @@
           {
             "term_months": 36,
             "known_total_usd": "60705.65",
+            "amortized_known_total_usd": "60705.65",
             "by_category_usd": {
               "backup": "7372.80",
               "compute": "38079.72",
@@ -10868,6 +11295,7 @@
           {
             "term_months": 60,
             "known_total_usd": "101176.08",
+            "amortized_known_total_usd": "101176.08",
             "by_category_usd": {
               "backup": "12288.00",
               "compute": "63466.20",
@@ -10891,7 +11319,7 @@
           "daily changed data not provided: change-driven backup and replication costs are unknown",
           "incremental snapshot retention 7 days",
           "workload network_traffic_gib_per_month treated as internet egress; free tier not applied",
-          "budget compared with the monthly infrastructure run-rate (operations and migration excluded)",
+          "budget compared per the workload's budget_period and budget_cost_view (default: monthly, amortized); operations and migration excluded",
           "Linux/UNIX price-list rows with 'No License required' (OS licence included in the hourly rate)"
         ]
       },
@@ -11088,7 +11516,8 @@
         "migration": "100.00"
       },
       "weighted_score": "69.50",
-      "status": "conditional"
+      "status": "conditional",
+      "commitment_dependency": null
     },
     {
       "candidate_id": "performance-1.3.2",
@@ -11195,7 +11624,7 @@
         "daily changed data not provided: change-driven backup and replication costs are unknown",
         "incremental snapshot retention 7 days",
         "workload network_traffic_gib_per_month treated as internet egress; free tier not applied",
-        "budget compared with the monthly infrastructure run-rate (operations and migration excluded)",
+        "budget compared per the workload's budget_period and budget_cost_view (default: monthly, amortized); operations and migration excluded",
         "Linux/UNIX price-list rows with 'No License required' (OS licence included in the hourly rate)"
       ],
       "tco": {
@@ -11203,6 +11632,8 @@
           "verified_public"
         ],
         "monthly_run_rate_known_usd": "1356.98",
+        "month_one_cash_known_usd": "1356.98",
+        "upfront_commitment_usd": "0.00",
         "run_rate_unknown_items": [
           "incremental snapshot storage",
           "internet egress"
@@ -11216,6 +11647,7 @@
             "one_time_usd": null,
             "commitment_months": 36,
             "in_run_rate": true,
+            "compute": true,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:Q3AFFCJEZTR989VK:reserved_3yr_no_upfront:hourly"
@@ -11231,6 +11663,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": true,
             "rate_ids": [
               "verified_public:eu-west-1:TXACT7E3PV6ZX2NM:storage"
@@ -11246,6 +11679,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:RC6HKYUDYUP35XBV:iops"
@@ -11261,6 +11695,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:RCDVGPFWPEZE4D4N:throughput"
@@ -11276,6 +11711,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": true,
             "rate_ids": [
               "verified_public:eu-west-1:UZ7N3QU3DRSU25FK:snapshot"
@@ -11291,6 +11727,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -11304,6 +11741,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -11317,6 +11755,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "0: Linux 'No License required' price rows",
@@ -11330,6 +11769,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": false,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -11343,6 +11783,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": false,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -11353,6 +11794,7 @@
           {
             "term_months": 36,
             "known_total_usd": "48851.27",
+            "amortized_known_total_usd": "48851.27",
             "by_category_usd": {
               "backup": "7372.80",
               "compute": "26225.34",
@@ -11371,6 +11813,7 @@
           {
             "term_months": 60,
             "known_total_usd": "81418.78",
+            "amortized_known_total_usd": "81418.78",
             "by_category_usd": {
               "backup": "12288.00",
               "compute": "43708.90",
@@ -11394,7 +11837,7 @@
           "daily changed data not provided: change-driven backup and replication costs are unknown",
           "incremental snapshot retention 7 days",
           "workload network_traffic_gib_per_month treated as internet egress; free tier not applied",
-          "budget compared with the monthly infrastructure run-rate (operations and migration excluded)",
+          "budget compared per the workload's budget_period and budget_cost_view (default: monthly, amortized); operations and migration excluded",
           "Linux/UNIX price-list rows with 'No License required' (OS licence included in the hourly rate)"
         ]
       },
@@ -11591,7 +12034,8 @@
         "migration": "100.00"
       },
       "weighted_score": "69.50",
-      "status": "conditional"
+      "status": "conditional",
+      "commitment_dependency": null
     },
     {
       "candidate_id": "balanced-resilience-1.1.1",
@@ -11699,7 +12143,7 @@
         "daily changed data not provided: change-driven backup and replication costs are unknown",
         "incremental snapshot retention 7 days",
         "workload network_traffic_gib_per_month treated as internet egress; free tier not applied",
-        "budget compared with the monthly infrastructure run-rate (operations and migration excluded)",
+        "budget compared per the workload's budget_period and budget_cost_view (default: monthly, amortized); operations and migration excluded",
         "Linux/UNIX price-list rows with 'No License required' (OS licence included in the hourly rate)"
       ],
       "tco": {
@@ -11707,6 +12151,8 @@
           "verified_public"
         ],
         "monthly_run_rate_known_usd": "2185.97",
+        "month_one_cash_known_usd": "2185.97",
+        "upfront_commitment_usd": "0.00",
         "run_rate_unknown_items": [
           "incremental snapshot storage",
           "cross-AZ replication transfer (charged in and out)",
@@ -11721,6 +12167,7 @@
             "one_time_usd": null,
             "commitment_months": 36,
             "in_run_rate": true,
+            "compute": true,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:APGPZTNQ6CESKCVJ:reserved_3yr_no_upfront:hourly"
@@ -11736,6 +12183,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": true,
             "rate_ids": [
               "verified_public:eu-west-1:TXACT7E3PV6ZX2NM:storage"
@@ -11751,6 +12199,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:RC6HKYUDYUP35XBV:iops"
@@ -11766,6 +12215,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:RCDVGPFWPEZE4D4N:throughput"
@@ -11781,6 +12231,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": true,
             "rate_ids": [
               "verified_public:eu-west-1:UZ7N3QU3DRSU25FK:snapshot"
@@ -11796,6 +12247,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -11809,6 +12261,7 @@
             "one_time_usd": null,
             "commitment_months": 36,
             "in_run_rate": true,
+            "compute": true,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:APGPZTNQ6CESKCVJ:reserved_3yr_no_upfront:hourly"
@@ -11824,6 +12277,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": true,
             "rate_ids": [
               "verified_public:eu-west-1:TXACT7E3PV6ZX2NM:storage"
@@ -11839,6 +12293,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:RC6HKYUDYUP35XBV:iops"
@@ -11854,6 +12309,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:RCDVGPFWPEZE4D4N:throughput"
@@ -11869,6 +12325,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -11882,6 +12339,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -11895,6 +12353,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "0: Linux 'No License required' price rows",
@@ -11908,6 +12367,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": false,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -11921,6 +12381,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": false,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -11931,6 +12392,7 @@
           {
             "term_months": 36,
             "known_total_usd": "78695.05",
+            "amortized_known_total_usd": "78695.05",
             "by_category_usd": {
               "backup": "7372.80",
               "compute": "20408.00",
@@ -11951,6 +12413,7 @@
           {
             "term_months": 60,
             "known_total_usd": "131158.42",
+            "amortized_known_total_usd": "131158.42",
             "by_category_usd": {
               "backup": "12288.00",
               "compute": "34013.33",
@@ -11976,7 +12439,7 @@
           "daily changed data not provided: change-driven backup and replication costs are unknown",
           "incremental snapshot retention 7 days",
           "workload network_traffic_gib_per_month treated as internet egress; free tier not applied",
-          "budget compared with the monthly infrastructure run-rate (operations and migration excluded)",
+          "budget compared per the workload's budget_period and budget_cost_view (default: monthly, amortized); operations and migration excluded",
           "Linux/UNIX price-list rows with 'No License required' (OS licence included in the hourly rate)"
         ]
       },
@@ -12173,7 +12636,8 @@
         "migration": "100.00"
       },
       "weighted_score": "72.04",
-      "status": "conditional"
+      "status": "conditional",
+      "commitment_dependency": null
     },
     {
       "candidate_id": "balanced-resilience-1.1.2",
@@ -12281,7 +12745,7 @@
         "daily changed data not provided: change-driven backup and replication costs are unknown",
         "incremental snapshot retention 7 days",
         "workload network_traffic_gib_per_month treated as internet egress; free tier not applied",
-        "budget compared with the monthly infrastructure run-rate (operations and migration excluded)",
+        "budget compared per the workload's budget_period and budget_cost_view (default: monthly, amortized); operations and migration excluded",
         "Linux/UNIX price-list rows with 'No License required' (OS licence included in the hourly rate)"
       ],
       "tco": {
@@ -12289,6 +12753,8 @@
           "verified_public"
         ],
         "monthly_run_rate_known_usd": "3551.72",
+        "month_one_cash_known_usd": "3551.72",
+        "upfront_commitment_usd": "0.00",
         "run_rate_unknown_items": [
           "incremental snapshot storage",
           "cross-AZ replication transfer (charged in and out)",
@@ -12303,6 +12769,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": true,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:APGPZTNQ6CESKCVJ:on_demand:hourly"
@@ -12318,6 +12785,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": true,
             "rate_ids": [
               "verified_public:eu-west-1:TXACT7E3PV6ZX2NM:storage"
@@ -12333,6 +12801,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:RC6HKYUDYUP35XBV:iops"
@@ -12348,6 +12817,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:RCDVGPFWPEZE4D4N:throughput"
@@ -12363,6 +12833,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": true,
             "rate_ids": [
               "verified_public:eu-west-1:UZ7N3QU3DRSU25FK:snapshot"
@@ -12378,6 +12849,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -12391,6 +12863,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": true,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:APGPZTNQ6CESKCVJ:on_demand:hourly"
@@ -12406,6 +12879,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": true,
             "rate_ids": [
               "verified_public:eu-west-1:TXACT7E3PV6ZX2NM:storage"
@@ -12421,6 +12895,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:RC6HKYUDYUP35XBV:iops"
@@ -12436,6 +12911,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:RCDVGPFWPEZE4D4N:throughput"
@@ -12451,6 +12927,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -12464,6 +12941,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -12477,6 +12955,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "0: Linux 'No License required' price rows",
@@ -12490,6 +12969,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": false,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -12503,6 +12983,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": false,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -12513,6 +12994,7 @@
           {
             "term_months": 36,
             "known_total_usd": "127861.78",
+            "amortized_known_total_usd": "127861.78",
             "by_category_usd": {
               "backup": "7372.80",
               "compute": "44991.36",
@@ -12533,6 +13015,7 @@
           {
             "term_months": 60,
             "known_total_usd": "213102.96",
+            "amortized_known_total_usd": "213102.96",
             "by_category_usd": {
               "backup": "12288.00",
               "compute": "74985.60",
@@ -12558,7 +13041,7 @@
           "daily changed data not provided: change-driven backup and replication costs are unknown",
           "incremental snapshot retention 7 days",
           "workload network_traffic_gib_per_month treated as internet egress; free tier not applied",
-          "budget compared with the monthly infrastructure run-rate (operations and migration excluded)",
+          "budget compared per the workload's budget_period and budget_cost_view (default: monthly, amortized); operations and migration excluded",
           "Linux/UNIX price-list rows with 'No License required' (OS licence included in the hourly rate)"
         ]
       },
@@ -12755,7 +13238,8 @@
         "migration": "100.00"
       },
       "weighted_score": "62.22",
-      "status": "conditional"
+      "status": "conditional",
+      "commitment_dependency": null
     },
     {
       "candidate_id": "balanced-resilience-1.1.3",
@@ -12863,7 +13347,7 @@
         "daily changed data not provided: change-driven backup and replication costs are unknown",
         "incremental snapshot retention 7 days",
         "workload network_traffic_gib_per_month treated as internet egress; free tier not applied",
-        "budget compared with the monthly infrastructure run-rate (operations and migration excluded)",
+        "budget compared per the workload's budget_period and budget_cost_view (default: monthly, amortized); operations and migration excluded",
         "Linux/UNIX price-list rows with 'No License required' (OS licence included in the hourly rate)"
       ],
       "tco": {
@@ -12871,6 +13355,8 @@
           "verified_public"
         ],
         "monthly_run_rate_known_usd": "2705.63",
+        "month_one_cash_known_usd": "2705.63",
+        "upfront_commitment_usd": "0.00",
         "run_rate_unknown_items": [
           "incremental snapshot storage",
           "cross-AZ replication transfer (charged in and out)",
@@ -12885,6 +13371,7 @@
             "one_time_usd": null,
             "commitment_months": 12,
             "in_run_rate": true,
+            "compute": true,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:APGPZTNQ6CESKCVJ:reserved_1yr_no_upfront:hourly"
@@ -12900,6 +13387,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": true,
             "rate_ids": [
               "verified_public:eu-west-1:TXACT7E3PV6ZX2NM:storage"
@@ -12915,6 +13403,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:RC6HKYUDYUP35XBV:iops"
@@ -12930,6 +13419,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:RCDVGPFWPEZE4D4N:throughput"
@@ -12945,6 +13435,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": true,
             "rate_ids": [
               "verified_public:eu-west-1:UZ7N3QU3DRSU25FK:snapshot"
@@ -12960,6 +13451,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -12973,6 +13465,7 @@
             "one_time_usd": null,
             "commitment_months": 12,
             "in_run_rate": true,
+            "compute": true,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:APGPZTNQ6CESKCVJ:reserved_1yr_no_upfront:hourly"
@@ -12988,6 +13481,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": true,
             "rate_ids": [
               "verified_public:eu-west-1:TXACT7E3PV6ZX2NM:storage"
@@ -13003,6 +13497,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:RC6HKYUDYUP35XBV:iops"
@@ -13018,6 +13513,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:RCDVGPFWPEZE4D4N:throughput"
@@ -13033,6 +13529,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -13046,6 +13543,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -13059,6 +13557,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "0: Linux 'No License required' price rows",
@@ -13072,6 +13571,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": false,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -13085,6 +13585,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": false,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -13095,6 +13596,7 @@
           {
             "term_months": 36,
             "known_total_usd": "97402.74",
+            "amortized_known_total_usd": "97402.74",
             "by_category_usd": {
               "backup": "7372.80",
               "compute": "29761.84",
@@ -13115,6 +13617,7 @@
           {
             "term_months": 60,
             "known_total_usd": "162337.88",
+            "amortized_known_total_usd": "162337.88",
             "by_category_usd": {
               "backup": "12288.00",
               "compute": "49603.06",
@@ -13140,7 +13643,7 @@
           "daily changed data not provided: change-driven backup and replication costs are unknown",
           "incremental snapshot retention 7 days",
           "workload network_traffic_gib_per_month treated as internet egress; free tier not applied",
-          "budget compared with the monthly infrastructure run-rate (operations and migration excluded)",
+          "budget compared per the workload's budget_period and budget_cost_view (default: monthly, amortized); operations and migration excluded",
           "Linux/UNIX price-list rows with 'No License required' (OS licence included in the hourly rate)"
         ]
       },
@@ -13337,7 +13840,8 @@
         "migration": "100.00"
       },
       "weighted_score": "67.14",
-      "status": "conditional"
+      "status": "conditional",
+      "commitment_dependency": null
     },
     {
       "candidate_id": "balanced-resilience-1.2.1",
@@ -13445,7 +13949,7 @@
         "daily changed data not provided: change-driven backup and replication costs are unknown",
         "incremental snapshot retention 7 days",
         "workload network_traffic_gib_per_month treated as internet egress; free tier not applied",
-        "budget compared with the monthly infrastructure run-rate (operations and migration excluded)",
+        "budget compared per the workload's budget_period and budget_cost_view (default: monthly, amortized); operations and migration excluded",
         "Linux/UNIX price-list rows with 'No License required' (OS licence included in the hourly rate)"
       ],
       "tco": {
@@ -13453,6 +13957,8 @@
           "verified_public"
         ],
         "monthly_run_rate_known_usd": "2208.57",
+        "month_one_cash_known_usd": "2208.57",
+        "upfront_commitment_usd": "0.00",
         "run_rate_unknown_items": [
           "incremental snapshot storage",
           "cross-AZ replication transfer (charged in and out)",
@@ -13467,6 +13973,7 @@
             "one_time_usd": null,
             "commitment_months": 36,
             "in_run_rate": true,
+            "compute": true,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:6DEHNTN962NKGK97:reserved_3yr_no_upfront:hourly"
@@ -13482,6 +13989,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": true,
             "rate_ids": [
               "verified_public:eu-west-1:TXACT7E3PV6ZX2NM:storage"
@@ -13497,6 +14005,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:RC6HKYUDYUP35XBV:iops"
@@ -13512,6 +14021,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:RCDVGPFWPEZE4D4N:throughput"
@@ -13527,6 +14037,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": true,
             "rate_ids": [
               "verified_public:eu-west-1:UZ7N3QU3DRSU25FK:snapshot"
@@ -13542,6 +14053,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -13555,6 +14067,7 @@
             "one_time_usd": null,
             "commitment_months": 36,
             "in_run_rate": true,
+            "compute": true,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:6DEHNTN962NKGK97:reserved_3yr_no_upfront:hourly"
@@ -13570,6 +14083,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": true,
             "rate_ids": [
               "verified_public:eu-west-1:TXACT7E3PV6ZX2NM:storage"
@@ -13585,6 +14099,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:RC6HKYUDYUP35XBV:iops"
@@ -13600,6 +14115,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:RCDVGPFWPEZE4D4N:throughput"
@@ -13615,6 +14131,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -13628,6 +14145,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -13641,6 +14159,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "0: Linux 'No License required' price rows",
@@ -13654,6 +14173,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": false,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -13667,6 +14187,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": false,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -13677,6 +14198,7 @@
           {
             "term_months": 36,
             "known_total_usd": "79508.36",
+            "amortized_known_total_usd": "79508.36",
             "by_category_usd": {
               "backup": "7372.80",
               "compute": "21428.45",
@@ -13697,6 +14219,7 @@
           {
             "term_months": 60,
             "known_total_usd": "132513.92",
+            "amortized_known_total_usd": "132513.92",
             "by_category_usd": {
               "backup": "12288.00",
               "compute": "35714.08",
@@ -13722,7 +14245,7 @@
           "daily changed data not provided: change-driven backup and replication costs are unknown",
           "incremental snapshot retention 7 days",
           "workload network_traffic_gib_per_month treated as internet egress; free tier not applied",
-          "budget compared with the monthly infrastructure run-rate (operations and migration excluded)",
+          "budget compared per the workload's budget_period and budget_cost_view (default: monthly, amortized); operations and migration excluded",
           "Linux/UNIX price-list rows with 'No License required' (OS licence included in the hourly rate)"
         ]
       },
@@ -13919,7 +14442,8 @@
         "migration": "100.00"
       },
       "weighted_score": "59.28",
-      "status": "conditional"
+      "status": "conditional",
+      "commitment_dependency": null
     },
     {
       "candidate_id": "balanced-resilience-1.2.2",
@@ -14027,7 +14551,7 @@
         "daily changed data not provided: change-driven backup and replication costs are unknown",
         "incremental snapshot retention 7 days",
         "workload network_traffic_gib_per_month treated as internet egress; free tier not applied",
-        "budget compared with the monthly infrastructure run-rate (operations and migration excluded)",
+        "budget compared per the workload's budget_period and budget_cost_view (default: monthly, amortized); operations and migration excluded",
         "Linux/UNIX price-list rows with 'No License required' (OS licence included in the hourly rate)"
       ],
       "tco": {
@@ -14035,6 +14559,8 @@
           "verified_public"
         ],
         "monthly_run_rate_known_usd": "3642.59",
+        "month_one_cash_known_usd": "3642.59",
+        "upfront_commitment_usd": "0.00",
         "run_rate_unknown_items": [
           "incremental snapshot storage",
           "cross-AZ replication transfer (charged in and out)",
@@ -14049,6 +14575,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": true,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:6DEHNTN962NKGK97:on_demand:hourly"
@@ -14064,6 +14591,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": true,
             "rate_ids": [
               "verified_public:eu-west-1:TXACT7E3PV6ZX2NM:storage"
@@ -14079,6 +14607,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:RC6HKYUDYUP35XBV:iops"
@@ -14094,6 +14623,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:RCDVGPFWPEZE4D4N:throughput"
@@ -14109,6 +14639,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": true,
             "rate_ids": [
               "verified_public:eu-west-1:UZ7N3QU3DRSU25FK:snapshot"
@@ -14124,6 +14655,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -14137,6 +14669,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": true,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:6DEHNTN962NKGK97:on_demand:hourly"
@@ -14152,6 +14685,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": true,
             "rate_ids": [
               "verified_public:eu-west-1:TXACT7E3PV6ZX2NM:storage"
@@ -14167,6 +14701,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:RC6HKYUDYUP35XBV:iops"
@@ -14182,6 +14717,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:RCDVGPFWPEZE4D4N:throughput"
@@ -14197,6 +14733,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -14210,6 +14747,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -14223,6 +14761,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "0: Linux 'No License required' price rows",
@@ -14236,6 +14775,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": false,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -14249,6 +14789,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": false,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -14259,6 +14800,7 @@
           {
             "term_months": 36,
             "known_total_usd": "131133.32",
+            "amortized_known_total_usd": "131133.32",
             "by_category_usd": {
               "backup": "7372.80",
               "compute": "47240.93",
@@ -14279,6 +14821,7 @@
           {
             "term_months": 60,
             "known_total_usd": "218555.52",
+            "amortized_known_total_usd": "218555.52",
             "by_category_usd": {
               "backup": "12288.00",
               "compute": "78734.88",
@@ -14304,7 +14847,7 @@
           "daily changed data not provided: change-driven backup and replication costs are unknown",
           "incremental snapshot retention 7 days",
           "workload network_traffic_gib_per_month treated as internet egress; free tier not applied",
-          "budget compared with the monthly infrastructure run-rate (operations and migration excluded)",
+          "budget compared per the workload's budget_period and budget_cost_view (default: monthly, amortized); operations and migration excluded",
           "Linux/UNIX price-list rows with 'No License required' (OS licence included in the hourly rate)"
         ]
       },
@@ -14501,7 +15044,8 @@
         "migration": "100.00"
       },
       "weighted_score": "49.33",
-      "status": "conditional"
+      "status": "conditional",
+      "commitment_dependency": null
     },
     {
       "candidate_id": "balanced-resilience-1.2.3",
@@ -14609,7 +15153,7 @@
         "daily changed data not provided: change-driven backup and replication costs are unknown",
         "incremental snapshot retention 7 days",
         "workload network_traffic_gib_per_month treated as internet egress; free tier not applied",
-        "budget compared with the monthly infrastructure run-rate (operations and migration excluded)",
+        "budget compared per the workload's budget_period and budget_cost_view (default: monthly, amortized); operations and migration excluded",
         "Linux/UNIX price-list rows with 'No License required' (OS licence included in the hourly rate)"
       ],
       "tco": {
@@ -14617,6 +15161,8 @@
           "verified_public"
         ],
         "monthly_run_rate_known_usd": "2754.20",
+        "month_one_cash_known_usd": "2754.20",
+        "upfront_commitment_usd": "0.00",
         "run_rate_unknown_items": [
           "incremental snapshot storage",
           "cross-AZ replication transfer (charged in and out)",
@@ -14631,6 +15177,7 @@
             "one_time_usd": null,
             "commitment_months": 12,
             "in_run_rate": true,
+            "compute": true,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:6DEHNTN962NKGK97:reserved_1yr_no_upfront:hourly"
@@ -14646,6 +15193,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": true,
             "rate_ids": [
               "verified_public:eu-west-1:TXACT7E3PV6ZX2NM:storage"
@@ -14661,6 +15209,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:RC6HKYUDYUP35XBV:iops"
@@ -14676,6 +15225,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:RCDVGPFWPEZE4D4N:throughput"
@@ -14691,6 +15241,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": true,
             "rate_ids": [
               "verified_public:eu-west-1:UZ7N3QU3DRSU25FK:snapshot"
@@ -14706,6 +15257,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -14719,6 +15271,7 @@
             "one_time_usd": null,
             "commitment_months": 12,
             "in_run_rate": true,
+            "compute": true,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:6DEHNTN962NKGK97:reserved_1yr_no_upfront:hourly"
@@ -14734,6 +15287,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": true,
             "rate_ids": [
               "verified_public:eu-west-1:TXACT7E3PV6ZX2NM:storage"
@@ -14749,6 +15303,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:RC6HKYUDYUP35XBV:iops"
@@ -14764,6 +15319,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [
               "verified_public:eu-west-1:RCDVGPFWPEZE4D4N:throughput"
@@ -14779,6 +15335,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -14792,6 +15349,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -14805,6 +15363,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": true,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "0: Linux 'No License required' price rows",
@@ -14818,6 +15377,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": false,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -14831,6 +15391,7 @@
             "one_time_usd": null,
             "commitment_months": null,
             "in_run_rate": false,
+            "compute": false,
             "grows_with_storage": false,
             "rate_ids": [],
             "formula": "not calculable",
@@ -14841,6 +15402,7 @@
           {
             "term_months": 36,
             "known_total_usd": "99151.08",
+            "amortized_known_total_usd": "99151.08",
             "by_category_usd": {
               "backup": "7372.80",
               "compute": "31249.81",
@@ -14861,6 +15423,7 @@
           {
             "term_months": 60,
             "known_total_usd": "165251.80",
+            "amortized_known_total_usd": "165251.80",
             "by_category_usd": {
               "backup": "12288.00",
               "compute": "52083.02",
@@ -14886,7 +15449,7 @@
           "daily changed data not provided: change-driven backup and replication costs are unknown",
           "incremental snapshot retention 7 days",
           "workload network_traffic_gib_per_month treated as internet egress; free tier not applied",
-          "budget compared with the monthly infrastructure run-rate (operations and migration excluded)",
+          "budget compared per the workload's budget_period and budget_cost_view (default: monthly, amortized); operations and migration excluded",
           "Linux/UNIX price-list rows with 'No License required' (OS licence included in the hourly rate)"
         ]
       },
@@ -15083,7 +15646,8 @@
         "migration": "100.00"
       },
       "weighted_score": "54.27",
-      "status": "conditional"
+      "status": "conditional",
+      "commitment_dependency": null
     }
   ]
 }
