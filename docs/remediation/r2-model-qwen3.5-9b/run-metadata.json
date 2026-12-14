@@ -1,0 +1,46 @@
+{
+  "model": "qwen3.5:9b",
+  "model_digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+  "model_details": {
+    "parent_model": "model.gguf",
+    "format": "gguf",
+    "family": "qwen35",
+    "families": [
+      "qwen35"
+    ],
+    "parameter_size": "9.0B",
+    "quantization_level": "Q4_K_M",
+    "runner": "llamacpp"
+  },
+  "ollama_version": "0.40.22",
+  "ollama_base_url": "http://127.0.0.1:11434",
+  "gpu": "Tesla T4, 15360 MiB, 580.82.07",
+  "git_commit": "288b02eeaf40507cd322ca783df969841c3b27d3",
+  "git_branch": "feature/r2-architecture-tco",
+  "python": "3.13.18",
+  "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+  "colab": true,
+  "started_utc": "2026-12-14T11:12:15.654344+00:00",
+  "price_snapshot": {
+    "basis": "verified_public",
+    "regions": {
+      "us-east-1": {
+        "ec2_version": "20261211174825",
+        "ec2_sha256": "a00702e761b209c73aec41f76f3071fdbd8051daad67d7767ad916305abdaca6",
+        "retrieval_date": "2026-12-14"
+      },
+      "us-west-2": {
+        "ec2_version": "20261211174825",
+        "ec2_sha256": "f6f1e3cd0e208ae5820e159df369dae58a5b5c2d1e1ce8e8e54218e8eb391654",
+        "retrieval_date": "2026-12-14"
+      },
+      "eu-west-1": {
+        "ec2_version": "20261211174825",
+        "ec2_sha256": "b8ab2ee5cd2cfe01b8828bf33789ea83a01ac11fe533a6aebe5e7c5a8ad3998e",
+        "retrieval_date": "2026-12-14"
+      }
+    }
+  },
+  "daily_change_percent": null,
+  "finished_utc": "2026-12-14T11:19:27.374190+00:00"
+}

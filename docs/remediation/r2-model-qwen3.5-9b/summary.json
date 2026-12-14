@@ -1,0 +1,261 @@
+[
+  {
+    "workload": "storage",
+    "search_status": "completed",
+    "search_best": {
+      "cost": "cost-1.1.1 (conditional)",
+      "performance": null,
+      "balanced-resilience": null
+    },
+    "status": "completed",
+    "rounds": 2,
+    "proposals": 6,
+    "accepted": 2,
+    "rejected": 4,
+    "evaluated_non_infeasible": 0,
+    "improved_profiles": [],
+    "on_combined_pareto_front": [],
+    "model_latency_ms_total": 290805,
+    "model_tokens_total": 9244,
+    "comparison": [
+      {
+        "candidate_id": "model-r1-1",
+        "profile": "performance",
+        "status": "infeasible",
+        "weighted_score": "82.00",
+        "search_best_id": null,
+        "search_best_status": null,
+        "search_best_weighted_score": null,
+        "improves_search_best": false,
+        "on_combined_pareto_front": false
+      },
+      {
+        "candidate_id": "model-r2-2",
+        "profile": "performance",
+        "status": "infeasible",
+        "weighted_score": "67.00",
+        "search_best_id": null,
+        "search_best_status": null,
+        "search_best_weighted_score": null,
+        "improves_search_best": false,
+        "on_combined_pareto_front": false
+      }
+    ],
+    "rejections": [
+      "multi_az_cross_region_backup needs dr_region set to a different allowed, priced region ['us-east-1']",
+      "configuration already evaluated as cost-1.1.1",
+      "configuration already evaluated as cost-1.2.1",
+      "multi_az_cross_region_backup needs dr_region set to a different allowed, priced region ['us-east-1']"
+    ],
+    "wall_seconds": 291.3
+  },
+  {
+    "workload": "gpu",
+    "search_status": "completed",
+    "search_best": {
+      "cost": "cost-1.1.1 (conditional)",
+      "performance": "performance-1.2.2 (conditional)",
+      "balanced-resilience": null
+    },
+    "status": "completed",
+    "rounds": 2,
+    "proposals": 6,
+    "accepted": 5,
+    "rejected": 1,
+    "evaluated_non_infeasible": 1,
+    "improved_profiles": [],
+    "on_combined_pareto_front": [],
+    "model_latency_ms_total": 51645,
+    "model_tokens_total": 8615,
+    "comparison": [
+      {
+        "candidate_id": "model-r1-1",
+        "profile": "balanced-resilience",
+        "status": "infeasible",
+        "weighted_score": "84.64",
+        "search_best_id": null,
+        "search_best_status": null,
+        "search_best_weighted_score": null,
+        "improves_search_best": false,
+        "on_combined_pareto_front": false
+      },
+      {
+        "candidate_id": "model-r1-2",
+        "profile": "cost",
+        "status": "infeasible",
+        "weighted_score": "79.77",
+        "search_best_id": "cost-1.1.1",
+        "search_best_status": "conditional",
+        "search_best_weighted_score": "57.27",
+        "improves_search_best": false,
+        "on_combined_pareto_front": false
+      },
+      {
+        "candidate_id": "model-r1-3",
+        "profile": "performance",
+        "status": "conditional",
+        "weighted_score": "54.75",
+        "search_best_id": "performance-1.2.2",
+        "search_best_status": "conditional",
+        "search_best_weighted_score": "82.27",
+        "improves_search_best": false,
+        "on_combined_pareto_front": false
+      },
+      {
+        "candidate_id": "model-r2-1",
+        "profile": "balanced-resilience",
+        "status": "infeasible",
+        "weighted_score": "63.13",
+        "search_best_id": null,
+        "search_best_status": null,
+        "search_best_weighted_score": null,
+        "improves_search_best": false,
+        "on_combined_pareto_front": false
+      },
+      {
+        "candidate_id": "model-r2-3",
+        "profile": "performance",
+        "status": "infeasible",
+        "weighted_score": "57.27",
+        "search_best_id": "performance-1.2.2",
+        "search_best_status": "conditional",
+        "search_best_weighted_score": "82.27",
+        "improves_search_best": false,
+        "on_combined_pareto_front": false
+      }
+    ],
+    "rejections": [
+      "configuration already evaluated as cost-1.2.1"
+    ],
+    "wall_seconds": 52.3
+  },
+  {
+    "workload": "regional-dr",
+    "search_status": "completed",
+    "search_best": {
+      "cost": "cost-1.1 (conditional)",
+      "performance": "performance-1.2.2 (conditional)",
+      "balanced-resilience": "balanced-resilience-1.1.1 (conditional)"
+    },
+    "status": "completed",
+    "rounds": 2,
+    "proposals": 6,
+    "accepted": 6,
+    "rejected": 0,
+    "evaluated_non_infeasible": 0,
+    "improved_profiles": [],
+    "on_combined_pareto_front": [],
+    "model_latency_ms_total": 48674,
+    "model_tokens_total": 12163,
+    "comparison": [
+      {
+        "candidate_id": "model-r1-1",
+        "profile": "cost",
+        "status": "infeasible",
+        "weighted_score": "61.19",
+        "search_best_id": "cost-1.1",
+        "search_best_status": "conditional",
+        "search_best_weighted_score": "57.00",
+        "improves_search_best": false,
+        "on_combined_pareto_front": false
+      },
+      {
+        "candidate_id": "model-r1-2",
+        "profile": "performance",
+        "status": "infeasible",
+        "weighted_score": "70.32",
+        "search_best_id": "performance-1.2.2",
+        "search_best_status": "conditional",
+        "search_best_weighted_score": "82.00",
+        "improves_search_best": false,
+        "on_combined_pareto_front": false
+      },
+      {
+        "candidate_id": "model-r1-3",
+        "profile": "balanced-resilience",
+        "status": "infeasible",
+        "weighted_score": "56.29",
+        "search_best_id": "balanced-resilience-1.1.1",
+        "search_best_status": "conditional",
+        "search_best_weighted_score": "72.04",
+        "improves_search_best": false,
+        "on_combined_pareto_front": false
+      },
+      {
+        "candidate_id": "model-r2-1",
+        "profile": "cost",
+        "status": "infeasible",
+        "weighted_score": "60.34",
+        "search_best_id": "cost-1.1",
+        "search_best_status": "conditional",
+        "search_best_weighted_score": "57.00",
+        "improves_search_best": false,
+        "on_combined_pareto_front": false
+      },
+      {
+        "candidate_id": "model-r2-2",
+        "profile": "performance",
+        "status": "infeasible",
+        "weighted_score": "66.16",
+        "search_best_id": "performance-1.2.2",
+        "search_best_status": "conditional",
+        "search_best_weighted_score": "82.00",
+        "improves_search_best": false,
+        "on_combined_pareto_front": false
+      },
+      {
+        "candidate_id": "model-r2-3",
+        "profile": "balanced-resilience",
+        "status": "infeasible",
+        "weighted_score": "55.31",
+        "search_best_id": "balanced-resilience-1.1.1",
+        "search_best_status": "conditional",
+        "search_best_weighted_score": "72.04",
+        "improves_search_best": false,
+        "on_combined_pareto_front": false
+      }
+    ],
+    "rejections": [],
+    "wall_seconds": 49.4
+  },
+  {
+    "workload": "unseen",
+    "search_status": "no_feasible",
+    "search_best": {
+      "cost": null,
+      "performance": null,
+      "balanced-resilience": null
+    },
+    "status": "completed",
+    "rounds": 2,
+    "proposals": 6,
+    "accepted": 1,
+    "rejected": 5,
+    "evaluated_non_infeasible": 0,
+    "improved_profiles": [],
+    "on_combined_pareto_front": [],
+    "model_latency_ms_total": 38153,
+    "model_tokens_total": 8578,
+    "comparison": [
+      {
+        "candidate_id": "model-r1-3",
+        "profile": "performance",
+        "status": "infeasible",
+        "weighted_score": "56.06",
+        "search_best_id": null,
+        "search_best_status": null,
+        "search_best_weighted_score": null,
+        "improves_search_best": false,
+        "on_combined_pareto_front": false
+      }
+    ],
+    "rejections": [
+      "configuration already evaluated as cost-1.1",
+      "multi_az_cross_region_backup needs dr_region set to a different allowed, priced region ['eu-west-1']",
+      "configuration already evaluated as cost-1.1",
+      "multi_az_cross_region_backup needs dr_region set to a different allowed, priced region ['eu-west-1']",
+      "configuration already evaluated as model-r1-3"
+    ],
+    "wall_seconds": 38.7
+  }
+]
