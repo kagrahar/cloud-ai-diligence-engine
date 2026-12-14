@@ -147,6 +147,47 @@ def _recovery(kind: str, limit: Decimal, design: Decimal | None, name: str, desi
 
 _NUMBER = r"([0-9]+(?:\.[0-9]+)?)"
 
+# Hard-constraint sentences the system can interpret. Anything else is reported as not machine-checkable
+# and escalated by the supervisor: it is never silently ignored or treated as a pass.
+_CONSTRAINT_FORMS = (
+    ("residency", re.compile(r"\s*([a-z]{2})\s+data residency\s*")),
+    ("rpo", re.compile(r"rpo\s*<=?\s*" + _NUMBER + r"\s*hours?")),
+    ("rto", re.compile(r"rto\s*<=?\s*" + _NUMBER + r"\s*hours?")),
+    ("gpu_memory", re.compile(r"gpu vram\s*>=\s*" + _NUMBER + r"\s*gib")),
+    ("latency", re.compile(r"latency\s*<=?\s*" + _NUMBER + r"\s*ms")),
+    ("cross_region_dr", re.compile(
+        r"(?:cross[- ]region|second region|another region|separate region|multi[- ]region|out[- ]of[- ]region)"
+        r".*(?:disaster recovery|\bdr\b|backup|replica|copy|standby)"
+        r"|(?:disaster recovery|\bdr\b|backup|replica|copy|standby)"
+        r".*(?:cross[- ]region|second region|another region|separate region|multi[- ]region|out[- ]of[- ]region)")),
+)
+
+
+def classify_constraint(text: str) -> tuple[str, re.Match] | None:
+    """(kind, match) for an interpretable hard-constraint sentence, else None."""
+    lowered = text.lower()
+    for kind, pattern in _CONSTRAINT_FORMS:
+        match = pattern.fullmatch(lowered) if kind == "residency" else pattern.search(lowered)
+        if match:
+            return kind, match
+    return None
+
+
+def uninterpretable_constraints(requirements: WorkloadRequirements) -> tuple[str, ...]:
+    return tuple(text for text in requirements.hard_constraints if classify_constraint(text) is None)
+
+
+def _cross_region_dr(requirements: WorkloadRequirements, region: str, resilience: ResilienceTopology,
+                     name: str) -> ConstraintResult:
+    if resilience.dr_region and resilience.dr_region != region:
+        return ConstraintResult(constraint=name, category="recovery", status="pass",
+                                detail=f"{resilience.pattern}: recovery copy in {resilience.dr_region}, "
+                                       f"primary in {region}")
+    others = [r for r in requirements.allowed_regions if r != region]
+    reason = ("no second allowed region: allowed regions are " + str(list(requirements.allowed_regions))
+              if not others else f"topology {resilience.pattern} keeps all copies in {region}")
+    return ConstraintResult(constraint=name, category="recovery", status="fail", detail=reason)
+
 
 def evaluate_constraints(*, requirements: WorkloadRequirements, region: str, resilience: ResilienceTopology,
                          storage: StorageConfig, limits: VolumeLimits, capacity: tuple[CapacityLine, ...],
@@ -176,16 +217,19 @@ def evaluate_constraints(*, requirements: WorkloadRequirements, region: str, res
     design_note = "; ".join(resilience.notes) or resilience.pattern
     covered: set[str] = set()
     for text in requirements.hard_constraints:
-        lowered = text.lower()
-        if match := re.fullmatch(r"\s*([a-z]{2})\s+data residency\s*", lowered):
+        classified = classify_constraint(text)
+        kind, match = classified if classified else (None, None)
+        if kind == "residency":
             results.append(_residency(data_regions, match.group(1).upper(), text))
-        elif match := re.search(r"rpo\s*<=?\s*" + _NUMBER + r"\s*hours?", lowered):
+        elif kind == "rpo":
             covered.add("rpo")
             results.append(_recovery("RPO", Decimal(match.group(1)), resilience.design_rpo_hours, text, design_note))
-        elif match := re.search(r"rto\s*<=?\s*" + _NUMBER + r"\s*hours?", lowered):
+        elif kind == "rto":
             covered.add("rto")
             results.append(_recovery("RTO", Decimal(match.group(1)), resilience.design_rto_hours, text, design_note))
-        elif match := re.search(r"gpu vram\s*>=\s*" + _NUMBER + r"\s*gib", lowered):
+        elif kind == "cross_region_dr":
+            results.append(_cross_region_dr(requirements, region, resilience, text))
+        elif kind == "gpu_memory":
             per_gpu = next((line.provisioned for line in capacity if line.dimension == "gpu_memory_per_gpu"), None)
             scope = (effective_gpu_memory(requirements) or ("per_gpu", None))[0]
             if per_gpu is None:
@@ -199,13 +243,13 @@ def evaluate_constraints(*, requirements: WorkloadRequirements, region: str, res
                 status = "pass" if per_gpu >= Decimal(match.group(1)) else "fail"
                 detail = f"per-GPU memory {per_gpu} GiB (requirement applied per GPU)"
             results.append(ConstraintResult(constraint=text, category="capacity", status=status, detail=detail))
-        elif re.search(r"latency\s*<=?\s*" + _NUMBER + r"\s*ms", lowered):
+        elif kind == "latency":
             covered.add("latency")
             results.append(ConstraintResult(constraint=text, category="latency", status="unknown",
                                             detail="no latency measurement or benchmark evidence for this configuration"))
         else:
             results.append(ConstraintResult(constraint=text, category="compliance", status="unknown",
-                                            detail="constraint is not machine-checkable; requires human review"))
+                                            detail="constraint is not machine-checkable; requires human interpretation"))
 
     if "rpo" not in covered:
         results.append(_recovery("RPO", requirements.rpo_hours.value, resilience.design_rpo_hours,

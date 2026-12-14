@@ -302,7 +302,18 @@ class AssessmentGraph:
 def _execute(run: AssessmentRun, config: AssessmentConfig, store: RunStore) -> AssessmentRun:
     request = run.request
     rate_card = load_rate_card(config.pricing_path)
-    mcp = _open_mcp(request, config)
+    try:
+        mcp = _open_mcp(request, config)
+    except Exception as error:  # evidence service unavailable: no evidence, so no assessment; resumable later
+        failed = run.model_copy(update={
+            "status": "incomplete",
+            "escalation_reasons": tuple(dict.fromkeys(
+                run.escalation_reasons + (f"evidence service unavailable: {error}",)))})
+        failed = add_event(failed, "supervisor", "finalize", "incomplete",
+                           f"evidence service (MCP {config.transport}) could not be started; "
+                           f"no evidence was retrieved and nothing was assessed: {error}")
+        store.save(failed, "evidence_service_unavailable")
+        return failed
     prior = run.tool_calls
     try:
         gateway = build_gateway(request, rate_card, mcp, config.search_limits, config.model,

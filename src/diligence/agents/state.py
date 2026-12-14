@@ -63,6 +63,11 @@ class ExecutionPlan(FrozenModel):
     evidence_needs: tuple[str, ...]
     critical_missing_inputs: tuple[str, ...] = ()
     requirement_open_issues: tuple[str, ...] = ()
+    # Intake findings that make an approvable draft impossible; each becomes an escalation reason.
+    unsupported_requirements: tuple[str, ...] = ()
+    uninterpretable_constraints: tuple[str, ...] = ()
+    # vendor_claims the guardrail quarantined: claim_id -> reason. They are never used as claims.
+    quarantined_vendor_claims: dict[str, str] = Field(default_factory=dict)
 
 
 class RetrievedPassage(FrozenModel):
@@ -101,7 +106,10 @@ class SourceConflict(FrozenModel):
     authoritative_value: Decimal | None
     authoritative_evidence_id: str | None
     severity: Literal["high", "medium"]
-    resolution: Literal["authoritative_source_preferred", "unresolved_no_authoritative_value"]
+    # unresolved_measurement_conditions: a benchmark under stated test conditions (I/O size, queue depth)
+    # cannot be overruled by a documented specification; reconciling them needs a person or a benchmark.
+    resolution: Literal["authoritative_source_preferred", "unresolved_no_authoritative_value",
+                        "unresolved_measurement_conditions"]
 
 
 class MissingParameter(FrozenModel):
@@ -121,6 +129,21 @@ class EvidenceFinding(FrozenModel):
     transport: str
 
 
+class VendorDesignFinding(FrozenModel):
+    category: str
+    status: Literal["fail", "unverified"]
+    detail: str
+
+
+class VendorDesignReview(FrozenModel):
+    """The design a vendor proposal states, checked with the system's own tools (never trusted)."""
+
+    stated: dict[str, str]
+    findings: tuple[VendorDesignFinding, ...]
+    cost_basis: dict[str, str] = Field(default_factory=dict)
+    not_stated: tuple[str, ...] = ()
+
+
 class ArchitectureFinding(FrozenModel):
     revision: int = 0
     search_status: str
@@ -134,6 +157,7 @@ class ArchitectureFinding(FrozenModel):
     counters: dict[str, float]
     evidence_ids_used: tuple[str, ...]
     branch_record_ids: tuple[str, ...] = ()
+    vendor_design: VendorDesignReview | None = None
 
 
 class FinancialRecord(FrozenModel):

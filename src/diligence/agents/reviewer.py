@@ -103,10 +103,13 @@ class IndependentReviewer:
 
     def _check_conflicts(self, run: AssessmentRun) -> None:
         for conflict in run.evidence.conflicts:
-            if conflict.resolution == "unresolved_no_authoritative_value":
+            if conflict.resolution.startswith("unresolved"):
                 self._add("conflict_handling", "blocking", "human", False,
                           f"{conflict.claim_source} claims {conflict.parameter} = {conflict.claimed_value} "
-                          f"{conflict.unit}; no authoritative value is available to verify it",
+                          f"{conflict.unit}; " + ("measured under stated test conditions, so the documented "
+                                                  "value cannot settle it" if conflict.resolution ==
+                                                  "unresolved_measurement_conditions"
+                                                  else "no authoritative value is available to verify it"),
                           evidence_ids=(conflict.claim_source,))
 
     # -- candidates -----------------------------------------------------------------------------

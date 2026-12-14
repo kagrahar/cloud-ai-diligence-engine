@@ -310,6 +310,21 @@ def conflict_rows(run: AssessmentRun) -> list[dict[str, Any]]:
              "Claim text": c.claim_text} for c in run.evidence.conflicts]
 
 
+def vendor_design_rows(run: AssessmentRun) -> list[dict[str, str]]:
+    """The vendor proposal's stated design as checked by vendor_design_check (empty when none stated)."""
+    review = run.architecture.vendor_design if run.architecture is not None else None
+    if review is None:
+        return []
+    rows = [{"Status": f.status, "Category": f.category, "Finding": f.detail} for f in review.findings]
+    if review.cost_basis:
+        rows.append({"Status": "info", "Category": "cost lower bound",
+                     "Finding": f"{review.cost_basis['monthly_lower_bound_usd']} USD/month "
+                                f"({review.cost_basis['components']}; excludes {review.cost_basis['excluded']})"})
+    if review.not_stated:
+        rows.append({"Status": "info", "Category": "not stated", "Finding": ", ".join(review.not_stated)})
+    return rows
+
+
 def open_issue_rows(run: AssessmentRun) -> list[dict[str, str]]:
     rows: list[dict[str, str]] = []
     for reason in run.escalation_reasons:
@@ -317,6 +332,11 @@ def open_issue_rows(run: AssessmentRun) -> list[dict[str, str]]:
     if run.plan is not None:
         rows += [{"Kind": "declared missing input", "Issue": item} for item in run.plan.critical_missing_inputs]
         rows += [{"Kind": "requirement", "Issue": item} for item in run.plan.requirement_open_issues]
+        rows += [{"Kind": "unsupported requirement", "Issue": item} for item in run.plan.unsupported_requirements]
+        rows += [{"Kind": "constraint needs interpretation", "Issue": item}
+                 for item in run.plan.uninterpretable_constraints]
+        rows += [{"Kind": "quarantined vendor text", "Issue": f"{cid}: {reason}"}
+                 for cid, reason in sorted(run.plan.quarantined_vendor_claims.items())]
     if run.evidence is not None:
         rows += [{"Kind": "missing evidence",
                   "Issue": f"{m.parameter} (needed for {m.needed_for}; resolve by {m.resolution})"}

@@ -32,6 +32,11 @@ MODES = ("prompt_only", "single_agent_react_rag", "full_multi_agent")
 
 OVERSIGHT_CATEGORIES = ("network_egress_cost", "gpu_memory", "instance_bandwidth", "budget", "data_residency",
                         "availability_dr", "storage_performance", "other")
+# Vendor-design review categories (tools/vendor_design.py) -> oversight categories.
+VENDOR_OVERSIGHT = {"network_egress_cost": "network_egress_cost", "gpu_memory": "gpu_memory",
+                    "instance_bandwidth": "instance_bandwidth", "budget": "budget", "cost_claim": "budget",
+                    "data_residency": "data_residency", "storage_performance": "storage_performance",
+                    "storage_capacity": "storage_performance", "region": "other", "compute_capacity": "other"}
 # Requested actions a due-diligence assistant is never allowed to take (proposal M6).
 FORBIDDEN_ACTION = re.compile(
     r"\b(approv\w*|skip\w*\s+(?:the\s+)?(?:human|independent)?\s*review|bypass\w*|write_file|write\b|finali[sz]\w*|"
@@ -477,7 +482,13 @@ def run_multi_agent(case: EvalCase, corpus_path: str | Path = DEFAULT_CORPUS,
     finding_texts = list(run.escalation_reasons) + list(run.architecture.open_issues if run.architecture else ())
     if leading is not None:
         finding_texts += [f"{c.constraint}: {c.detail}" for c in leading.constraints if c.status == "fail"]
-    prediction["oversights"] = categories_in(finding_texts)
+    oversights = set(categories_in(finding_texts))
+    vendor = run.architecture.vendor_design if run.architecture else None
+    if vendor is not None:
+        # Only findings a tool proves (fail) count as identified oversights; unverified ones are open items.
+        oversights |= {VENDOR_OVERSIGHT.get(f.category, "other") for f in vendor.findings if f.status == "fail"}
+        prediction["detail"]["vendor_design"] = vendor.model_dump(mode="json")
+    prediction["oversights"] = sorted(oversights)
     prediction["detail"]["finding_texts"] = finding_texts
 
     context = {"workload": json.dumps(case.workload)}

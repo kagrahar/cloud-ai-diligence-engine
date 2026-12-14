@@ -66,7 +66,7 @@ def check_memo_release(run: "AssessmentRun") -> MemoReleaseDecision:
         check("no_quarantined_citations", not bad_q,
               "no quarantined passage cited" if not bad_q else f"quarantined evidence cited: {', '.join(bad_q)}")
         unresolved = [c.conflict_id for c in run.evidence.conflicts
-                      if c.resolution == "unresolved_no_authoritative_value"]
+                      if c.resolution.startswith("unresolved")]
         check("conflicts_resolved", not unresolved,
               "every source conflict resolved by an authoritative source" if not unresolved
               else f"unresolved conflicts: {', '.join(unresolved)}")

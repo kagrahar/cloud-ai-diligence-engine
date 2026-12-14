@@ -258,6 +258,12 @@ with tabs[4]:
         st.dataframe(conflicts, hide_index=True, width="stretch")
     else:
         st.caption("None detected.")
+    st.subheader("Vendor proposal design review")
+    vendor_rows = svc.vendor_design_rows(run)
+    if vendor_rows:
+        st.dataframe(vendor_rows, hide_index=True, width="stretch")
+    else:
+        st.caption("No design stated in the vendor proposal.")
     st.subheader("Open issues and escalations")
     st.dataframe(svc.open_issue_rows(run), hide_index=True, width="stretch")
 
