@@ -1,0 +1,101 @@
+{
+  "transport": "stdio",
+  "as_of": "2026-12-14",
+  "steps": [
+    {
+      "step": "00-empty",
+      "note": "Before any assessment: no results are shown.",
+      "seconds": null,
+      "errors": [],
+      "exceptions": []
+    },
+    {
+      "step": "01-storage-assessment",
+      "note": "Steps 1-7: storage workload + vendor proposal + budget 1600 USD/month (monthly, amortized); agent events, evidence, candidates, conflicts.",
+      "seconds": 21.8,
+      "errors": [],
+      "exceptions": []
+    },
+    {
+      "step": "02-leading-candidate-calculations",
+      "note": "Step 8: cost lines, terms, capacity and constraints for cost-1.1.1.",
+      "seconds": null,
+      "errors": [],
+      "exceptions": []
+    },
+    {
+      "step": "04-self-approval-refused",
+      "note": "Step 11: the requester tries to approve their own request.",
+      "seconds": null,
+      "errors": [
+        "the person who requested the review cannot approve it (separation of duties)"
+      ],
+      "exceptions": []
+    },
+    {
+      "step": "05-human-decision",
+      "note": "Step 11: a second reviewer records the decision; release gate.",
+      "seconds": null,
+      "errors": [],
+      "exceptions": []
+    },
+    {
+      "step": "07a-storage-change-v1",
+      "note": "Step 10 (before): budget 1500 USD/month (monthly, amortized), no vendor proposal, 6000 IOPS / 250 MiB/s.",
+      "seconds": 20.5,
+      "errors": [],
+      "exceptions": []
+    },
+    {
+      "step": "07b-modified-workload-v2",
+      "note": "Step 10 (after): only IOPS 6000 -> 8000 and throughput 250 -> 400 MiB/s changed; rerun as v2.",
+      "seconds": 17.2,
+      "errors": [],
+      "exceptions": []
+    },
+    {
+      "step": "09-gpu-alternatives",
+      "note": "GPU workload: three alternative architectures with candidate-specific TCO.",
+      "seconds": 19.5,
+      "errors": [],
+      "exceptions": []
+    },
+    {
+      "step": "11-declared-missing-input",
+      "note": "Storage fixture that declares a missing input: escalated.",
+      "seconds": 19.3,
+      "errors": [],
+      "exceptions": []
+    }
+  ],
+  "cases": {
+    "storage-fixture": {
+      "version": "v1",
+      "status": "escalated",
+      "tool_calls": 49,
+      "denied": 0,
+      "leading": "cost-1.1.1"
+    },
+    "gpu-inference": {
+      "version": "v1",
+      "status": "awaiting_human",
+      "tool_calls": 46,
+      "denied": 0,
+      "leading": "cost-1.1.1"
+    },
+    "storage-change": {
+      "version": "v2",
+      "status": "escalated",
+      "tool_calls": 35,
+      "denied": 0,
+      "leading": ""
+    },
+    "storage-migration": {
+      "version": "v1",
+      "status": "human_approved",
+      "tool_calls": 52,
+      "denied": 0,
+      "leading": "cost-1.1.1"
+    }
+  }
+}

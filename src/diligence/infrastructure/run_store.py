@@ -49,6 +49,24 @@ class RunStore:
             raise KeyError(f"no checkpoint for case {case_id}")
         return AssessmentRun.model_validate_json(row[0])
 
+    def case_ids(self) -> list[str]:
+        """Case IDs, most recently updated first."""
+        with sqlite3.connect(self.db_path) as connection:
+            rows = connection.execute(
+                "SELECT case_id, MAX(checkpoint_id) AS last FROM r3_checkpoints GROUP BY case_id ORDER BY last DESC"
+            ).fetchall()
+        return [row[0] for row in rows]
+
+    def versions(self, case_id: str) -> list[AssessmentRun]:
+        """The latest snapshot of every version of a case, oldest version first."""
+        with sqlite3.connect(self.db_path) as connection:
+            rows = connection.execute(
+                "SELECT run_json FROM r3_checkpoints WHERE checkpoint_id IN ("
+                "SELECT MAX(checkpoint_id) FROM r3_checkpoints WHERE case_id = ? GROUP BY case_version) "
+                "ORDER BY checkpoint_id", (case_id,),
+            ).fetchall()
+        return [AssessmentRun.model_validate_json(row[0]) for row in rows]
+
     def history(self, case_id: str) -> list[tuple[int, str, str, str]]:
         with sqlite3.connect(self.db_path) as connection:
             return connection.execute(

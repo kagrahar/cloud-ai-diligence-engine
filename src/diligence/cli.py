@@ -202,8 +202,10 @@ def build_parser() -> argparse.ArgumentParser:
     safety.add_argument("--verification-score", type=int, default=79)
     safety.add_argument("--source-url", default="https://docs.aws.amazon.com/ebs/latest/userguide/ebs-volumes.html")
 
-    export = subcommands.add_parser("export-memo", help="Export an M7 draft memo")
-    export.add_argument("--output-dir", default=".data/m7")
+    export = subcommands.add_parser("export-memo", help="Export the memo of a stored assessment run (Markdown + DOCX)")
+    export.add_argument("--case-id", required=True)
+    export.add_argument("--db", default=".data/r3.sqlite3")
+    export.add_argument("--output-dir", default=".data/exports")
 
     checkpoint31 = subcommands.add_parser("checkpoint31", help="Run the Checkpoint 3.1 retrieval verification")
     checkpoint31.add_argument("--refresh", action="store_true")
@@ -356,27 +358,21 @@ def main() -> int:
         return checkpoint31_main(argv)
 
     if args.command == "export-memo":
-        from diligence.reporting.memo import DiligenceMemo, export_docx, export_markdown
+        from diligence.infrastructure.run_store import RunStore
+        from diligence.reporting.assessment_report import export_assessment_docx, export_assessment_markdown, status_label
+        from diligence.reporting.release_gate import check_memo_release
 
-        memo = DiligenceMemo(
-            case_id="case-storage-aws-migration",
-            case_version="m7-v1",
-            status="draft",
-            executive_summary="Synthetic storage migration review.",
-            requirements=("6000 IOPS", "250 MiB/s", "8192 GiB"),
-            findings=("Additional gp3 IOPS: 3000 [ev-gp3-synthetic]",),
-            assumptions=("Synthetic pricing fixture only",),
-            limitations=("No live vendor evidence",),
-            alternatives=("Cost optimized", "Performance maximized", "Balanced resilience"),
-            open_issues=("approved evidence snapshot",),
-            reviewer_disposition="pending",
-        )
-        output_dir = Path(args.output_dir)
-        markdown = export_markdown(memo, output_dir / "memo.md")
-        docx = export_docx(memo, output_dir / "memo.docx")
+        run = RunStore(args.db).latest(args.case_id)
+        stem = Path(args.output_dir) / f"{run.case_id}-{run.request.case_version}"
+        markdown = export_assessment_markdown(run, stem.with_suffix(".md"))
+        docx = export_assessment_docx(run, stem.with_suffix(".docx"))
+        release = check_memo_release(run)
         print(f"markdown={markdown}")
         print(f"docx={docx}")
-        print("status=DRAFT")
+        print(f"status={status_label(run)[0]}")
+        print(f"release_gate={release.status}")
+        for reason in release.reasons:
+            print(f"  {reason}")
         return 0
 
     if args.command == "safety-check":

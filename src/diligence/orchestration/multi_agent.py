@@ -33,7 +33,8 @@ from diligence.agents.gateway import BudgetExhausted, GuardrailViolation
 from diligence.agents.mcp_client import MCPClient
 from diligence.agents.reviewer import IndependentReviewer
 from diligence.agents.runtime import AgentRuntime, FaultPlan, build_gateway
-from diligence.agents.state import AssessmentRequest, AssessmentRun, FinancialRecord, ToolCallRecord
+from diligence.agents.state import (AssessmentRequest, AssessmentRun, FinancialRecord, HumanReviewRequest,
+                                    ToolCallRecord)
 from diligence.agents.supervisor import Supervisor, add_event
 from diligence.domain.schemas import HumanApproval, WorkloadRequirements
 from diligence.infrastructure.mcp_evidence_server import build_server
@@ -344,6 +345,34 @@ def resume_assessment(case_id: str, config: AssessmentConfig) -> AssessmentRun:
     return _execute(run, config, store)
 
 
+def request_human_review(case_id: str, requested_by: str, note: str, db_path: str | Path) -> AssessmentRun:
+    """Record that a named person asked for human review of the current case version.
+
+    Only finished runs that need a human (a reviewed draft or an escalation) can be put up for review.
+    The request is checkpointed with the run; the requester may not later approve it (separation of
+    duties in record_human_decision).
+    """
+    store = RunStore(db_path)
+    run = store.latest(case_id)
+    if run.status not in ("awaiting_human", "escalated"):
+        raise ApprovalError(f"human review can be requested only for a reviewed draft or an escalation "
+                            f"(status {run.status})")
+    requested_by = requested_by.strip()
+    if not requested_by:
+        raise ApprovalError("a named requester is required")
+    from datetime import datetime, timezone
+
+    guardrails = M6Guardrails()
+    request = HumanReviewRequest(case_version=run.request.case_version, requested_by=requested_by,
+                                 requested_at=datetime.now(timezone.utc), note=guardrails.redact(note.strip()))
+    run = run.model_copy(update={"review_request": request})
+    run = add_event(run, "supervisor", "human_gate", "human review requested",
+                    f"{guardrails.redact(requested_by)} requested review of {run.request.case_version}"
+                    + (f": {request.note}" if request.note else ""))
+    store.save(run, "human:review_requested")
+    return run
+
+
 def record_human_decision(case_id: str, approval: HumanApproval, actor: str, db_path: str | Path) -> AssessmentRun:
     """Record an authorized human decision on the checkpointed case version (never inferred)."""
     store = RunStore(db_path)
@@ -353,6 +382,10 @@ def record_human_decision(case_id: str, approval: HumanApproval, actor: str, db_
         raise ApprovalError("decision does not match the current case version")
     if approval.authorized_reviewer != actor:
         raise ApprovalError("decision reviewer does not match the authenticated actor")
+    if (approval.action == "approved" and run.review_request is not None
+            and run.review_request.case_version == run.request.case_version
+            and run.review_request.requested_by.casefold() == actor.strip().casefold()):
+        raise ApprovalError("the person who requested the review cannot approve it (separation of duties)")
     if approval.action == "approved":
         if run.status != "awaiting_human":
             raise ApprovalError(f"only a reviewed draft awaiting human review can be approved (status {run.status})")
