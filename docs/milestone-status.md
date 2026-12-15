@@ -1,5 +1,11 @@
 # Milestone Status
 
+> **SUPERSEDED — not valid evidence.** This file records the original M1–M8 milestone claims. An independent
+> source-code review found that several were placeholders (hardcoded ReAct queries, synthetic ToT increments,
+> role-description agents, a static dashboard, and an M8 runner that read the expected labels). The remediation
+> record that replaces it is [remediation/remediation-tracker.md](remediation/remediation-tracker.md) (R1–R6).
+> Kept unchanged below for history.
+
 ## M1 - Foundation and Synthetic Data
 
 Status: Implemented; acceptance tests executed successfully.

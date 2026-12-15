@@ -1,6 +1,50 @@
 # Autonomous Enterprise Cloud & AI Infrastructure Due Diligence Engine
 
-M1 provides the repository foundation for an evidence-grounded, human-gated due diligence workflow. It currently includes typed domain schemas, SQLite state/evidence persistence, three synthetic workload fixtures, a deterministic offline model adapter, and deny-by-default tool policy.
+An evidence-grounded, human-gated decision-support prototype for cloud and AI infrastructure due diligence. It
+takes a SYNTHETIC workload and an optional vendor proposal, gathers public technical evidence, sizes and prices
+alternative AWS architectures, checks them against hard constraints, reviews the vendor's own design and writes a
+**draft** memo for a human reviewer. It never provisions infrastructure, selects vendors, approves budgets or
+approves its own output.
+
+## What it is: a hybrid agentic system
+
+The system combines four kinds of components. Which one makes a decision is stated explicitly, because most
+decisions are deliberately *not* made by the language model:
+
+| Component | What it decides | Where |
+|---|---|---|
+| **LLM-based decisions** (Ollama, default `qwen3.5:9b`) | Single-agent mode: the model chooses each action, writes retrieval queries, reads observations and decides when to finish or escalate (ReAct). Multi-agent mode: optional model-proposed architecture configurations, every one re-checked by the tools. | `application/model_react.py`, `orchestration/model_proposals.py` |
+| **Deterministic specialist components** | Capacity sizing, 36/60-month TCO from a public AWS price-list snapshot, hard-constraint evaluation, vendor-design review, independent reviewer recalculation, typed-claim validation. | `tools/`, `application/structured_claims.py`, `agents/reviewer.py` |
+| **Evidence retrieval** | Hybrid dense (all-MiniLM-L6-v2) + BM25 retrieval fused with reciprocal rank fusion, SKU/region applicability, source tiers and conflict detection, served by a real MCP server (stdio). | `retrieval/`, `infrastructure/mcp_evidence_server.py` |
+| **Graph-based orchestration** | A LangGraph supervisor hub with five agents (Supervisor, Evidence Researcher, Architecture Specialist, Financial Analyst, Independent Reviewer), parallel financial fan-out, a bounded revision loop, SQLite checkpoints and a mandatory human gate. In the recorded runs the five agents are rule-based; the LLM appears only in the optional proposal step. | `orchestration/multi_agent.py`, `agents/` |
+
+Guardrails (`safety/`) are enforced by a tool gateway before every tool call: per-role tool allowlists,
+deny-by-default writes, quarantine of untrusted vendor text that contains instructions, and approval bound to a
+named human reviewer and case version.
+
+### Implemented vs. future commercial capability
+
+Implemented and tested here: the workflow above on AWS (three regions, nine instance families, single-host
+workloads), a 7-passage evidence corpus (6 AWS documentation passages and 1 synthetic vendor passage) plus three AWS HDD
+specification passages, a Streamlit UI, Markdown/DOCX memo
+export and an independent evaluation harness. **Not implemented** (would be needed commercially): other cloud
+providers, live pricing APIs or private quotes, multi-host and Kubernetes sizing, authenticated reviewers and
+role-based access, benchmark ingestion, a maintained evidence corpus with freshness monitoring, and any
+provisioning or procurement integration.
+
+## Status
+
+The capstone is **not declared complete**. R1–R5 and the final verification are merged. R6 (quality, safety and
+accuracy closure) is on `feature/r6-quality-closure` awaiting live verification and lead-architect review; the
+release gate is blocked, and the two human reviews it needs are pending. Current status:
+[docs/remediation/R6-verification.md](docs/remediation/R6-verification.md); defects:
+[docs/remediation/open-issues.md](docs/remediation/open-issues.md); tracker:
+[docs/remediation/remediation-tracker.md](docs/remediation/remediation-tracker.md).
+
+> **Superseded evidence.** `docs/milestone-status.md` (M1–M8 claims) and `docs/m8-release-evidence.md` (M8
+> "1.0" results from a runner that read the expected labels) are kept for history only and are not valid
+> evidence. The December 14, 2026 live evaluation (`evals/final/colab-qwen3.5-9b-20261214-2028/`) is preserved
+> unchanged as the pre-R6 baseline.
 
 ## Requirements
 
@@ -16,7 +60,7 @@ M1 provides the repository foundation for an evidence-grounded, human-gated due 
 
 The repository currently has an isolated `.venv` prepared in the workspace.
 
-## M1 commands
+## Commands
 
 ```powershell
 & .\.venv\Scripts\python.exe -m pytest
@@ -37,19 +81,32 @@ The repository currently has an isolated `.venv` prepared in the workspace.
 & .\.venv\Scripts\python.exe scripts/final_verification_walkthrough.py --output-dir docs/remediation/final-runs-local   # add --model-proposals for live Ollama
 ```
 
-Live inference for the final verification (evaluation of all three modes plus the five end-to-end
-demonstrations with `qwen3.5:9b`) runs on a Colab GPU: `notebooks/final_colab_verification.ipynb`.
-See [docs/remediation/final-verification.md](docs/remediation/final-verification.md).
-Known open defects are listed in [docs/remediation/open-issues.md](docs/remediation/open-issues.md).
+R6 evaluation (fresh holdout, frozen before the R6 code ran):
+
+```powershell
+& .\.venv\Scripts\python.exe -m diligence.cli evaluate --modes full_multi_agent --cases data/evals/r6_holdout_cases.json --labels data/evals/r6_holdout_labels.json --output-dir evals/r6/local
+& .\.venv\Scripts\python.exe scripts/r6_injection_eval.py --output-dir evals/r6/injection-local
+& .\.venv\Scripts\python.exe scripts/r6_build_worksheets.py --predictions-dir evals/r6/local --output-dir evals/r6/local/worksheets
+& .\.venv\Scripts\python.exe scripts/r6_judge_and_score.py --predictions-dir <dir> --output-dir <dir> --labels data/evals/r6_holdout_labels.json --judge-model <judge> --model-under-test ollama:qwen3.5:9b
+```
+
+Live inference (all three evaluation modes on `qwen3.5:9b`, then an independent judge model) runs on a Colab GPU:
+`notebooks/r6_colab_verification.ipynb`. Demonstration steps: [docs/demonstration.md](docs/demonstration.md).
 
 ## Synthetic data
 
-The AWS pricing fixture in `data/pricing/synthetic-aws-rates.json` is synthetic and is not a live vendor quote. Workloads in `src/diligence/infrastructure/fixtures.py` are synthetic test cases, not recommendations.
+All workloads, vendor proposals and evaluation cases are SYNTHETIC. Architecture pricing uses a verified public
+AWS price-list snapshot (`data/pricing/aws-public-price-snapshot.json`): list prices, not a quote. The older
+`data/pricing/synthetic-aws-rates.json` fixture is synthetic and used only by the M1/M2 tests and the legacy
+`react` command.
 
 ## Safety boundary
 
-M1 has no cloud provisioning, vendor selection, budget approval, or unrestricted execution. Human approval remains outside the automated workflow. Tool writes are deny-by-default.
+No cloud provisioning, vendor selection, budget approval or unrestricted execution. No shell, Python REPL or
+unrestricted network tools are exposed to any agent. Every memo is a draft; approval is a separate, recorded
+human decision, and the requester cannot approve their own case. Tool writes are deny-by-default.
 
-## Milestone status
+## History
 
-See [docs/milestone-status.md](docs/milestone-status.md).
+Original milestone documents (M1–M8) and checkpoint submissions are kept unchanged under `docs/` and
+`references/`. The remediation record is in `docs/remediation/` (R1–R6).

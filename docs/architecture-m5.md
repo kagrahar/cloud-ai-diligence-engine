@@ -1,5 +1,7 @@
 # M5 Multi-Agent Workflow
 
+> **Superseded.** This M5 diagram described placeholder fan-out with synthetic candidate identifiers. The functional design (R3) is in [architecture.md](architecture.md) and [remediation/R3-verification.md](remediation/R3-verification.md). Kept for history.
+
 ```mermaid
 flowchart TD
     S[Supervisor] --> E[Evidence Researcher]

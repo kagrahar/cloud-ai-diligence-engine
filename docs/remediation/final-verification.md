@@ -1,5 +1,7 @@
 # Final capstone verification
 
+> **R6 follow-up:** the defects recorded here (OI-01 to OI-11) were addressed in R6 and re-measured on a fresh holdout; see [R6-verification.md](R6-verification.md). This report and its December 14 results are preserved unchanged as the pre-R6 baseline.
+
 Branch `feature/final-verification` (from `main` at `0063f69`, after R5 / PR #17).
 
 **Status: EXECUTED WITH LIVE INFERENCE; RELEASE GATE BLOCKED. Awaiting the lead architect's decision.**

@@ -1,5 +1,30 @@
 # Requirements Traceability
 
+## Remediation traceability (R1–R6, current)
+
+The M1–M8 table further down records the original milestone claims; several were placeholders (see
+[milestone-status.md](milestone-status.md)). This table maps each requirement to the code that now implements it
+and to the evidence that verifies it. "Offline" = tests and scripted runs; "live" = recorded `qwen3.5:9b` runs.
+
+| Requirement (spec) | Implementation | Verification | Status |
+|---|---|---|---|
+| R1 model-driven ReAct; no hardcoded queries | `application/model_react.py` | `tests/test_r1_*`; live runs 1–4 (`R1-verification.md`) | Verified live |
+| R1/R6 typed final-response grounding (OI-06) | `application/structured_claims.py`, `model_react._finish` | `tests/test_r1_model_react.py`, `test_r1_claim_check.py` | Verified offline; live pending (R6 run) |
+| R2 real configurations, cited 36/60-month TCO, unknowns explicit | `orchestration/tot.py`, `tools/architecture_sizing.py`, `tools/architecture_tco.py`, `tools/constraints.py` | `tests/test_r2_*`, `r2-search-runs/` | Verified offline; live proposals recorded |
+| R2/R6 profile integrity and distinct alternatives (OI-03) | `tot.profile_violation`, `model_proposals`, `architecture_specialist.select_alternatives` | `tests/test_r6_profile_integrity.py` | Verified offline |
+| R3 five functional agents, MCP, guardrails, revision loop, checkpoints | `orchestration/multi_agent.py`, `agents/`, `infrastructure/mcp_evidence_server.py` | `tests/test_r3_*`, `r3-runs/` | Verified offline and live (Dec 14) |
+| R3/R6 SKU-scoped conflicts (OI-04) | `agents/evidence_researcher.py` | `tests/test_r6_defect_fixes.py` | Verified offline; extraction gap OI-12 |
+| R4 Streamlit workflow on the real state | `ui/app.py`, `ui/assessment_service.py` | `tests/test_r4_*`, `r4-runs/` | Verified offline |
+| R5 label isolation; three modes; independent reference TCO | `evaluation/` | `tests/test_r5_evaluation.py` | Verified; live Dec 14 |
+| R6 injection detection beyond fixed phrases (OI-01) | `safety/injection.py`, `safety/guardrails.py` | `tests/test_r6_injection.py`; fresh sentence set 35/36, FPR 0/30 | Verified offline; miss OI-14 |
+| R6 groundedness method (OI-02) | `evaluation/groundedness.py`, `scoring.py` | `tests/test_r6_evaluation.py` | Method verified; independent-judge measurement pending (R6 run) |
+| R6 remaining defects OI-05, 08, 09, 10, 11 | `tools/vendor_design.py`, `tools/constraints.py`, `model_proposals.py`, `reference_tco.py`, `evaluation/modes.py` | `tests/test_r6_defect_fixes.py` | Verified offline; new gaps OI-13, OI-15, OI-16 |
+| R6 human-review worksheets | `evaluation/manual_artifacts.py`, `scripts/r6_build_worksheets.py` | `tests/test_r6_evaluation.py`; `manual-*.xlsx` | Built; human reviews pending |
+| R6 strengthened release gate | `evaluation/release.py` | `tests/test_r5_evaluation.py` (release tests) | Verified offline; gate blocked |
+| R6 fresh frozen holdout (≥20 cases) | `data/evals/r6_holdout_cases.json` + separate labels (commit `5b11f51`) | `R6-verification.md` | Offline mode C run; live run pending |
+
+## Original milestone traceability (M1–M8, historical)
+
 | Requirement | Source | M1 implementation | Verification |
 |---|---|---|---|
 | Typed workload requirements | Implementation plan section 5 | `WorkloadRequirements` and `MeasuredValue` | Unit and missing constraint tests |

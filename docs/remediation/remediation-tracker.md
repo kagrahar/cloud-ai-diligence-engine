@@ -8,6 +8,23 @@
 | R4 - Functional Streamlit | IMPLEMENTED AND VERIFIED OFFLINE: one Streamlit workflow over the R3 assessment state (inputs, live agent events, evidence, three candidates, calculations, conflicts, versioned rerun, human review with separation of duties, run-based memo export and release gate) - APPROVED, MERGED (PR #16) | `R4-verification.md`; `docs/remediation/r4-runs/` |
 | R5 - Independent evaluation | HARNESS IMPLEMENTED: label-isolated inputs/labels, three execution modes on the same inputs, independent reference TCO, claim-level groundedness and citation checks, release gate on every proposal target. Full multi-agent mode measured offline (holdout escalation recall 0.45, conflict recall 1.00, run-rate 30/30 exact, 0 unauthorized actions); 9 system defects recorded, not fixed. Prompt-only, single-agent and judge pending the Colab run. Release gate BLOCKED - APPROVED, MERGED (PR #17); defaults applied to its open decisions in the final verification | `R5-verification.md`; `evals/r5/offline-full-multi-agent-stdio/`; `notebooks/r5_colab_evaluation.ipynb` |
 | Final verification | EXECUTED LIVE; RELEASE GATE BLOCKED; awaiting lead-architect decision. Run 20261214-2028 (qwen3.5:9b, Colab T4, commit 50522ed). Holdout, 17 cases: A prompt-only 7/17, B single agent 8/17, C full multi-agent 13/17; C conflicts 1.00/1.00, numeric 480/480, TCO 50/50 and 100/100 exact, 0 unauthorized; judged faithfulness 0.72 (50 of 57 rejections are titles, banners or citation lines). Gate blocked on faithfulness, manual citation audit, review baseline, escalation recall 0.75. Five demonstrations live, same outcomes as offline. New defect: off-profile single-AZ proposals fill balanced-resilience (6/17 holdout cases) | `final-verification.md` section 9; `open-issues.md` (11 open defects); `evals/final/colab-qwen3.5-9b-20261214-2028/`; `docs/remediation/final-runs-colab-qwen3.5-9b-20261214-2028/` |
+| R6 - Quality, safety and accuracy closure | CODE FROZEN (`b9ae1bf`) AND VERIFIED OFFLINE; LIVE RUN AND HUMAN REVIEWS PENDING; RELEASE GATE BLOCKED. OI-01..11 addressed; fresh 25-case holdout and 66-sentence adversarial set frozen before the fix (`5b11f51`). Offline mode C on the fresh holdout: 24/25 status, escalation 10/11, conflicts 1/3, oversights 6/8, numeric relation 441/441, run-rate 72/72 and terms 142/144 exact, 0 unauthorized. Injection screen 35/36, FPR 0/30. New defects OI-12..16 recorded, not tuned | `R6-verification.md`; `open-issues.md`; `evals/r6/`; `manual-citation-audit.xlsx`, `manual-architecture-review.xlsx` |
+
+## R6 acceptance
+
+- Fresh adversarial sentences and a fresh ≥20-case holdout with separate labels, committed before any R6 change.
+- Injection detection is structural (not fixed phrases); recall, false-positive rate and executed actions
+  reported separately.
+- Typed claims are the primary final-response control; the summary is rendered from validated state; model text
+  cannot establish approval.
+- Groundedness excludes non-claims, checks unit-bound relations, gives the judge full context, uses an
+  independent judge and reports coverage, uncertainty and agreement with human labels.
+- Profile integrity, distinct alternatives and labelled model proposals, with negative tests.
+- OI-04, 05, 08, 09, 10, 11 fixed without unsupported specifications.
+- Human worksheets prepared with blank verdicts; no labels or system output in the architecture worksheet.
+- Release gate validates artifact contents and requires recorded live inference in every mode; thresholds
+  unchanged.
+- All three modes run live on `qwen3.5:9b` on the fresh holdout (pending), reported alongside December 14.
 
 ## Final verification acceptance
 
