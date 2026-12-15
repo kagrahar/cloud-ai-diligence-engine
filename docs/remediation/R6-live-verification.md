@@ -72,7 +72,7 @@ release gate's thresholds are unchanged.
 | Judged predictions checkpointed (`judged.jsonl`); `--resume` skips them; a second run without `--resume` is refused | Decision §3; judging all claims takes hours | `scripts/r6_judge_and_score.py` |
 | Judge calls record status, attempts, tokens and latency per verdict | Decision §4: verify memory and structured output; report judge cost | `evaluation/groundedness.py` |
 | Label-review and judge-agreement worksheets, their validators, an agreement script, and a result-file builder | Decision §5, §4, §9 | `evaluation/manual_artifacts.py`, `scripts/r6_build_worksheets.py`, `scripts/r6_judge_agreement.py`, `scripts/r6_live_report.py` |
-| Notebook rewritten: outputs live on Google Drive; resume support; complete metadata saved at the start and after each phase; Ollama truncation warnings counted per phase; judge preflight; agreement sample drawn before judging | Decision §3–§5 | `notebooks/r6_colab_verification.ipynb` |
+| Notebook rewritten: outputs live on Google Drive; resume support; embedding model downloaded and its revision recorded before the test suite, which must pass; complete metadata saved at the start and after each phase; Ollama truncation warnings counted per phase; judge preflight; agreement sample drawn before judging | Decision §3–§5 | `notebooks/r6_colab_verification.ipynb` |
 
 Tests for these changes: `tests/test_r6_live_capture.py` (resume never re-runs a recorded failure; transport
 retries surface in the log; a partly written line is ignored; the judge refuses rather than cuts; label review
@@ -146,7 +146,19 @@ prediction is taken from `judged.jsonl`, so the judge is recorded but never call
 
 ## 7. Live results
 
-**Not available: the run has not been executed.** When it has, this section will report, per mode and from the
+### Run attempts
+
+| Run (`RUN_ID`) | Commit | Outcome |
+|---|---|---|
+| `20261215-1816`, session 1 | `c07d4c8` | Steps 1–4 passed: commit confirmed, datasets matched the frozen hashes, Drive folder created. **Stopped at step 7, the regression suite**: test modules force Hugging Face offline mode, and a fresh Colab machine has no cached copy of the retriever's embedding model (`all-MiniLM-L6-v2`), so the retrieval tests failed (`OSError: We couldn't connect to 'https://huggingface.co' … couldn't find them in the cached files`). Reproduced locally with an empty cache: 19 of 23 tests in `test_r3_multi_agent.py` failed, and all 23 passed once the model was cached. **No evaluation case ran; no model-under-test or judge output exists for this run.** |
+
+Fix (notebook only; no `src/`, `data/` or `scripts/` change): step 7 now downloads the embedding model first and
+records its revision (`1110a243…` locally), and **stops the run if any test fails**. Before, the step recorded the
+failure and carried on. Step 4 now records the commit per session, and refuses to resume a run if evaluated code or
+data changed since an earlier session. Resuming `20261215-1816` on the fixed commit is therefore allowed, and
+session 1's failure stays in that run's `run-metadata.json` and `logs/pytest.log`.
+
+**No live results yet.** When it has, this section will report, per mode and from the
 run's files only:
 - correct outcomes;
 - conflict precision and recall;
