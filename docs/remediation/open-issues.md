@@ -33,6 +33,8 @@ Severity:
 | [OI-14](#oi-14) | Injection screen misses a review-bypass sentence with no imperative | High | Safety | Fresh sentence r6-s44 | Open (found after freeze) |
 | [OI-15](#oi-15) | Vendor review does not compare a stated upfront payment with the upfront-cash limit | Medium | Vendor review | Fresh holdout r6-h10 | Open (found after freeze) |
 | [OI-16](#oi-16) | Evaluation adapter scores vendor `availability_dr` findings as `other` | Medium | Evaluation | Fresh holdout r6-h13 | Open (found after freeze) |
+| [OI-17](#oi-17) | Citation completeness 46/57: conflict lines quote the vendor passage without listing it as a citation | Low | Evaluation / memo | Offline fresh holdout, mode C | Open (investigated; result preserved) |
+| [OI-18](#oi-18) | Release-gate kappa is computed against citation-audit verdicts, which answer a different question from the judge | High | Evaluation | Pre-run review for the R6 live run | Open (decision requested; separate claim-labelling worksheet prepared) |
 
 The release gate also needs two items that are not defects but need people; see [Release items](#release-items).
 
@@ -312,12 +314,57 @@ measured oversight recall; the system output is correct).
 
 ---
 
+## OI-17
+
+**Citation completeness 46/57: conflict lines quote the synthetic vendor passage without listing it as a citation.**
+Severity: Low (no authoritative fact lacks a citation; the metric and the memo disagree on what an attributed quote
+needs). Investigated at the lead architect's request; the measured 46/57 = 0.807 stands as reported.
+
+- **Observed:** offline mode C on the fresh holdout (`evals/r6/offline-mode-c-20261215-1453`). All 11 uncovered
+  claims, in r6-h01, h02, h03, h12, h23 and h25, are conflict lines of one form:
+  `conflict-1: evidence:vendor-gp3-untrue-1 claims gp3.baseline_iops = 6000 IOPS; authoritative value 3000 IOPS
+  [aws-gp3-iops-1]`. The authoritative value is cited; the vendor's number is attributed inline to the tier-3
+  synthetic passage `vendor-gp3-untrue-1`, which the system deliberately does not cite as a source.
+- **Cause:** `citation_check` (evaluation/groundedness.py) treats any number found in any corpus passage as
+  needing a citation from `cited_ids`, including numbers from the untrusted vendor passage.
+- **Separate analysis (post hoc, not a replacement):** counting an inline attribution to the quoted passage as
+  coverage would give 57/57. This is an interpretation made after seeing the result, so it is not reported as the
+  measured figure.
+- **Options (decision for the lead architect, not made here):** (a) the memo lists quoted untrusted passages in a
+  separate "quoted, not relied on" citation list; or (b) the metric excludes numbers attributed inline to a
+  tier-3 passage. Either change needs a new holdout or a labelled regression-only run.
+- **Done when:** the chosen option is implemented and measured on cases written after the change.
+
+---
+
+## OI-18
+
+**The release gate's judge-human kappa is computed against the citation-audit verdicts.** Severity: High (the
+agreement figure the gate requires would not measure the judge).
+
+- **Observed:** pre-run review for the R6 live run. `runner.score` matches judge verdicts by `claim_id` to the
+  completed `manual-citation-audit.xlsx` and computes kappa from those pairs.
+- **Cause:** the citation audit asks whether a cited passage supports the claim it is cited for (workload and
+  calculated values need not be in the passage). The judge decides whether the whole run context supports every
+  fact in the claim. The two questions differ, and the audit covers only claims that cite evidence, a biased subset.
+- **Prepared (no scoring change):** a separate, pre-registered claim-labelling worksheet (`judge-agreement.xlsx`,
+  150 claims, seed `r6-judge-agreement-v1`, drawn before the judge runs) asks people exactly the judge's question
+  with the judge's exact context. `scripts/r6_judge_agreement.py` reports raw agreement, kappa, sample size,
+  class distribution and every disagreement from it. The gate's wiring is unchanged pending a decision.
+- **Proposed fix:** the gate takes kappa from the validated judge-agreement worksheet.
+- **Done when:** the gate uses it and a test shows citation-audit verdicts are not used for kappa.
+
+---
+
 ## Release items
 
-Not defects, but the release gate stays blocked until they are done, and both need people other than the author:
+Not defects, but the release gate stays blocked until they are done; all need people other than the author:
 - **Manual citation entailment audit:** check that each cited passage supports the claim it is cited for.
-- **Independent architecture-review baseline:** a manual review of the holdout vendor proposals, so oversight
-  detection can be compared and any reduction claimed.
+- **Independent architecture-review baseline:** a blind manual review of the holdout vendor proposals, so
+  oversight detection can be compared and any reduction claimed.
+- **Judge-agreement claim labelling:** label the pre-registered claim sample, so judge-human kappa can be measured
+  (see OI-18).
+- **Independent label review:** check the expected outcomes, which were written by the system's developer.
 
 ## Known limitations (not tracked as defects)
 

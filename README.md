@@ -35,9 +35,10 @@ provisioning or procurement integration.
 ## Status
 
 The capstone is **not declared complete**. R1–R5 and the final verification are merged. R6 (quality, safety and
-accuracy closure) is on `feature/r6-quality-closure` awaiting live verification and lead-architect review; the
-release gate is blocked, and the two human reviews it needs are pending. Current status:
-[docs/remediation/R6-verification.md](docs/remediation/R6-verification.md); defects:
+accuracy closure) is on `feature/r6-quality-closure`: implementation accepted, offline verification a conditional
+pass, live verification authorized but not yet executed. The release gate is blocked, and the human reviews it
+needs are pending. Current status: [docs/remediation/R6-verification.md](docs/remediation/R6-verification.md) and
+[docs/remediation/R6-live-verification.md](docs/remediation/R6-live-verification.md); defects:
 [docs/remediation/open-issues.md](docs/remediation/open-issues.md); tracker:
 [docs/remediation/remediation-tracker.md](docs/remediation/remediation-tracker.md).
 
@@ -90,8 +91,12 @@ R6 evaluation (fresh holdout, frozen before the R6 code ran):
 & .\.venv\Scripts\python.exe scripts/r6_judge_and_score.py --predictions-dir <dir> --output-dir <dir> --labels data/evals/r6_holdout_labels.json --judge-model <judge> --model-under-test ollama:qwen3.5:9b
 ```
 
-Live inference (all three evaluation modes on `qwen3.5:9b`, then an independent judge model) runs on a Colab GPU:
-`notebooks/r6_colab_verification.ipynb`. Demonstration steps: [docs/demonstration.md](docs/demonstration.md).
+Each `evaluate` run checkpoints every finished case into its output folder; rerunning into the same folder needs
+`--resume`, which keeps recorded cases (failures included) and runs only the missing ones.
+
+Live inference (all three evaluation modes on `qwen3.5:9b`, then the independent judge `gemma3:12b`) runs on a
+Colab GPU: `notebooks/r6_colab_verification.ipynb`; steps in
+[R6-live-verification.md](docs/remediation/R6-live-verification.md#6-reproduction-instructions). Demonstration steps: [docs/demonstration.md](docs/demonstration.md).
 
 ## Synthetic data
 

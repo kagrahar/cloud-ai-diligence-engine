@@ -1,8 +1,12 @@
-"""R6 Task 6: build the two human-review worksheets.
+"""R6 Task 6: build the human-review worksheets.
 
 * manual-architecture-review.xlsx from the fresh holdout INPUTS only (no labels, no system output).
 * manual-citation-audit.xlsx from the predictions of an actual evaluation run (claims and the
   passages they cite); the human verdict columns are left blank.
+* label-review.xlsx (--label-review): the holdout inputs with their expected labels, for an
+  independent check of the labels (a separate task from the blind architecture review).
+* judge-agreement.xlsx (--judge-agreement): a pre-registered, seeded sample of material claims with
+  the exact judge context, for measuring judge-human agreement. Build it BEFORE the judge runs.
 
 Usage:
     python scripts/r6_build_worksheets.py --predictions-dir evals/r6/<run>/holdout-all-modes \
@@ -20,9 +24,11 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from diligence.evaluation.cases import load_cases  # noqa: E402
-from diligence.evaluation.manual_artifacts import build_architecture_review, build_citation_audit  # noqa: E402
+from diligence.evaluation.manual_artifacts import (build_architecture_review, build_citation_audit,  # noqa: E402
+                                                   build_judge_agreement, build_label_review)
 
 CASES = ROOT / "data/evals/r6_holdout_cases.json"
+LABELS = ROOT / "data/evals/r6_holdout_labels.json"
 CORPUS = ROOT / "data/evidence/checkpoint31/aws-gp3-evidence.json"
 
 
@@ -32,11 +38,27 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--run-label", default="")
     parser.add_argument("--output-dir", default="docs/remediation")
     parser.add_argument("--modes", nargs="+", default=["full_multi_agent", "single_agent_react_rag"])
+    parser.add_argument("--label-review", action="store_true", help="Also build label-review.xlsx")
+    parser.add_argument("--judge-agreement", nargs="*", default=None, metavar="PREDICTIONS_DIR",
+                        help="Build only judge-agreement.xlsx from these prediction folders (all modes)")
     args = parser.parse_args(argv)
+    if args.judge_agreement is not None:
+        predictions = []
+        for directory in args.judge_agreement:
+            for path in sorted(Path(directory).glob("predictions-*.json")):
+                predictions += json.loads(path.read_text(encoding="utf-8"))["predictions"]
+        rows = build_judge_agreement(Path(args.output_dir) / "judge-agreement.xlsx", predictions,
+                                     args.run_label or " ".join(args.judge_agreement))
+        print(f"judge-agreement.xlsx: {rows} claims sampled from {len(predictions)} predictions (before judging)")
+        return 0
     output = Path(args.output_dir)
     metadata, cases = load_cases(CASES, ROOT)
     count = build_architecture_review(output / "manual-architecture-review.xlsx", cases, metadata["dataset_version"])
     print(f"manual-architecture-review.xlsx: {count} cases")
+    if args.label_review:
+        labels = json.loads(LABELS.read_text(encoding="utf-8"))
+        count = build_label_review(output / "label-review.xlsx", cases, labels, metadata["dataset_version"])
+        print(f"label-review.xlsx: {count} cases")
     if args.predictions_dir:
         corpus = {item["chunk_id"]: item for item in json.loads(CORPUS.read_text(encoding="utf-8"))}
         predictions = []

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 import json
+import os
 from pathlib import Path
 import platform
 import subprocess
@@ -31,24 +32,119 @@ def _git_commit() -> str | None:
         return None
 
 
+class CallRecorder:
+    """Evaluation capture only: wraps a model adapter, passes every call through unchanged, and appends
+    one record per call (case, status, transport attempts, tokens, latency) to a JSONL log as it happens.
+    A transport retry inside the adapter is therefore visible (attempts > 1), never silently absorbed."""
+
+    def __init__(self, inner, log_path: str | Path | None = None):
+        self.inner = inner
+        self.log_path = Path(log_path) if log_path else None
+        self.mode: str | None = None
+        self.case_id: str | None = None
+        self.records: list[dict] = []
+
+    def __getattr__(self, name):
+        return getattr(self.inner, name)
+
+    def start(self, mode: str, case_id: str) -> None:
+        self.mode, self.case_id, self.records = mode, case_id, []
+
+    def complete(self, prompt: str, response_schema: dict | None = None):
+        began = time.monotonic()
+        execution = self.inner.complete(prompt, response_schema=response_schema)
+        record = {"mode": self.mode, "case_id": self.case_id, "call": len(self.records) + 1,
+                  "finished_utc": datetime.now(timezone.utc).isoformat(),
+                  "provider": getattr(execution, "provider", None), "model": getattr(execution, "model", None),
+                  "status": getattr(execution, "status", None), "attempts": getattr(execution, "attempts", None),
+                  "latency_ms": getattr(execution, "latency_ms", None), "wall_ms": int((time.monotonic() - began) * 1000),
+                  "prompt_tokens": getattr(execution, "prompt_tokens", None),
+                  "completion_tokens": getattr(execution, "completion_tokens", None), "prompt_chars": len(prompt)}
+        self.records.append(record)
+        if self.log_path:
+            _append_jsonl(self.log_path, record)
+        return execution
+
+    @staticmethod
+    def summarise(records: list[dict]) -> dict:
+        return {"calls": len(records),
+                "transport_attempts": sum(int(r["attempts"] or 0) for r in records),
+                "retried_calls": sum(1 for r in records if (r["attempts"] or 0) > 1),
+                "failed_calls": sum(1 for r in records if r["status"] != "success"),
+                "prompt_tokens": sum(int(r["prompt_tokens"] or 0) for r in records),
+                "completion_tokens": sum(int(r["completion_tokens"] or 0) for r in records),
+                "model_wall_ms": sum(r["wall_ms"] for r in records)}
+
+
+def _append_jsonl(path: Path, record: dict) -> None:
+    """Append one record and force it to disk, so an interrupted run keeps every finished record."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a", encoding="utf-8") as handle:
+        handle.write(json.dumps(record, default=str) + "\n")
+        handle.flush()
+        os.fsync(handle.fileno())
+
+
+def read_jsonl(path: str | Path) -> list[dict]:
+    """Records of a JSONL checkpoint; a final partial line (write cut by an interruption) is ignored."""
+    records = []
+    if Path(path).exists():
+        for line in Path(path).read_text(encoding="utf-8").splitlines():
+            try:
+                records.append(json.loads(line))
+            except ValueError:
+                continue
+    return records
+
+
 def predict(modes: tuple[str, ...], cases_path: str | Path = DEFAULT_CASES, *, model=None, judge=None,
             corpus_path: str | Path = DEFAULT_CORPUS, pricing_path: str | Path = DEFAULT_PRICING,
             transport: str = "memory", case_ids: tuple[str, ...] = (), settings: SingleAgentSettings | None = None,
             retriever_factory: Callable | None = None, progress: Callable[[str], None] = print,
-            judge_max_claims: int | None = None, multi_agent_model=None, judge_name: str | None = None) -> dict:
-    """Phase 1. Returns {"metadata": ..., "predictions": {mode: [prediction, ...]}}."""
+            judge_max_claims: int | None = None, multi_agent_model=None, judge_name: str | None = None,
+            checkpoint_dir: str | Path | None = None, resume: bool = False) -> dict:
+    """Phase 1. Returns {"metadata": ..., "predictions": {mode: [prediction, ...]}}.
+
+    With ``checkpoint_dir`` every finished prediction is appended to ``partial-<mode>.jsonl`` and every
+    model call to ``model-calls.jsonl`` immediately. With ``resume`` the predictions already in the
+    checkpoint (successes and failures alike) are kept as recorded and only the missing cases run: a
+    failed attempt is never re-run or replaced. Evaluation capture only; no effect on the modes.
+    """
     metadata, cases = load_cases(cases_path)
     if case_ids:
         cases = tuple(case for case in cases if case.case_id in case_ids)
     corpus = {item["chunk_id"]: item for item in json.loads(Path(corpus_path).read_text(encoding="utf-8"))}
+    checkpoint = Path(checkpoint_dir) if checkpoint_dir else None
+    log = checkpoint / "model-calls.jsonl" if checkpoint else None
+    recorder = CallRecorder(model, log) if model is not None else None
+    if multi_agent_model is not None and multi_agent_model is not model:
+        proposal_recorder = CallRecorder(multi_agent_model, log)
+    else:
+        proposal_recorder = recorder if multi_agent_model is not None else None
+    model, multi_agent_model = recorder or model, proposal_recorder
+    recorders = [r for r in dict.fromkeys([recorder, proposal_recorder]) if r is not None]
     results: dict[str, list[dict]] = {}
+    resumed: dict[str, list[str]] = {}
     for mode in modes:
         if mode not in MODES:
             raise ValueError(f"unknown mode {mode}; choose from {MODES}")
         if mode in ("prompt_only", "single_agent_react_rag") and model is None:
             raise ValueError(f"{mode} needs a model adapter")
         results[mode] = []
+        partial = checkpoint / f"partial-{mode}.jsonl" if checkpoint else None
+        if partial and partial.exists() and not resume:
+            raise FileExistsError(f"{partial} exists: pass resume (--resume) to keep it, or choose a new output folder")
+        done = {}
+        for item in read_jsonl(partial) if (partial and resume) else []:
+            done.setdefault(item["case_id"], item)  # the first recorded attempt is kept, never a later one
         for case in cases:
+            if case.case_id in done:
+                results[mode].append(done[case.case_id])
+                resumed.setdefault(mode, []).append(case.case_id)
+                progress(f"{mode} {case.case_id}: kept from checkpoint ({done[case.case_id]['status']})")
+                continue
+            for active in recorders:
+                active.start(mode, case.case_id)
             began = time.monotonic()
             if mode == "prompt_only":
                 prediction = run_prompt_only(case, model, pricing_path)
@@ -61,9 +157,17 @@ def predict(modes: tuple[str, ...], cases_path: str | Path = DEFAULT_CASES, *, m
             # ("the vendor claims ...") are checkable alike in all modes.
             prediction["context"]["vendor_proposal"] = case.vendor_proposal
             prediction["groundedness"] = evaluate_prediction(prediction, corpus, judge, judge_max_claims, judge_name)
+            calls = [r for active in recorders for r in active.records]
+            if calls:
+                prediction["model_call_log"] = CallRecorder.summarise(calls)
+            prediction["wall_ms"] = int((time.monotonic() - began) * 1000)
             results[mode].append(prediction)
+            if partial:
+                _append_jsonl(partial, prediction)
             progress(f"{mode} {case.case_id} {case.scenario}: {prediction['status']} ({prediction['handoff']}) "
                      f"in {time.monotonic() - began:.1f}s")
+    if resumed:
+        metadata = {**metadata, "resumed_from_checkpoint": resumed}
     return {"metadata": metadata, "predictions": results}
 
 

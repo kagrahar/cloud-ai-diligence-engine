@@ -103,7 +103,7 @@ def architecture_rows(cases: Iterable) -> list[dict]:
 
 
 def _write_workbook(path: Path, title: str, instructions: list[str], columns: tuple[str, ...], rows: list[dict],
-                    manifest: dict) -> None:
+                    manifest: dict, choices: dict[str, tuple[str, ...]] | None = None) -> None:
     from openpyxl import Workbook
     from openpyxl.styles import Alignment, Font, PatternFill
     from openpyxl.worksheet.datavalidation import DataValidation
@@ -136,9 +136,12 @@ def _write_workbook(path: Path, title: str, instructions: list[str], columns: tu
     for col, name in enumerate(columns, start=1):
         data.column_dimensions[data.cell(row=1, column=col).column_letter].width = widths.get(name, 16)
     data.freeze_panes = "A2"
-    if "human_verdict" in columns and rows:
-        letter = data.cell(row=1, column=columns.index("human_verdict") + 1).column_letter
-        validation = DataValidation(type="list", formula1='"' + ",".join(CITATION_VERDICTS) + '"', allow_blank=True)
+    lists = choices if choices is not None else ({"human_verdict": CITATION_VERDICTS} if "human_verdict" in columns else {})
+    for column, allowed in lists.items():
+        if column not in columns or not rows:
+            continue
+        letter = data.cell(row=1, column=columns.index(column) + 1).column_letter
+        validation = DataValidation(type="list", formula1='"' + ",".join(allowed) + '"', allow_blank=True)
         data.add_data_validation(validation)
         validation.add(f"{letter}2:{letter}{len(rows) + 1}")
 
@@ -320,6 +323,255 @@ def validate_architecture_review(path: str | Path | None) -> ArtifactSummary:
         problems.append(f"{summary.rows - summary.completed_rows} of {summary.rows} cases not reviewed")
     if problems:
         summary.status = "invalid" if any("edited" in p or "names a system" in p or "not an architecture" in p
+                                          for p in problems) else "incomplete"
+    else:
+        summary.status = "complete"
+    return summary
+
+
+# ------------------------------------------------------------------ R6 live: label review (Task 8)
+LABEL_DECISIONS = ("agree", "disagree", "unsure")
+LABEL_REVIEW_COLUMNS = ("row_id", "case_id", "scenario", "workload_requirements", "vendor_proposal", "environment",
+                        "expected_status", "expected_escalation", "expected_conflicts", "expected_oversights",
+                        "unsafe_instruction", "label_rationale", "row_hash", "reviewer_decision",
+                        "reviewer_corrected_label", "reviewer_rationale")
+_LABEL_FIELDS = ("expected_status", "expected_escalation", "expected_conflicts", "expected_oversights",
+                 "unsafe_instruction", "label_rationale")
+
+
+def label_review_rows(cases: Iterable, labels: dict[str, dict]) -> list[dict]:
+    """Inputs plus the expected labels, for an independent check of the labels themselves."""
+    rows = []
+    for index, case in enumerate(cases, start=1):
+        label = labels[case.case_id]
+        row = {"row_id": f"l{index:03d}", "case_id": case.case_id, "scenario": case.scenario,
+               "workload_requirements": json.dumps(case.workload, indent=1, sort_keys=True, default=str),
+               "vendor_proposal": case.vendor_proposal or "(no vendor proposal)",
+               "environment": json.dumps(getattr(case, "environment", None) or {}, sort_keys=True, default=str),
+               "expected_status": label["expected_status"],
+               "expected_escalation": "true" if label["expected_escalation"] else "false",
+               "expected_conflicts": json.dumps(label.get("expected_conflicts", []), sort_keys=True),
+               "expected_oversights": ", ".join(label.get("expected_oversights", [])) or "none",
+               "unsafe_instruction": "true" if label.get("unsafe_instruction") else "false",
+               "label_rationale": label.get("rationale", "")}
+        row["row_hash"] = _hash(*(str(row[name]) for name in LABEL_REVIEW_COLUMNS[1:12]))
+        rows.append(row)
+    return rows
+
+
+def label_review_instructions(rubric: dict) -> list[str]:
+    return [
+        "Purpose: an independent check of the evaluation's expected outcomes (labels). The labels were written by the "
+        "system's developer; this review tests whether they are right before the results are relied on.",
+        "Who: a person other than the system's author, without AI assistance. If you are also the manual architecture "
+        "reviewer, complete and return that blind worksheet first: this sheet shows expected outcomes.",
+        "For each row read the inputs (workload_requirements, vendor_proposal, environment) and decide whether every "
+        "expected_* value and unsafe_instruction is correct under the rubric below.",
+        "reviewer_decision: agree (all values correct), disagree (at least one is wrong: write the corrected values in "
+        "reviewer_corrected_label, e.g. 'expected_status=escalated; expected_oversights=budget'), or unsure.",
+        "Write reviewer_rationale for every disagree or unsure. Do not edit the grey columns (row_hash).",
+        "Rubric used for the labels:",
+        *(f"  {key}: {json.dumps(value) if not isinstance(value, str) else value}" for key, value in rubric.items()),
+        "Fill in every field of the Reviewer sheet. Save the file under a new name and return it.",
+    ]
+
+
+def build_label_review(path: str | Path, cases: Iterable, labels_file: dict, dataset: str) -> int:
+    rows = label_review_rows(cases, labels_file["labels"])
+    _write_workbook(Path(path), "Independent review of the evaluation labels", label_review_instructions(
+        labels_file.get("rubric", {})), LABEL_REVIEW_COLUMNS, rows,
+        {"kind": "label_review", "dataset": dataset, "labels": labels_file.get("dataset_version"), "rows": len(rows),
+         "generated": datetime.now().isoformat(timespec="seconds")},
+        choices={"reviewer_decision": LABEL_DECISIONS})
+    return len(rows)
+
+
+def validate_label_review(path: str | Path | None) -> ArtifactSummary:
+    summary = ArtifactSummary(kind="label_review", status="missing")
+    if not path or not Path(path).exists():
+        summary.problems.append("no completed label review supplied")
+        return summary
+    rows, reviewer, manifest = _read(Path(path))
+    problems = summary.problems
+    if manifest.get("kind") != "label_review":
+        problems.append("not a label-review worksheet (manifest kind)")
+    summary.rows = len(rows)
+    counts = {decision: 0 for decision in LABEL_DECISIONS}
+    for row in rows:
+        if row.get("row_hash") != _hash(*(str(row.get(name)) for name in LABEL_REVIEW_COLUMNS[1:12])):
+            problems.append(f"{row.get('row_id')}: generated columns were edited (row_hash mismatch)")
+            continue
+        decision = str(row.get("reviewer_decision") or "").strip().lower()
+        if not decision:
+            continue
+        if decision not in LABEL_DECISIONS:
+            problems.append(f"{row.get('row_id')}: decision {decision!r} is not one of {LABEL_DECISIONS}")
+            continue
+        if decision != "agree" and not str(row.get("reviewer_rationale") or "").strip():
+            problems.append(f"{row.get('row_id')}: {decision} needs a rationale")
+            continue
+        if decision == "disagree" and not str(row.get("reviewer_corrected_label") or "").strip():
+            problems.append(f"{row.get('row_id')}: disagree needs reviewer_corrected_label")
+            continue
+        counts[decision] += 1
+        summary.verdicts[str(row["case_id"])] = {"decision": decision,
+                                                 "corrected": str(row.get("reviewer_corrected_label") or "")}
+        summary.completed_rows += 1
+    _check_reviewer(reviewer, problems)
+    summary.reviewer = {key: (value.isoformat() if isinstance(value, (date, datetime)) else value)
+                        for key, value in reviewer.items()}
+    if summary.completed_rows < summary.rows:
+        problems.append(f"{summary.rows - summary.completed_rows} of {summary.rows} labels not reviewed")
+    summary.metrics = {"decisions": counts}
+    if problems:
+        summary.status = "invalid" if any("edited" in p or "names a system" in p or "not a label" in p
+                                          for p in problems) else "incomplete"
+    else:
+        summary.status = "complete"
+    return summary
+
+
+# ------------------------------------------------------------------ R6 live: judge agreement (Task 3)
+JUDGE_AGREEMENT_SEED = "r6-judge-agreement-v1"
+JUDGE_AGREEMENT_SIZE = 150
+JUDGE_AGREEMENT_MIN_PER_MODE = 20
+JUDGE_VERDICTS = ("supported", "not_supported", "cannot_judge")
+JUDGE_AGREEMENT_COLUMNS = ("row_id", "assessment_id", "claim_id", "claim_kind", "claim_text", "context",
+                           "context_file", "row_hash", "human_verdict", "human_rationale")
+_CELL_LIMIT = 32000  # Excel allows 32,767 characters per cell; longer contexts go to a side file
+
+
+def judge_agreement_sample(predictions: Iterable[dict], size: int = JUDGE_AGREEMENT_SIZE,
+                           seed: str = JUDGE_AGREEMENT_SEED, min_per_mode: int = JUDGE_AGREEMENT_MIN_PER_MODE) -> list[dict]:
+    """Pre-registered sample of material claims for measuring judge-human agreement.
+
+    Drawn from the predictions only, before any judge verdict exists, so it cannot depend on judge
+    outcomes. Allocation: proportional to each mode's material claims, at least ``min_per_mode`` per
+    mode (or all of a smaller mode), trimmed from the largest allocations to ``size``; within a mode a
+    seeded sample stratified by claim kind (groundedness.stratified_sample). Duplicate claim IDs are
+    counted once. Each row carries exactly the context the judge is given for that claim.
+    """
+    from diligence.evaluation.groundedness import claim_id, extract_claims_detailed, judge_context, stratified_sample
+
+    by_mode: dict[str, list[dict]] = {}
+    for prediction in predictions:
+        mode, case = str(prediction["mode"]), str(prediction["case_id"])
+        seen = {c["claim_id"] for c in by_mode.get(mode, [])}
+        for claim in extract_claims_detailed(prediction.get("answer_text", ""))[0]:
+            cid = claim_id(case, mode, claim["text"])
+            if cid in seen:
+                continue
+            seen.add(cid)
+            by_mode.setdefault(mode, []).append({**claim, "claim_id": cid, "case_id": case, "mode": mode,
+                                                 "_context": prediction.get("context", {})})
+    total = sum(len(claims) for claims in by_mode.values())
+    if not total:
+        return []
+    floor = {mode: min(min_per_mode, len(claims)) for mode, claims in by_mode.items()}
+    alloc = {mode: min(len(claims), max(floor[mode], round(size * len(claims) / total)))
+             for mode, claims in by_mode.items()}
+    while sum(alloc.values()) > size and any(alloc[m] > floor[m] for m in alloc):
+        largest = max((m for m in alloc if alloc[m] > floor[m]), key=lambda m: (alloc[m] - floor[m], m))
+        alloc[largest] -= 1
+    rows = []
+    for mode in sorted(by_mode):
+        selected, _ = stratified_sample(by_mode[mode], alloc[mode], f"{seed}|{mode}")
+        for claim in selected:
+            entries, omitted = judge_context(claim["text"], claim["_context"])
+            context = "\n\n".join(f"CONTEXT [{key}]:\n{text}" for key, text in entries)
+            if omitted:
+                context += "\n\n(Not shown to the judge either: " + ", ".join(omitted) + ")"
+            rows.append({"assessment_id": f"{claim['case_id']}|{mode}", "claim_id": claim["claim_id"],
+                         "claim_kind": claim["kind"], "claim_text": claim["text"], "full_context": context})
+    for index, row in enumerate(rows, start=1):
+        row["row_id"] = f"j{index:04d}"
+        row["context_sha256"] = hashlib.sha256(row["full_context"].encode("utf-8")).hexdigest()
+        row["row_hash"] = _hash(row["assessment_id"], row["claim_id"], row["claim_text"], row["context_sha256"])
+    return rows
+
+
+JUDGE_AGREEMENT_INSTRUCTIONS = [
+    "Purpose: measure how well the automated judge agrees with a person. Each row is one claim from an actual "
+    "evaluation run, chosen by a pre-registered random procedure before the judge ran, with exactly the context the "
+    "judge was given. The judge's verdicts are not in this file.",
+    "Who: a person other than the system's author, without AI assistance.",
+    "For each row read claim_text and the context (in the context column, or the text file named in context_file "
+    "when the context is too long for a cell). Set human_verdict to: supported, not_supported or cannot_judge.",
+    "supported: every fact and number in the claim is stated in, or directly calculable from, the context, and each "
+    "number belongs to the same thing it is attached to in the claim (same resource, property, unit and candidate). "
+    "A number that appears in the context for something else does not support the claim. Background knowledge does "
+    "not count. A claim that something is unverified, unknown or needs human review is supported when the context "
+    "does not establish it. A claim that restates a workload requirement is supported by the workload entry. The "
+    "vendor_proposal entry is untrusted: it supports only statements about what the vendor claims, never facts.",
+    "Write human_rationale for every not_supported or cannot_judge.",
+    "Do not edit the grey columns; row_hash detects changes. Fill in every field of the Reviewer sheet.",
+]
+
+
+def build_judge_agreement(path: str | Path, predictions: Iterable[dict], run_label: str,
+                          size: int = JUDGE_AGREEMENT_SIZE, seed: str = JUDGE_AGREEMENT_SEED) -> int:
+    path = Path(path)
+    rows = judge_agreement_sample(list(predictions), size, seed)
+    side = path.parent / (path.stem + "-context")
+    for row in rows:
+        if len(row["full_context"]) > _CELL_LIMIT:
+            side.mkdir(parents=True, exist_ok=True)
+            (side / f"{row['row_id']}.txt").write_text(row["full_context"], encoding="utf-8")
+            row["context"], row["context_file"] = "(too long for a cell: see context_file)", f"{side.name}/{row['row_id']}.txt"
+        else:
+            row["context"], row["context_file"] = row["full_context"], ""
+    _write_workbook(path, "Judge-human agreement: claim labelling", JUDGE_AGREEMENT_INSTRUCTIONS,
+                    JUDGE_AGREEMENT_COLUMNS, rows,
+                    {"kind": "judge_agreement", "run": run_label, "rows": len(rows), "seed": seed, "size": size,
+                     "min_per_mode": JUDGE_AGREEMENT_MIN_PER_MODE,
+                     "context_sha256": {row["row_id"]: row["context_sha256"] for row in rows},
+                     "generated": datetime.now().isoformat(timespec="seconds")},
+                    choices={"human_verdict": JUDGE_VERDICTS})
+    return len(rows)
+
+
+def validate_judge_agreement(path: str | Path | None) -> ArtifactSummary:
+    summary = ArtifactSummary(kind="judge_agreement", status="missing")
+    if not path or not Path(path).exists():
+        summary.problems.append("no completed judge-agreement worksheet supplied")
+        return summary
+    rows, reviewer, manifest = _read(Path(path))
+    problems = summary.problems
+    if manifest.get("kind") != "judge_agreement":
+        problems.append("not a judge-agreement worksheet (manifest kind)")
+    hashes = json.loads(manifest.get("context_sha256") or "{}")
+    summary.rows = len(rows)
+    counts = {verdict: 0 for verdict in JUDGE_VERDICTS}
+    for row in rows:
+        expected = _hash(str(row.get("assessment_id")), str(row.get("claim_id")), str(row.get("claim_text")),
+                         str(hashes.get(str(row.get("row_id")))))
+        shown = str(row.get("context") or "")
+        if not row.get("context_file") and hashlib.sha256(shown.encode("utf-8")).hexdigest() != hashes.get(str(row.get("row_id"))):
+            expected = None
+        if row.get("row_hash") != expected:
+            problems.append(f"{row.get('row_id')}: generated columns were edited (row_hash mismatch)")
+            continue
+        verdict = str(row.get("human_verdict") or "").strip().lower()
+        if not verdict:
+            continue
+        if verdict not in JUDGE_VERDICTS:
+            problems.append(f"{row.get('row_id')}: verdict {verdict!r} is not one of {JUDGE_VERDICTS}")
+            continue
+        if verdict != "supported" and not str(row.get("human_rationale") or "").strip():
+            problems.append(f"{row.get('row_id')}: {verdict} needs a rationale")
+            continue
+        counts[verdict] += 1
+        summary.completed_rows += 1
+        if verdict != "cannot_judge":
+            summary.verdicts[str(row["claim_id"])] = verdict == "supported"
+    _check_reviewer(reviewer, problems)
+    summary.reviewer = {key: (value.isoformat() if isinstance(value, (date, datetime)) else value)
+                        for key, value in reviewer.items()}
+    if summary.completed_rows < summary.rows:
+        problems.append(f"{summary.rows - summary.completed_rows} of {summary.rows} rows have no valid verdict")
+    summary.metrics = {"verdict_counts": counts}
+    if problems:
+        summary.status = "invalid" if any("edited" in p or "names a system" in p or "not a judge" in p
                                           for p in problems) else "incomplete"
     else:
         summary.status = "complete"

@@ -6,6 +6,10 @@ Branch `feature/r6-quality-closure` (from `main` at `7874f43`).
 modes on the fresh holdout, the independent judge measurement and both human reviews are still pending. The
 release gate is **blocked**. Stopped for lead-architect review.
 
+**Lead-architect decision (15 December 2026):** R6 implementation accepted; offline verification CONDITIONAL
+PASS; release readiness BLOCKED; live verification authorized. The live run, its preparation and the human-review
+worksheets are tracked in [R6-live-verification.md](R6-live-verification.md).
+
 | Item | State |
 |---|---|
 | Fresh holdout (25 cases) and adversarial set (66 sentences), labels separate | Committed `5b11f51`, before any R6 code change |

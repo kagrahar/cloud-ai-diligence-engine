@@ -16,6 +16,7 @@ from diligence.evaluation.groundedness import (
     evaluate_prediction,
     extract_claims_detailed,
     human_agreement,
+    judge_claims,
     judge_context,
     relation_check,
     stratified_sample,
@@ -95,6 +96,27 @@ def test_judge_context_includes_full_workload_evidence_and_referenced_entries():
     assert keys[:2] == ["workload", "evidence:aws-gp3-throughput-1"]
     assert "candidate:cost-1" not in keys or keys.index("candidate:cost-1") >= 2
     assert set(keys) | set(omitted) == set(CONTEXT)
+
+
+def test_judge_context_never_cuts_material_entries_and_records_what_it_clips():
+    """Lead-architect decision (R6 live): material context is never silently truncated."""
+    big = {**CONTEXT, "candidate:cost-1": json.dumps({"filler": "x" * 9000, "monthly_run_rate_known_usd": "1486.29"}),
+           "plan": "p" * 9000}
+    entries, omitted = judge_context("cost-1 costs $1486.29 per month.", big, budget_chars=100, entry_chars=50)
+    texts = dict(entries)
+    assert texts["candidate:cost-1"] == big["candidate:cost-1"]  # referenced: complete, however long
+    assert texts["workload"] == big["workload"]
+    assert "plan" in omitted  # unreferenced and over budget: omitted, and the omission is returned
+
+    class Judge:
+        def complete(self, prompt, response_schema=None):
+            return type("E", (), {"status": "success", "response": '{"verdict": "supported", "reason": "ok"}',
+                                  "attempts": 1, "latency_ms": 5, "prompt_tokens": 900, "completion_tokens": 9})()
+
+    clipped = {**CONTEXT, "plan": "cost-1 " + "p" * 9000}
+    record = judge_claims(["cost-1 costs $1486.29 per month."], clipped, Judge())[0]
+    assert record["truncated_context"] == ["plan"]  # an unreferenced entry clipped to entry_chars is recorded
+    assert record["judge_call"]["prompt_tokens"] == 900 and record["prompt_chars"] > 0
 
 
 # ------------------------------------------------------------------ Task 3 sampling and statistics

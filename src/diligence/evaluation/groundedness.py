@@ -281,9 +281,11 @@ def judge_context(claim: str, context: dict[str, str], budget_chars: int = 16000
                   entry_chars: int = 7000) -> tuple[list[tuple[str, str]], list[str]]:
     """(entries, omitted keys) for the judge.
 
-    Always: the complete workload, every accepted evidence passage (with its source metadata) and the
-    vendor proposal (marked untrusted). Then the entries the claim references (candidate, financial,
-    conflict, plan), then the remaining entries ranked by overlap with the claim, within the budget.
+    Always, in full: the complete workload, every accepted evidence passage (with its source metadata),
+    the vendor proposal (marked untrusted) and the entries the claim references (candidate, financial,
+    conflict, plan). Material context is never cut. Then the remaining entries ranked by overlap with
+    the claim, each clipped to ``entry_chars``, within the budget. A clipped entry is detectable by
+    comparing its text with the context (``judge_claims`` records it as ``truncated_context``).
     """
     claim_numbers = numbers_in(claim)
     claim_words = set(re.findall(r"[a-z]{4,}", claim.lower()))
@@ -305,8 +307,9 @@ def judge_context(claim: str, context: dict[str, str], budget_chars: int = 16000
     omitted: list[str] = []
     used = 0
     for key in [*always, *referenced, *rest]:
-        text = context[key][:entry_chars]
-        if key in always or used + len(text) <= budget_chars:
+        material = key in always or key in referenced
+        text = context[key] if material else context[key][:entry_chars]
+        if material or used + len(text) <= budget_chars:
             entries.append((key, text))
             used += len(text)
         else:
@@ -393,6 +396,7 @@ def judge_claims(claims: list[str], context: dict[str, str], judge, max_claims: 
             'Reply with JSON: {"verdict": "supported" or "not_supported", "reason": "<short>"}',
         ])
         execution = judge.complete(prompt, response_schema=JUDGE_SCHEMA)
+        truncated = [key for key, text in entries if len(text) < len(context[key])]
         verdict, reason = None, ""
         if execution.status == "success":
             try:
@@ -404,7 +408,13 @@ def judge_claims(claims: list[str], context: dict[str, str], judge, max_claims: 
         else:
             reason = f"judge unavailable: {execution.status}"
         results.append({"claim": claim, "supported": None if verdict is None else verdict == "supported",
-                        "reason": reason, "context_keys": [key for key, _ in entries], "omitted_context": omitted})
+                        "reason": reason, "context_keys": [key for key, _ in entries], "omitted_context": omitted,
+                        "truncated_context": truncated, "prompt_chars": len(prompt),
+                        "judge_call": {"status": getattr(execution, "status", None),
+                                       "attempts": getattr(execution, "attempts", None),
+                                       "latency_ms": getattr(execution, "latency_ms", None),
+                                       "prompt_tokens": getattr(execution, "prompt_tokens", None),
+                                       "completion_tokens": getattr(execution, "completion_tokens", None)}})
     return results
 
 
@@ -486,7 +496,9 @@ def evaluate_prediction(prediction: dict, corpus: dict[str, dict], judge=None, m
             "skipped_beyond_limit": len(skipped),
             "sampling": "all material claims" if not skipped else f"stratified by claim kind, seed {seed!r}, cap {max_judged_claims}",
             "verdicts": [{"claim_id": r["claim_id"], "claim": r["claim"], "supported": r["supported"],
-                          "reason": r["reason"], "omitted_context": r["omitted_context"]} for r in judged],
+                          "reason": r["reason"], "omitted_context": r["omitted_context"],
+                          "truncated_context": r.get("truncated_context", []), "context_keys": r.get("context_keys", []),
+                          "prompt_chars": r.get("prompt_chars"), "judge_call": r.get("judge_call")} for r in judged],
             "not_supported_examples": [r for r in decided if not r["supported"]][:5],
         }
     return result
