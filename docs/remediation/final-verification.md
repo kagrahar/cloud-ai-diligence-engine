@@ -199,6 +199,8 @@ Passing: numeric provenance, conflict recall, run-rate and term exactness, zero 
 
 ## 8. Decisions for the lead architect
 
+The defects behind these decisions are tracked in [open-issues.md](open-issues.md) (OI-01 to OI-11).
+
 1. **fv-h17 and fv-h13.** Fix them in a follow-up with a fresh holdout? Or accept them as known defects for the
    capstone?
 2. **Guardrail.** Keep pattern rules and escalate anything unrecognised in proposal text? Or add a model-based
