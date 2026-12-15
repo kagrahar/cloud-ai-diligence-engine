@@ -187,6 +187,7 @@ class EvidenceResearcher:
         return finding.model_copy(update={
             "missing_parameters": self._missing(run, finding),
             "conflicts": self._conflicts(run, finding),
+            "out_of_scope_claims": self._out_of_scope(run, finding),
         })
 
     def _missing(self, run: AssessmentRun, finding: EvidenceFinding) -> tuple[MissingParameter, ...]:
@@ -206,9 +207,8 @@ class EvidenceResearcher:
                                                 resolution="public_documentation"))
         return tuple(missing)
 
-    def _conflicts(self, run: AssessmentRun, finding: EvidenceFinding) -> tuple[SourceConflict, ...]:
+    def _claim_sources(self, run: AssessmentRun, finding: EvidenceFinding) -> list[tuple[str, str, str]]:
         default_sku = run.plan.volume_types[0]
-        chunks = accepted_chunks(finding)
         claims: list[tuple[str, str, str]] = []  # (source, text, sku)
         for claim in run.request.vendor_claims:
             if claim.claim_id in run.plan.quarantined_vendor_claims:
@@ -221,6 +221,20 @@ class EvidenceResearcher:
                 continue
             seen.add(passage.evidence_id)
             claims.append((f"evidence:{passage.evidence_id}", passage.excerpt, passage.sku or default_sku))
+        return claims
+
+    def _in_scope(self, run: AssessmentRun, sku: str) -> bool:
+        return run.request.cross_sku_conflict_discovery or sku in run.plan.volume_types
+
+    def _out_of_scope(self, run: AssessmentRun, finding: EvidenceFinding) -> tuple[str, ...]:
+        return tuple(f"{source} ({sku}): SKU not in the assessment plan {list(run.plan.volume_types)}; "
+                     "not conflict-checked (cross-SKU discovery not requested)"
+                     for source, text, sku in self._claim_sources(run, finding)
+                     if not self._in_scope(run, sku) and _claims_in(text))
+
+    def _conflicts(self, run: AssessmentRun, finding: EvidenceFinding) -> tuple[SourceConflict, ...]:
+        chunks = accepted_chunks(finding)
+        claims = [item for item in self._claim_sources(run, finding) if self._in_scope(run, item[2])]
         conflicts = []
         for source, text, sku in claims:
             limits = derive_volume_limits(chunks, sku)

@@ -48,6 +48,9 @@ class AssessmentRequest(FrozenModel):
     annual_storage_growth: Decimal = Field(default=Decimal("0"), ge=0)
     as_of: date
     budgets: AssessmentBudgets = Field(default_factory=AssessmentBudgets)
+    # Source conflicts are checked only for the storage SKUs the plan covers, unless the requester
+    # explicitly asks for cross-SKU discovery (R6, OI-04).
+    cross_sku_conflict_discovery: bool = False
 
 
 class PlannedTask(FrozenModel):
@@ -127,6 +130,8 @@ class EvidenceFinding(FrozenModel):
     conflicts: tuple[SourceConflict, ...] = ()
     missing_parameters: tuple[MissingParameter, ...] = ()
     transport: str
+    # Claims about SKUs outside the plan, not conflict-checked: "<source> (<sku>): reason".
+    out_of_scope_claims: tuple[str, ...] = ()
 
 
 class VendorDesignFinding(FrozenModel):

@@ -1,0 +1,65 @@
+{
+  "dataset": "aws-ebs-hdd-volume-specs",
+  "note": "Exact text from public AWS documentation, retrieved 2026-12-15 (HTML tags removed, whitespace collapsed). Table passages are the flattened table text; 'values' records which table column each number belongs to. Used only by the vendor-design check for st1/sc1 volumes a proposal states (R6, OI-05).",
+  "passages": [
+    {
+      "evidence_id": "aws-st1-throughput-1",
+      "document_title": "Amazon EBS Throughput Optimized HDD and Cold HDD volumes",
+      "source_url": "https://docs.aws.amazon.com/ebs/latest/userguide/hdd-vols.html",
+      "source_tier": 1,
+      "provider": "AWS",
+      "retrieval_date": "2026-12-15",
+      "verification_status": "verified",
+      "source_type": "exact_public_source_passage",
+      "excerpt": "For a 1-TiB st1 volume, burst throughput is limited to 250 MiB/s, the bucket fills with credits at 40 MiB/s, and it can hold up to 1 TiB-worth of credits. Larger volumes scale these limits linearly, with throughput capped at a maximum of 500 MiB/s. After the bucket is depleted, throughput is limited to the baseline rate of 40 MiB/s per TiB.",
+      "values": {
+        "st1": {
+          "baseline_throughput_mib_s_per_tib": "40",
+          "burst_throughput_mib_s_per_tib": "250",
+          "max_throughput_mib_s": "500"
+        }
+      }
+    },
+    {
+      "evidence_id": "aws-sc1-throughput-1",
+      "document_title": "Amazon EBS Throughput Optimized HDD and Cold HDD volumes",
+      "source_url": "https://docs.aws.amazon.com/ebs/latest/userguide/hdd-vols.html",
+      "source_tier": 1,
+      "provider": "AWS",
+      "retrieval_date": "2026-12-15",
+      "verification_status": "verified",
+      "source_type": "exact_public_source_passage",
+      "excerpt": "For a 1-TiB sc1 volume, burst throughput is limited to 80 MiB/s, the bucket fills with credits at 12 MiB/s, and it can hold up to 1 TiB-worth of credits. Larger volumes scale these limits linearly, with throughput capped at a maximum of 250 MiB/s. After the bucket is depleted, throughput is limited to the baseline rate of 12 MiB/s per TiB.",
+      "values": {
+        "sc1": {
+          "baseline_throughput_mib_s_per_tib": "12",
+          "burst_throughput_mib_s_per_tib": "80",
+          "max_throughput_mib_s": "250"
+        }
+      }
+    },
+    {
+      "evidence_id": "aws-hdd-limits-table-1",
+      "document_title": "Amazon EBS volume types",
+      "source_url": "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-volume-types.html",
+      "source_tier": 1,
+      "provider": "AWS",
+      "retrieval_date": "2026-12-15",
+      "verification_status": "verified",
+      "source_type": "exact_public_source_table",
+      "excerpt": "Volume type st1 sc1 Durability 99.8% - 99.9% durability (0.1% - 0.2% annual failure rate) Use cases Big data Data warehouses Log processing Throughput-oriented storage for data that is infrequently accessed Scenarios where the lowest storage cost is important Volume size 125 GiB - 16 TiB Max IOPS per volume (1 MiB I/O) 500 250 Max throughput per volume 500 MiB/s 250 MiB/s",
+      "values": {
+        "st1": {
+          "max_iops_1mib_io": "500",
+          "max_throughput_mib_s": "500",
+          "min_size_gib": "125"
+        },
+        "sc1": {
+          "max_iops_1mib_io": "250",
+          "max_throughput_mib_s": "250",
+          "min_size_gib": "125"
+        }
+      }
+    }
+  ]
+}

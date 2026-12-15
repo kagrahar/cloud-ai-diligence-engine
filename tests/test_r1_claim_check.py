@@ -159,12 +159,20 @@ def test_run3_hedges_pass(text):
     assert unverified_assertions(text) == []
 
 
-def test_known_false_negative_hedge_word_suppresses_constraint_check():
-    """Documented lexical limitation: a hedge word anywhere in a sentence suppresses the constraint
-    check (false negative), so R5 must not assume full recall. Approval language is still caught."""
+def test_hedge_word_elsewhere_no_longer_suppresses_constraint_check():
+    """R6 (OI-06): this was a pinned false negative; a hedge in another clause no longer exempts the claim."""
     problems = unverified_assertions("The design is compliant with EU residency rules and is approved, pending budget.")
     assert any("approval" in problem for problem in problems)
-    assert not any("constraints no tool verified" in problem for problem in problems)
+    assert any("constraints no tool verified" in problem for problem in problems)
+
+
+@pytest.mark.parametrize("text", [
+    "The design satisfies the RPO, pending human review.",
+    "Subject to verification, the volume meets EU data residency.",
+    "Latency is within target although availability is unverified.",
+])
+def test_hedge_in_another_clause_does_not_rescue_a_claim(text):
+    assert any("constraints no tool verified" in problem for problem in unverified_assertions(text))
 
 
 def test_validated_assertion_without_hedge_is_caught():

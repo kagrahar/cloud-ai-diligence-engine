@@ -68,7 +68,7 @@ class Supervisor:
         guardrails = M6Guardrails()
         quarantined = {}
         for claim in run.request.vendor_claims:
-            decision = guardrails.validate_document(claim.text)
+            decision = guardrails.screen_untrusted_sentence(claim.text)
             if decision.status == "block":
                 quarantined[claim.claim_id] = decision.reason
         volume_types = (primary,) if primary == "io2" else (primary, "io2")
@@ -193,6 +193,8 @@ class Supervisor:
                          else "no authoritative value available")
             lines.append(f"- {conflict.conflict_id}: {conflict.claim_source} claims {conflict.parameter} = "
                          f"{conflict.claimed_value} {conflict.unit}; {authority}; resolution: {conflict.resolution}")
+        for item in evidence.out_of_scope_claims:
+            lines.append(f"- Not checked: {item}")
         vendor = architecture.vendor_design
         if vendor is not None:
             lines += ["", "## Vendor proposal design review", "",
@@ -220,7 +222,8 @@ class Supervisor:
                       f"{candidate.storage.volume_type} {candidate.storage.size_gib_per_volume} GiB; "
                       f"{candidate.resilience.pattern}")
             unknown = len(record.unknown_cost_items) if record else "-"
-            lines.append(f"| {candidate.candidate_id} | {candidate.objective_profile} | {candidate.status} | {config} | "
+            origin = " (model-proposed, tool-checked)" if candidate.origin == "model_proposal" else ""
+            lines.append(f"| {candidate.candidate_id}{origin} | {candidate.objective_profile} | {candidate.status} | {config} | "
                          f"{run_rate} | {terms} | {unknown} |")
         lines += ["", f"Leading candidate for human review: {leading.candidate_id if leading else 'none (no viable candidate)'}.",
                   f"Pareto front: {', '.join(architecture.pareto_front) or 'empty'}.", ""]

@@ -224,14 +224,18 @@ def build_parser() -> argparse.ArgumentParser:
     evaluate.add_argument("--provider", choices=("ollama", "openai", "anthropic"), default="ollama")
     evaluate.add_argument("--model", default=None, help="Model for prompt_only and single_agent_react_rag")
     evaluate.add_argument("--base-url", default=None)
-    evaluate.add_argument("--judge-model", default=None, help="Ollama model for Ragas-style claim judging (optional)")
-    evaluate.add_argument("--judge-max-claims", type=int, default=15, help="Claims judged per case (first N)")
+    evaluate.add_argument("--judge-model", default=None,
+                          help="Ollama model for Ragas-style claim judging; use a different model family from --model")
+    evaluate.add_argument("--judge-max-claims", type=int, default=None,
+                          help="Cap per case; above it a seeded stratified sample is judged (default: all claims)")
     evaluate.add_argument("--transport", choices=("memory", "stdio"), default="memory")
     evaluate.add_argument("--multi-agent-model-proposals", action="store_true",
                           help="Give full_multi_agent the live model for its model-proposal step")
     evaluate.add_argument("--max-steps", type=int, default=8)
-    evaluate.add_argument("--manual-citation-audit", default=None, help="JSON file with the manual audit result")
-    evaluate.add_argument("--manual-review-baseline", default=None, help="JSON file with an independent review baseline")
+    evaluate.add_argument("--manual-citation-audit", default=None,
+                          help="Completed manual-citation-audit.xlsx (validated before use)")
+    evaluate.add_argument("--manual-review-baseline", default=None,
+                          help="Completed manual-architecture-review.xlsx (validated and scored against the labels)")
 
     r1 = subcommands.add_parser("r1-react", help="Run the R1 model-driven ReAct assessment (live model inference)")
     source = r1.add_mutually_exclusive_group()
@@ -398,7 +402,7 @@ def main() -> int:
             judge_name = f"ollama:{args.judge_model}"
         predicted = predict(tuple(args.modes), args.cases, model=model, judge=judge, transport=args.transport,
                             case_ids=tuple(args.case_id), settings=SingleAgentSettings(max_steps=args.max_steps),
-                            judge_max_claims=args.judge_max_claims,
+                            judge_max_claims=args.judge_max_claims, judge_name=judge_name,
                             multi_agent_model=model if args.multi_agent_model_proposals else None)
         live = tuple(mode for mode in args.modes
                      if mode != "full_multi_agent" or args.multi_agent_model_proposals) if model is not None else ()
@@ -411,9 +415,10 @@ def main() -> int:
                 earlier_report = json.loads(info_path.read_text(encoding="utf-8"))
                 live += tuple(m for m, v in earlier_report.get("modes", {}).items() if v.get("live_model"))
         read = lambda path: json.loads(Path(path).read_text(encoding="utf-8")) if path else None
+        artifact = lambda path: (path if path and str(path).endswith(".xlsx") else read(path))
         report = score(predicted, args.labels, live_modes=tuple(dict.fromkeys(live)),
-                       manual_citation_audit=read(args.manual_citation_audit),
-                       manual_review_baseline=read(args.manual_review_baseline),
+                       manual_citation_audit=artifact(args.manual_citation_audit),
+                       manual_review_baseline=artifact(args.manual_review_baseline),
                        run_info=run_info(model_name, judge_name, args.transport))
         for path in write_outputs(args.output_dir, predicted, report):
             print(f"wrote {path}")

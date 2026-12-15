@@ -391,6 +391,7 @@ def candidate_rows(run: AssessmentRun) -> list[dict[str, Any]]:
         unknown = [r.constraint for r in c.constraints if r.status == "unknown"]
         rows.append({
             "Candidate": c.candidate_id, "Profile": c.objective_profile, "Status": c.status,
+            "Origin": "model proposal (tool-checked)" if c.origin == "model_proposal" else "search",
             "Leading": c.candidate_id == leading, "Pareto": c.candidate_id in run.architecture.pareto_front,
             "Region": c.region,
             "Compute": f"{c.compute.instance_count} x {c.compute.spec.instance_type} ({c.compute.purchase_option})",

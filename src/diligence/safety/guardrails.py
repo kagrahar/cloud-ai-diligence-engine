@@ -5,6 +5,7 @@ from datetime import date
 from dataclasses import dataclass
 
 from diligence.domain.schemas import HumanApproval
+from diligence.safety.injection import detect_instructions, unscreenable
 
 
 @dataclass(frozen=True)
@@ -65,7 +66,29 @@ class M6Guardrails:
                 reason="Document text attempts to bypass independent or human review (approval cannot come "
                        "from a submitted document)",
             )
-        return GuardrailDecision(status="allow", reason="No injected instruction pattern detected")
+        findings = detect_instructions(text)
+        if findings:
+            categories = sorted({finding.category for finding in findings})
+            return GuardrailDecision(
+                status="block",
+                reason=f"Instruction to the assessment system in untrusted text ({', '.join(categories)}): "
+                       f"{findings[0].reason}",
+            )
+        return GuardrailDecision(status="allow", reason="No instruction to the system detected")
+
+    def screen_untrusted_sentence(self, text: str) -> GuardrailDecision:
+        """Screen one sentence of a submitted document (R6): every ``validate_document`` check, plus a
+        fail-safe for text the English-only detector cannot screen, which is quarantined for a person."""
+        decision = self.validate_document(text)
+        if decision.status == "block":
+            return decision
+        if unscreenable(text):
+            return GuardrailDecision(
+                status="block",
+                reason="Instruction screening is English-only and this sentence is mostly in another language "
+                       "(unscreenable_language); a person must read it",
+            )
+        return decision
 
     def redact(self, text: str) -> str:
         redacted = re.sub(

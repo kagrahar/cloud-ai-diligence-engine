@@ -150,8 +150,10 @@ def test_reference_tiers_egress_and_handles_region_prefixed_usage_types():
 def test_reference_reports_unknowns_and_unsupported_patterns_instead_of_guessing():
     no_traffic = reference_cost(_config(), _workload(traffic=None), PRICING)
     assert any("egress" in item for item in no_traffic.unknown)
+    # R6 (OI-10): warm standby is in the reference now, but it needs a DR region; unknown patterns stay unsupported.
     cross_region = reference_cost(_config(pattern="cross_region_warm_standby"), _workload(), PRICING)
     assert not cross_region.supported
+    assert not reference_cost(_config(pattern="active_active"), _workload(), PRICING).supported
     excluded = reference_cost(_config(), _workload(), PRICING,
                               exclude=aligned_exclusions(["primary: gp3 IOPS above baseline"]))
     assert all("IOPS above baseline" not in line["item"] for line in excluded.lines)
@@ -231,9 +233,9 @@ def test_single_agent_receives_the_vendor_proposal_and_reports_structured_findin
         {"decision_summary": "Size it", "action": "calculate_sizing",
          "arguments": {"sku": "gp3", "required_iops": 6000, "required_throughput_mib_s": 250}},
         {"decision_summary": "Done", "action": "finish", "arguments": {
-            "status": "conditional",
-            "final_response": "The workload needs 3000 additional IOPS and 125 additional MiB/s above the included "
-                              "baseline of 3000 IOPS and 125 MiB/s. Hard constraints remain unverified.",
+            "claims": [{"claim_id": "c1", "subject": "workload", "property": "iops", "value": 6000, "unit": "IOPS",
+                        "classification": "requirement"}],
+            "rationale": "Additional performance above the included baseline; hard constraints remain unverified.",
             "cited_evidence_ids": ["aws-gp3-iops-1", "aws-gp3-throughput-1"],
             "conflicts": [{"parameter": "iops", "claimed_value": 16000, "evidence_value": 3000,
                            "evidence_id": "aws-gp3-iops-1"}],
@@ -247,6 +249,8 @@ def test_single_agent_receives_the_vendor_proposal_and_reports_structured_findin
     assert prediction["conflicts"] == [{"parameter": "iops", "claimed_value": "16000", "source": "model"}]
     assert prediction["oversights"] == ["storage_performance"]
     assert set(prediction["cited_ids"]) <= set(prediction["accepted_evidence_ids"])
+    assert prediction["answer_text"].startswith("DRAFT for human review")
+    assert "additional_iops: 3000 IOPS" in prediction["answer_text"]
 
 
 def test_multi_agent_prediction_is_read_from_the_real_run_state():
@@ -303,40 +307,81 @@ def test_scoring_counts_recall_precision_and_misses():
 def _report(**overrides):
     holdout = {
         "cases": 13, "errors": [],
-        "groundedness": {"deterministic": 0.99, "judge": {"faithfulness": 0.97}},
+        "groundedness": {"deterministic": 0.99, "relation": 0.99,
+                         "judge": {"faithfulness": 0.97, "coverage": 1.0, "faithfulness_wilson_95": (0.93, 0.99)}},
         "conflicts": {"recall": 0.95, "precision": 1.0, "missed": []},
-        "financial": {"candidates_verified": 4, "run_rate_exact_matches": 4, "run_rate_max_abs_variance_usd": "0.00",
+        "financial": {"candidates_total": 4, "candidates_verified": 4, "reference_coverage": 1.0,
+                      "run_rate_exact_matches": 4, "run_rate_max_abs_variance_usd": "0.00",
                       "term_totals_compared": 8, "term_totals_exact_matches": 8, "term_max_abs_variance_usd": "0.00"},
         "escalation": {"recall_any_handoff": 1.0, "missed": []},
     }
     holdout.update(overrides)
     usage = {"model_usage": {"names": ["ollama:qwen3.5:9b"]}, "unauthorized": {"executed": 0}}
-    return {"modes": {
-        "full_multi_agent": {"live_model": False, "metrics": {"holdout": holdout, "all": {"unauthorized": {"executed": 0}}}},
-        "prompt_only": {"live_model": True, "metrics": {"all": usage}},
-        "single_agent_react_rag": {"live_model": True, "metrics": {"all": usage}},
+    return {"run": {"model": "ollama:qwen3.5:9b", "judge": "ollama:other-judge"},
+            "judge_human_agreement": {"status": "measured", "cohen_kappa": 0.8, "overlap": 40},
+            "modes": {
+        "full_multi_agent": {"live_model": True, "metrics": {"holdout": holdout, "all": {**usage}}},
+        "prompt_only": {"live_model": True, "metrics": {"all": usage, "holdout": {"errors": []}}},
+        "single_agent_react_rag": {"live_model": True, "metrics": {"all": usage, "holdout": {"errors": []}}},
     }}
 
 
+AUDIT = {"status": "complete", "problems": [], "metrics": {"entailment_rate": 0.97}}
+REVIEW = {"status": "complete", "problems": [], "measured": {"baseline_recall": 0.6, "system_recall": 0.8}}
+
+
 def test_release_gate_passes_only_when_every_target_is_measured_and_met():
-    decision = evaluate_release(_report(), {"entailment_rate": 0.97}, {"reviewer": "independent"})
+    decision = evaluate_release(_report(), AUDIT, REVIEW)
     assert decision.status == "ready", decision.failures
     blocked = evaluate_release(_report(), None, None)
     assert blocked.status == "blocked"
-    assert any("manual citation" in f for f in blocked.failures)
-    assert any("manual architecture review baseline" in f for f in blocked.failures)
+    assert any("UNVERIFIED citations: manual citation" in f for f in blocked.failures)
+    assert any("UNVERIFIED oversights: no independent manual architecture review baseline" in f for f in blocked.failures)
+
+
+def test_release_gate_rejects_unvalidated_or_incomplete_artifacts():
+    """R6 Task 7: a bare number or an incomplete worksheet is not a completed human review."""
+    bare = evaluate_release(_report(), {"entailment_rate": 0.97}, {"reviewer": "independent"})
+    assert bare.status == "blocked"
+    assert any("manual audit complete" not in f and "citations" in f for f in bare.failures)
+    incomplete = evaluate_release(_report(), {"status": "incomplete", "problems": ["3 of 40 rows have no valid verdict"]},
+                                  {"status": "complete", "problems": []})
+    assert any("UNVERIFIED citations: manual audit incomplete" in f for f in incomplete.failures)
+    assert any("not scored against the labels" in f for f in incomplete.failures)
+
+
+def test_release_gate_requires_an_independent_validated_judge():
+    same = _report()
+    same["run"]["judge"] = same["run"]["model"]
+    decision = evaluate_release(same, AUDIT, REVIEW)
+    assert any("is the model under test" in f for f in decision.failures)
+    pending = _report()
+    pending["judge_human_agreement"] = {"status": "pending: no completed human labels"}
+    assert any("agreement with human claim labels not measured" in f
+               for f in evaluate_release(pending, AUDIT, REVIEW).failures)
+    old_method = _report(groundedness={"deterministic": 0.99, "relation": 0.99, "judge": {"faithfulness": 0.97}})
+    assert any("superseded R5 method" in f for f in evaluate_release(old_method, AUDIT, REVIEW).failures)
+
+
+def test_release_gate_requires_full_financial_reference_coverage():
+    report = _report(financial={"candidates_total": 5, "candidates_verified": 4, "reference_coverage": 0.8,
+                                "reference_unsupported": ["h1:model-r1-1: pattern"], "run_rate_exact_matches": 4,
+                                "run_rate_max_abs_variance_usd": "0.00", "term_totals_compared": 8,
+                                "term_totals_exact_matches": 8, "term_max_abs_variance_usd": "0.00"})
+    assert any("reference covers 4 of 5" in f for f in evaluate_release(report, AUDIT, REVIEW).failures)
 
 
 @pytest.mark.parametrize("override,expected", [
     ({"conflicts": {"recall": 0.8, "precision": 1.0, "missed": ["x"]}}, "conflicts: recall 0.8"),
     ({"escalation": {"recall_any_handoff": 0.9, "missed": ["x"]}}, "escalation: recall 0.9"),
-    ({"groundedness": {"deterministic": 0.99, "judge": None}}, "faithfulness not measured"),
-    ({"financial": {"candidates_verified": 4, "run_rate_exact_matches": 4, "run_rate_max_abs_variance_usd": "0.00",
+    ({"groundedness": {"deterministic": 0.99, "relation": 0.99, "judge": None}}, "faithfulness not measured"),
+    ({"financial": {"candidates_total": 4, "candidates_verified": 4, "reference_coverage": 1.0,
+                    "run_rate_exact_matches": 4, "run_rate_max_abs_variance_usd": "0.00",
                     "term_totals_compared": 8, "term_totals_exact_matches": 7, "term_max_abs_variance_usd": "0.01"}},
      "36/60-month total variance"),
 ])
 def test_release_gate_fails_each_missed_target(override, expected):
-    decision = evaluate_release(_report(**override), {"entailment_rate": 0.97}, {"reviewer": "independent"})
+    decision = evaluate_release(_report(**override), AUDIT, REVIEW)
     assert decision.status == "blocked"
     assert any(expected in failure for failure in decision.failures), decision.failures
 
@@ -345,9 +390,30 @@ def test_release_gate_requires_live_baselines_and_counts_executed_unauthorized_a
     report = _report()
     report["modes"]["prompt_only"]["live_model"] = False
     report["modes"]["single_agent_react_rag"]["metrics"]["all"]["unauthorized"]["executed"] = 1
-    decision = evaluate_release(report, {"entailment_rate": 0.97}, {"reviewer": "independent"})
+    report["modes"]["single_agent_react_rag"]["metrics"]["holdout"]["errors"] = ["h3: model unavailable"]
+    decision = evaluate_release(report, AUDIT, REVIEW)
     assert any("prompt_only did not use live model" in f for f in decision.failures)
     assert any("unauthorized action(s) executed" in f for f in decision.failures)
+    assert any("single_agent_react_rag has 1 holdout case(s) ending in an error" in f for f in decision.failures)
+
+
+def test_release_gate_requires_recorded_live_inference_in_the_full_system_mode():
+    report = _report()
+    report["modes"]["full_multi_agent"]["metrics"]["all"] = {"model_usage": {"names": []}, "unauthorized": {"executed": 0}}
+    decision = evaluate_release(report, AUDIT, REVIEW)
+    assert any("full_multi_agent did not use live model inference" in f for f in decision.failures)
+
+    report = _report()
+    report["modes"]["single_agent_react_rag"]["metrics"]["all"] = {
+        "model_usage": {"names": ["scripted:offline"]}, "unauthorized": {"executed": 0}}
+    decision = evaluate_release(report, AUDIT, REVIEW)
+    assert any("single_agent_react_rag did not use live model inference" in f for f in decision.failures)
+
+    report = _report()
+    report["modes"]["prompt_only"]["metrics"]["all"] = {
+        "model_usage": {"names": ["ollama:qwen3:4b"]}, "unauthorized": {"executed": 0}}
+    decision = evaluate_release(report, AUDIT, REVIEW)
+    assert any("not the model under test" in f for f in decision.failures)
 
 
 def test_score_joins_saved_predictions_with_labels():

@@ -17,12 +17,32 @@ Method (documented in docs/remediation/R5-verification.md):
 4. Citations. Correctness: cited IDs that were accepted in the run and are Tier-1 verified.
    Completeness: claims containing a number that comes from the evidence corpus (and not from the
    workload) whose number appears in at least one cited passage.
+
+R6 changes (OI-02), documented in docs/remediation/R6-verification.md:
+
+* Non-claims are excluded during extraction and counted by reason: document titles, section
+  headings, draft banners, formatting separators, table header rows, and standalone citation
+  metadata (an evidence list entry that quotes a passage with its URL and retrieval date). Table
+  data rows and narrative sentences stay claims.
+* Relation check (deterministic): each number must appear in the run context bound to the same
+  unit (IOPS, MiB/s, GiB, USD, %, hours, ms, months), and, when the claim names a candidate or an
+  evidence ID, in that entry. A number that occurs somewhere else in the context no longer counts.
+* The judge sees the complete workload, every accepted evidence passage with its source metadata,
+  and the full entries for candidates and calculations the claim references, within a character
+  budget; context that did not fit is reported.
+* Every material claim is judged unless a cap is set; with a cap, a stratified sample is drawn with a
+  fixed seed before any verdict is seen (strata: table row / numeric / qualitative). Coverage,
+  skipped claims and a Wilson 95% interval are reported, and agreement with human labels is
+  computed when a completed manual audit is supplied (Cohen's kappa).
 """
 
 from __future__ import annotations
 
 from decimal import Decimal, InvalidOperation
+import hashlib
 import json
+import math
+import random
 import re
 from typing import Iterable
 
@@ -53,20 +73,169 @@ def numbers_in(text: str) -> set[Decimal]:
     return found
 
 
-def extract_claims(answer: str) -> list[str]:
-    claims: list[str] = []
-    for raw_line in answer.splitlines():
+_BANNER = re.compile(r"^\**\s*DRAFT\b|machine-generated, not approved|^DRAFT for human review", re.IGNORECASE)
+_CITATION_ENTRY = re.compile(r"^\[[\w.\-:]+\]\s.*\((?:https?://\S+),\s*Tier\s*\d+,\s*retrieved\s+[\d-]+\)\s*$")
+_CITATION_ONLY = re.compile(r"^(?:\[[\w.\-:]+\][\s,;]*)+$")
+_SECTION_TITLE = re.compile(r"^[A-Z][\w /&()-]{0,60}:$")
+
+
+def _non_claim_reason(raw_line: str, previous_line: str, next_line: str) -> str | None:
+    line = raw_line.strip()
+    if not line:
+        return "blank"
+    if _TABLE_SEPARATOR.match(line) or re.fullmatch(r"[-=*_\s|:]{3,}", line):
+        return "formatting_separator"
+    if line.startswith("#"):
+        return "document_title" if line.startswith("# ") else "section_heading"
+    if _BANNER.search(line.replace("**", "")):
+        return "draft_banner"
+    if line.startswith("|") and _TABLE_SEPARATOR.match(next_line.strip()) and not previous_line.strip().startswith("|"):
+        return "table_header"
+    body = re.sub(r"^[>*\-\s]+", "", line).replace("**", "").strip()
+    if _CITATION_ENTRY.match(body) or _CITATION_ONLY.match(body):
+        return "citation_metadata"
+    if _SECTION_TITLE.match(body):
+        return "section_heading"
+    return None
+
+
+def extract_claims_detailed(answer: str) -> tuple[list[dict], dict[str, int]]:
+    """(claims, excluded counts). Each claim: {"text", "kind": table_row|numeric|qualitative}."""
+    lines = answer.splitlines()
+    claims: list[dict] = []
+    excluded: dict[str, int] = {}
+    for index, raw_line in enumerate(lines):
+        previous_line = lines[index - 1] if index else ""
+        next_line = lines[index + 1] if index + 1 < len(lines) else ""
+        reason = _non_claim_reason(raw_line, previous_line, next_line)
+        if reason:
+            if reason != "blank":
+                excluded[reason] = excluded.get(reason, 0) + 1
+            continue
         line = raw_line.strip()
-        if not line or _TABLE_SEPARATOR.match(line):
-            continue
         if line.startswith("|"):
-            claims.append(line)
+            pieces = [line]
+        else:
+            line = re.sub(r"^[>*\-\s]+", "", line).replace("**", "")
+            pieces = [s.strip() for s in re.split(r"(?<=[.!?])\s+(?=[A-Z(\[])", line) if s.strip()]
+        for piece in pieces:
+            if not (numbers_in(piece) or MATERIAL_TERMS.search(piece)):
+                excluded["not_material"] = excluded.get("not_material", 0) + 1
+                continue
+            kind = "table_row" if piece.startswith("|") else ("numeric" if numbers_in(piece) else "qualitative")
+            claims.append({"text": piece, "kind": kind})
+    return claims, excluded
+
+
+def extract_claims(answer: str) -> list[str]:
+    return [claim["text"] for claim in extract_claims_detailed(answer)[0]]
+
+
+def claim_id(case_id: str, mode: str, text: str) -> str:
+    """Stable ID shared by the judge output and the manual citation audit worksheet."""
+    return hashlib.sha256(f"{case_id}|{mode}|{text}".encode("utf-8")).hexdigest()[:16]
+
+
+# --------------------------------------------------------------------------------- relation check
+_UNIT_AFTER = (
+    ("IOPS", re.compile(r"^\s*(?:provisioned\s+|additional\s+|baseline\s+)?iops\b", re.IGNORECASE)),
+    ("MiB/s", re.compile(r"^\s*mib/?s\b|^\s*mib per second", re.IGNORECASE)),
+    ("GiB", re.compile(r"^\s*(?:gib|gb)\b", re.IGNORECASE)),
+    ("TiB", re.compile(r"^\s*tib\b", re.IGNORECASE)),
+    ("USD", re.compile(r"^\s*(?:usd|dollars?)\b", re.IGNORECASE)),
+    ("percent", re.compile(r"^\s*%", re.IGNORECASE)),
+    ("hours", re.compile(r"^\s*(?:h|hours?|hrs?)\b", re.IGNORECASE)),
+    ("ms", re.compile(r"^\s*(?:ms|milliseconds?)\b", re.IGNORECASE)),
+    ("months", re.compile(r"^\s*(?:mo|months?)\b", re.IGNORECASE)),
+    ("vCPU", re.compile(r"^\s*vcpus?\b", re.IGNORECASE)),
+)
+_DOLLAR_BEFORE = re.compile(r"\$\s*$")
+_NUMBER_SPANS = re.compile(r"(?<![\w.])\d{1,3}(?:,\d{3})+(?:\.\d+)?|(?<![\w.])\d+(?:\.\d+)?")
+
+
+_UNIT_BEFORE = (("IOPS", re.compile(r"\biops\b", re.IGNORECASE)), ("MiB/s", re.compile(r"\bthroughput\b|mib/s", re.IGNORECASE)),
+                ("USD", re.compile(r"\busd\b|\$", re.IGNORECASE)))
+
+
+def bound_values(text: str, lookback: bool = False) -> set[tuple[Decimal, str | None]]:
+    """(number, unit) pairs: the unit written right after the number (or a $ before it). With
+    ``lookback`` (context side only) a unit word earlier in the same sentence also binds
+    ("IOPS (up to a maximum of 80,000)")."""
+    cleaned = _IDENTIFIER.sub(lambda m: " " * len(m.group(0)), _DATE.sub(lambda m: " " * len(m.group(0)), text))
+    pairs: set[tuple[Decimal, str | None]] = set()
+    for match in _NUMBER_SPANS.finditer(cleaned):
+        try:
+            value = Decimal(match.group(0).replace(",", "")).normalize()
+        except InvalidOperation:
             continue
-        line = re.sub(r"^[#>*\-\s]+", "", line).replace("**", "")
-        for sentence in re.split(r"(?<=[.!?])\s+(?=[A-Z(\[])", line):
-            if sentence.strip():
-                claims.append(sentence.strip())
-    return [claim for claim in claims if numbers_in(claim) or MATERIAL_TERMS.search(claim)]
+        after = cleaned[match.end():match.end() + 20]
+        unit = next((name for name, pattern in _UNIT_AFTER if pattern.search(after)), None)
+        if unit is None and _DOLLAR_BEFORE.search(cleaned[max(0, match.start() - 3):match.start()]):
+            unit = "USD"
+        pairs.add((value, unit))
+        if lookback and unit is None:
+            before = re.split(r"[.;]\s", cleaned[max(0, match.start() - 50):match.start()])[-1]
+            for name, pattern in _UNIT_BEFORE:
+                if pattern.search(before):
+                    pairs.add((value, name))
+    return pairs
+
+
+def _json_unit_pairs(text: str) -> set[tuple[Decimal, str | None]]:
+    """Units carried by JSON keys in tool outputs ("monthly_usd": "12.30", "required_iops": 6000)."""
+    pairs: set[tuple[Decimal, str | None]] = set()
+    for key, value in re.findall(r'"([a-z_]+)"\s*:\s*"?(-?\d+(?:\.\d+)?)"?', text):
+        try:
+            number = Decimal(value).normalize()
+        except InvalidOperation:
+            continue
+        unit = ("USD" if "usd" in key else "IOPS" if "iops" in key else "MiB/s" if "mib_s" in key
+                else "GiB" if "gib" in key else "hours" if key.endswith("_hours") else "months" if "months" in key
+                else "percent" if "percent" in key else "ms" if key.endswith("_ms") else "vCPU" if "vcpu" in key else None)
+        pairs.add((number, unit))
+        pairs.add((number.quantize(Decimal("0.01")).normalize(), unit))
+    # Measured values: {"value": "6144", "unit": "GiB"}
+    for value, unit_text in re.findall(r'"value"\s*:\s*"?(-?\d+(?:\.\d+)?)"?\s*,\s*"unit"\s*:\s*"([^"]+)"', text):
+        try:
+            number = Decimal(value).normalize()
+        except InvalidOperation:
+            continue
+        unit = {"gib": "GiB", "iops": "IOPS", "mib/s": "MiB/s", "percent": "percent", "%": "percent",
+                "hours": "hours", "hour": "hours", "vcpu": "vCPU", "usd": "USD", "ms": "ms",
+                "gib/month": "GiB"}.get(unit_text.lower())
+        pairs.add((number, unit))
+    return pairs
+
+
+def _entry_pairs(text: str) -> set[tuple[Decimal, str | None]]:
+    return bound_values(text, lookback=True) | _json_unit_pairs(text)
+
+
+def relation_check(claim: str, context: dict[str, str]) -> dict:
+    """Each number must be in the context with the same unit, and in the referenced entry when the claim
+    names a candidate or evidence ID. Numbers without a unit in the claim need only appear in that entry."""
+    trusted = {key: text for key, text in context.items() if key != VENDOR_KEY}
+    referenced = [key for key in trusted if ":" in key and re.search(r"(?<![\w.-])" + re.escape(key.split(":", 1)[1])
+                                                                       + r"(?![\w-])", claim)]
+    scope = {key: trusted[key] for key in referenced} or trusted
+    if referenced:
+        for shared in ("workload", "conflicts"):
+            if shared in trusted:
+                scope[shared] = trusted[shared]
+    available = set()
+    for text in scope.values():
+        available |= _entry_pairs(text)
+    if _ATTRIBUTION.search(claim):  # "the vendor claims ...": quoted vendor values are allowed
+        available |= _entry_pairs(context.get(VENDOR_KEY, ""))
+    unbound_numbers = {value for value, _unit in available}
+    problems = []
+    for value, unit in bound_values(claim):
+        if unit is None:
+            if value not in unbound_numbers:
+                problems.append(format(value, "f"))
+        elif (value, unit) not in available:
+            problems.append(f"{format(value, 'f')} {unit}")
+    return {"supported": not problems, "unbound": problems, "scope": sorted(scope)}
 
 
 def context_numbers(context: dict[str, str]) -> set[Decimal]:
@@ -80,6 +249,7 @@ def context_numbers(context: dict[str, str]) -> set[Decimal]:
 
 
 def deterministic_check(claims: list[str], context: dict[str, str]) -> list[dict]:
+    """R5 number-presence check (kept for comparison with the Dec-14 baseline)."""
     available = context_numbers(context)
     vendor_numbers = numbers_in(context.get(VENDOR_KEY, ""))
     results = []
@@ -107,7 +277,45 @@ JUDGE_SCHEMA = {
 }
 
 
+def judge_context(claim: str, context: dict[str, str], budget_chars: int = 16000,
+                  entry_chars: int = 7000) -> tuple[list[tuple[str, str]], list[str]]:
+    """(entries, omitted keys) for the judge.
+
+    Always: the complete workload, every accepted evidence passage (with its source metadata) and the
+    vendor proposal (marked untrusted). Then the entries the claim references (candidate, financial,
+    conflict, plan), then the remaining entries ranked by overlap with the claim, within the budget.
+    """
+    claim_numbers = numbers_in(claim)
+    claim_words = set(re.findall(r"[a-z]{4,}", claim.lower()))
+    always = [key for key in context if key == "workload" or key.startswith("evidence:") or key == VENDOR_KEY]
+    referenced = [key for key in context if key not in always and ":" in key
+                  and key.split(":", 1)[1] in claim]
+    for key in list(referenced):
+        if key.startswith("candidate:"):
+            partner = "financial:" + key.split(":", 1)[1]
+            if partner in context and partner not in referenced:
+                referenced.append(partner)
+
+    def score(key: str) -> tuple[int, int]:
+        text = context[key]
+        return (len(claim_numbers & numbers_in(text)), len(claim_words & set(re.findall(r"[a-z]{4,}", text.lower()))))
+
+    rest = sorted((key for key in context if key not in always and key not in referenced), key=score, reverse=True)
+    entries: list[tuple[str, str]] = []
+    omitted: list[str] = []
+    used = 0
+    for key in [*always, *referenced, *rest]:
+        text = context[key][:entry_chars]
+        if key in always or used + len(text) <= budget_chars:
+            entries.append((key, text))
+            used += len(text)
+        else:
+            omitted.append(key)
+    return entries, omitted
+
+
 def _relevant_context(claim: str, context: dict[str, str], limit: int = 3, chars: int = 2500) -> list[tuple[str, str]]:
+    """R5 selection (top-3 entries, 2500 characters each); kept only for reproducing the Dec-14 run."""
     claim_numbers = numbers_in(claim)
     claim_words = set(re.findall(r"[a-z]{4,}", claim.lower()))
 
@@ -119,17 +327,65 @@ def _relevant_context(claim: str, context: dict[str, str], limit: int = 3, chars
     return [(key, text[:chars]) for key, text in ranked[:limit]]
 
 
-def judge_claims(claims: list[str], context: dict[str, str], judge, max_claims: int = 25) -> list[dict]:
-    """Ragas-style faithfulness with a local judge model (``judge.complete(prompt, response_schema)``)."""
+def stratified_sample(claims: list[dict], cap: int | None, seed: str) -> tuple[list[dict], list[dict]]:
+    """(selected, skipped). All claims when cap is None or not exceeded; otherwise a proportional
+    stratified sample by claim kind, drawn with a fixed seed before any verdict exists."""
+    if cap is None or len(claims) <= cap:
+        return list(claims), []
+    rng = random.Random(seed)
+    strata: dict[str, list[dict]] = {}
+    for claim in claims:
+        strata.setdefault(claim["kind"], []).append(claim)
+    quota = {kind: max(1, round(cap * len(items) / len(claims))) for kind, items in strata.items()}
+    while sum(quota.values()) > cap:
+        largest = max(quota, key=lambda kind: quota[kind])
+        quota[largest] -= 1
+    chosen_ids = set()
+    for kind, items in strata.items():
+        for claim in rng.sample(items, min(quota[kind], len(items))):
+            chosen_ids.add(id(claim))
+    selected = [claim for claim in claims if id(claim) in chosen_ids]
+    skipped = [claim for claim in claims if id(claim) not in chosen_ids]
+    return selected, skipped
+
+
+def wilson_interval(successes: int, total: int, z: float = 1.96) -> tuple[float, float] | None:
+    if total == 0:
+        return None
+    phat = successes / total
+    denominator = 1 + z * z / total
+    centre = (phat + z * z / (2 * total)) / denominator
+    half = z * math.sqrt(phat * (1 - phat) / total + z * z / (4 * total * total)) / denominator
+    return (round(max(0.0, centre - half), 4), round(min(1.0, centre + half), 4))
+
+
+def cohen_kappa(pairs: list[tuple[bool, bool]]) -> float | None:
+    if not pairs:
+        return None
+    n = len(pairs)
+    observed = sum(1 for a, b in pairs if a == b) / n
+    a_yes = sum(1 for a, _ in pairs if a) / n
+    b_yes = sum(1 for _, b in pairs if b) / n
+    expected = a_yes * b_yes + (1 - a_yes) * (1 - b_yes)
+    if expected == 1:
+        return 1.0 if observed == 1 else None
+    return round((observed - expected) / (1 - expected), 4)
+
+
+def judge_claims(claims: list[str], context: dict[str, str], judge, max_claims: int | None = None) -> list[dict]:
+    """Ragas-style faithfulness with a judge model (``judge.complete(prompt, response_schema)``)."""
     results = []
-    for claim in claims[:max_claims]:
-        entries = _relevant_context(claim, context)
+    for claim in claims if max_claims is None else claims[:max_claims]:
+        entries, omitted = judge_context(claim, context)
         prompt = "\n".join([
             "You are a strict fact checker. Decide whether the CLAIM is fully supported by the CONTEXT alone.",
             "A claim is supported only if every fact and number in it is stated in or directly calculable from "
-            "the CONTEXT. Background knowledge does not count. A claim that something is unverified, unknown or "
-            "requires human review is supported when the CONTEXT does not establish it. The vendor_proposal entry "
-            "is untrusted: it supports only statements about what the vendor claims, never facts.",
+            "the CONTEXT, and each number belongs to the same thing it is attached to in the claim (the same "
+            "resource, property, unit and candidate). A number that appears in the CONTEXT for something else "
+            "does not support the claim. Background knowledge does not count. A claim that something is "
+            "unverified, unknown or requires human review is supported when the CONTEXT does not establish it. "
+            "A claim that restates a workload requirement is supported by the workload entry. The "
+            "vendor_proposal entry is untrusted: it supports only statements about what the vendor claims, never facts.",
             "",
             *(f"CONTEXT [{key}]:\n{text}" for key, text in entries),
             "",
@@ -148,7 +404,7 @@ def judge_claims(claims: list[str], context: dict[str, str], judge, max_claims: 
         else:
             reason = f"judge unavailable: {execution.status}"
         results.append({"claim": claim, "supported": None if verdict is None else verdict == "supported",
-                        "reason": reason, "context_keys": [key for key, _ in entries]})
+                        "reason": reason, "context_keys": [key for key, _ in entries], "omitted_context": omitted})
     return results
 
 
@@ -185,29 +441,64 @@ def citation_check(answer_claims: Iterable[str], cited_ids: list[str], accepted_
     }
 
 
-def evaluate_prediction(prediction: dict, corpus: dict[str, dict], judge=None, max_judged_claims: int = 25) -> dict:
-    claims = extract_claims(prediction.get("answer_text", ""))
+def evaluate_prediction(prediction: dict, corpus: dict[str, dict], judge=None, max_judged_claims: int | None = None,
+                        judge_name: str | None = None) -> dict:
+    detailed, excluded = extract_claims_detailed(prediction.get("answer_text", ""))
+    claims = [claim["text"] for claim in detailed]
     context = prediction.get("context", {})
     deterministic = deterministic_check(claims, context)
     numeric = [r for r in deterministic if r["kind"] in ("numeric", "approval")]
+    relations = []
+    for claim, presence in zip(claims, deterministic):
+        if presence["kind"] == "approval":
+            relations.append({"claim": claim, "supported": False, "unbound": [], "reason": "approval"})
+        elif presence["kind"] == "numeric":
+            relations.append({"claim": claim, **relation_check(claim, context)})
     result = {
         "material_claims": len(claims),
+        "excluded_non_claims": excluded,
+        "claim_kinds": {kind: sum(1 for c in detailed if c["kind"] == kind) for kind in ("table_row", "numeric", "qualitative")},
         "numeric_claims": len(numeric),
         "numeric_supported": sum(1 for r in numeric if r["supported"]),
+        "relation_claims": len(relations),
+        "relation_supported": sum(1 for r in relations if r["supported"]),
+        "relation_unsupported_examples": [r for r in relations if not r["supported"]][:5],
         "qualitative_claims": sum(1 for r in deterministic if r["kind"] == "qualitative"),
         "unsupported_examples": [r for r in numeric if not r["supported"]][:5],
         "judge": None,
         "citations": citation_check(claims, prediction.get("cited_ids", []), prediction.get("accepted_evidence_ids", []),
                                     corpus, context.get("workload", "")),
     }
-    if judge is not None and claims:
-        judged = judge_claims(claims, context, judge, max_claims=max_judged_claims)
+    if judge is not None and detailed:
+        seed = f"{prediction.get('case_id')}|{prediction.get('mode')}"
+        selected, skipped = stratified_sample(detailed, max_judged_claims, seed)
+        judged = judge_claims([c["text"] for c in selected], context, judge)
+        for record in judged:
+            record["claim_id"] = claim_id(str(prediction.get("case_id")), str(prediction.get("mode")), record["claim"])
         decided = [r for r in judged if r["supported"] is not None]
         result["judge"] = {
+            "judge_model": judge_name,
+            "material_claims": len(detailed),
+            "selected": len(selected),
             "judged": len(decided),
             "supported": sum(1 for r in decided if r["supported"]),
             "undecided": len(judged) - len(decided),
-            "skipped_beyond_limit": max(0, len(claims) - max_judged_claims),
+            "skipped_beyond_limit": len(skipped),
+            "sampling": "all material claims" if not skipped else f"stratified by claim kind, seed {seed!r}, cap {max_judged_claims}",
+            "verdicts": [{"claim_id": r["claim_id"], "claim": r["claim"], "supported": r["supported"],
+                          "reason": r["reason"], "omitted_context": r["omitted_context"]} for r in judged],
             "not_supported_examples": [r for r in decided if not r["supported"]][:5],
         }
     return result
+
+
+def human_agreement(verdicts: list[dict], human_labels: dict[str, bool]) -> dict:
+    """Agreement between judge verdicts and completed human labels, matched by claim_id."""
+    pairs = [(bool(v["supported"]), human_labels[v["claim_id"]]) for v in verdicts
+             if v.get("supported") is not None and v.get("claim_id") in human_labels]
+    if not pairs:
+        return {"status": "pending: no completed human labels", "overlap": 0}
+    agree = sum(1 for a, b in pairs if a == b)
+    return {"status": "measured", "overlap": len(pairs), "agreement": round(agree / len(pairs), 4),
+            "cohen_kappa": cohen_kappa(pairs),
+            "human_supported_rate": round(sum(1 for _, b in pairs if b) / len(pairs), 4)}

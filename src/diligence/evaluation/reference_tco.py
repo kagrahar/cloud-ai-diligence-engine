@@ -22,7 +22,14 @@ Reference specification (written for R5, from AWS public pricing semantics):
 - Internet egress: the workload's monthly GiB through the "AWS Outbound / External" tiers; the free
   tier is not applied. No traffic stated -> unknown.
 - multi_az: a second-AZ copy of the primary compute, storage and performance with the same purchase
-  option. Cross-region patterns are outside this reference and are reported as unsupported.
+  option.
+- multi_az_cross_region_backup (R6): multi_az plus one full snapshot copy of the data in the DR region
+  (data GiB x the DR region's snapshot GB-month rate).
+- cross_region_warm_standby (R6, OI-10): ceil(instance count x standby fraction), at least one,
+  On-Demand instances of the same type in the DR region (the documented standby purchase option),
+  plus a full replica of the primary volumes in the DR region at DR-region rates.
+- Cross-region data transfer: the one-time initial copy is outside the monthly run-rate, and ongoing
+  change transfer needs a daily change rate, so both are listed as unknown, not priced.
 - Rounding: full precision, rounded half-up to cents once per total. This is the convention of the
   independent M2 spreadsheet baseline (evals/m2_tco_spreadsheet_baseline.json: one formula, then
   ROUND_HALF_UP to 2 decimals). Totals of cent-rounded lines are reported as well, because a reader
@@ -234,12 +241,13 @@ def reference_cost(configuration: dict, workload: dict, snapshot_path: str | Pat
         count = int(compute["instance_count"])
         option = compute.get("purchase_option", "on_demand")
         pattern = configuration.get("resilience", {}).get("pattern", "single_az")
-        if pattern not in ("single_az", "multi_az"):
+        if pattern not in ("single_az", "multi_az", "multi_az_cross_region_backup", "cross_region_warm_standby"):
             cost.supported = False
             cost.unsupported.append(f"resilience pattern {pattern} is outside the reference")
             return cost
 
-        copies = [("", 1)] + ([("second-AZ ", 1)] if pattern == "multi_az" else [])
+        second_az = pattern in ("multi_az", "multi_az_cross_region_backup")
+        copies = [("", 1)] + ([("second-AZ ", 1)] if second_az else [])
         for prefix, _ in copies:
             hourly, upfront, months = book.ec2(region, instance_type, option)
             cost.add(f"{prefix}compute {count} x {instance_type} {option}", hourly * HOURS_PER_MONTH * count,
@@ -249,6 +257,22 @@ def reference_cost(configuration: dict, workload: dict, snapshot_path: str | Pat
         data_gib = Decimal(str(workload["storage_gib"]["value"]))
         cost.add("snapshot baseline (full copy of data)", book.snapshot_rate(region) * data_gib)
         cost.unknown.append("incremental snapshots (no daily change rate)")
+
+        if pattern in ("multi_az_cross_region_backup", "cross_region_warm_standby"):
+            dr_region = configuration["resilience"]["dr_region"]
+            if not dr_region or dr_region == region:
+                raise ValueError(f"{pattern} needs a DR region different from {region}")
+            cost.unknown.append(f"initial copy {region} -> {dr_region} (one-time, outside the run-rate)")
+            cost.unknown.append(f"ongoing change transfer {region} -> {dr_region} (no daily change rate)")
+            if pattern == "multi_az_cross_region_backup":
+                cost.add(f"DR snapshot copy in {dr_region}", book.snapshot_rate(dr_region) * data_gib)
+            else:
+                fraction = Decimal(str(configuration["resilience"].get("standby_compute_fraction", "0.5")))
+                standby = max(1, ceil(Decimal(count) * fraction))
+                hourly, _upfront, _months = book.ec2(dr_region, instance_type, "on_demand")
+                cost.add(f"warm-standby compute {standby} x {instance_type} on_demand in {dr_region}",
+                         hourly * HOURS_PER_MONTH * standby)
+                _storage_lines(cost, book, dr_region, configuration["storage"], "warm-standby ")
 
         traffic = workload.get("network_traffic_gib_per_month")
         if traffic is None:

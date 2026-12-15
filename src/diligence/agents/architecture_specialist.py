@@ -21,13 +21,58 @@ from diligence.agents.state import (
     VendorDesignFinding,
     VendorDesignReview,
 )
-from diligence.orchestration.tot import PROFILES, rank_key
+from diligence.orchestration.tot import (
+    PROFILES,
+    candidate_profile_violation,
+    material_key,
+    pareto_analysis,
+    rank_key,
+)
 
 AGENT = "architecture_specialist"
 
 
 def branch_record_id(run: AssessmentRun, revision: int, candidate_id: str) -> str:
     return f"{run.request.case_version}:r{revision}:{candidate_id}"
+
+
+def select_alternatives(candidates) -> tuple[list, list[str]]:
+    """One meaningfully different alternative per objective profile (R6, OI-03).
+
+    * A candidate that does not fit its profile label (e.g. a single-AZ design labelled
+      balanced-resilience) is never selected for that profile.
+    * The best non-infeasible candidate is preferred; when a profile has none, its best infeasible
+      candidate is still shown, labelled infeasible, because it shows the cost or constraint trade-off
+      (e.g. a multi-AZ design over budget).
+    * A candidate whose configuration differs from one already shown only in provisioned headroom or
+      snapshot interval is skipped in favour of the next one in that profile.
+    """
+    selected: list = []
+    notes: list[str] = []
+    shown: dict[tuple, str] = {}
+    for profile in PROFILES:
+        pool = [c for c in candidates if c.objective_profile == profile]
+        if not pool:
+            continue
+        mislabelled = [c.candidate_id for c in pool if candidate_profile_violation(c)]
+        pool = [c for c in pool if candidate_profile_violation(c) is None]
+        if mislabelled:
+            notes.append(f"{profile}: excluded {', '.join(mislabelled)} (configuration does not fit the profile)")
+        ordered = sorted(pool, key=lambda c: (c.status == "infeasible", rank_key(c)))
+        choice = next((c for c in ordered if material_key(c) not in shown), None)
+        if choice is None:
+            if ordered:
+                notes.append(f"{profile}: no materially different alternative; best option "
+                             f"{ordered[0].candidate_id} matches {shown[material_key(ordered[0])]}")
+            else:
+                notes.append(f"{profile}: no candidate fits the profile")
+            continue
+        if ordered and choice is not ordered[0]:
+            notes.append(f"{profile}: {ordered[0].candidate_id} skipped as not materially different from "
+                         f"{shown[material_key(ordered[0])]}; showing {choice.candidate_id}")
+        shown[material_key(choice)] = choice.candidate_id
+        selected.append(choice)
+    return selected, notes
 
 
 class ArchitectureSpecialist:
@@ -52,15 +97,12 @@ class ArchitectureSpecialist:
                 {"status": outcome.status, "summary": outcome.summary, "comparison": outcome.comparison,
                  "rounds": rounds}, default=str))
 
-        selected = []
-        for profile in PROFILES:
-            pool = [c for c in candidates if c.objective_profile == profile]
-            if not pool:
-                continue
-            viable = [c for c in pool if c.status != "infeasible"]
-            # The best non-infeasible candidate; if none, the best infeasible one is kept for comparison
-            # and is labelled infeasible (never recommended).
-            selected.append(sorted(viable or pool, key=rank_key)[0])
+        selected, selection_notes = select_alternatives(candidates)
+        notes["selection"] = selection_notes
+        # Ranking and Pareto over every evaluated candidate, search and model-proposed alike (R6, OI-03).
+        eligible = [c for c in candidates if candidate_profile_violation(c) is None]
+        front, _ = pareto_analysis(tuple(c for c in eligible if c.status != "infeasible"))
+        ranking = tuple(c.candidate_id for c in sorted(selected, key=rank_key))
 
         record_ids = []
         for candidate in candidates:
@@ -96,9 +138,12 @@ class ArchitectureSpecialist:
 
         finding = ArchitectureFinding(
             revision=revision, search_status=result.status, stop_reason=result.stop_reason,
-            selected=tuple(selected), evaluated_count=len(candidates), pareto_front=result.pareto_front,
-            ranking=tuple(c.candidate_id for c in result.ranking),
-            profiles_without_feasible=result.profiles_without_feasible, open_issues=result.open_issues,
+            selected=tuple(selected), evaluated_count=len(candidates), pareto_front=front,
+            ranking=ranking,
+            profiles_without_feasible=tuple(
+                profile for profile in PROFILES
+                if not any(c.objective_profile == profile and c.status != "infeasible" for c in eligible)),
+            open_issues=(*result.open_issues, *selection_notes),
             counters={key: float(value) for key, value in result.counters.items()},
             evidence_ids_used=tuple(sorted(c.chunk_id for c in evidence)), branch_record_ids=tuple(record_ids),
             vendor_design=vendor_review,

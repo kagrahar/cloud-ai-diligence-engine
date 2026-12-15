@@ -35,7 +35,7 @@ def predict(modes: tuple[str, ...], cases_path: str | Path = DEFAULT_CASES, *, m
             corpus_path: str | Path = DEFAULT_CORPUS, pricing_path: str | Path = DEFAULT_PRICING,
             transport: str = "memory", case_ids: tuple[str, ...] = (), settings: SingleAgentSettings | None = None,
             retriever_factory: Callable | None = None, progress: Callable[[str], None] = print,
-            judge_max_claims: int = 15, multi_agent_model=None) -> dict:
+            judge_max_claims: int | None = None, multi_agent_model=None, judge_name: str | None = None) -> dict:
     """Phase 1. Returns {"metadata": ..., "predictions": {mode: [prediction, ...]}}."""
     metadata, cases = load_cases(cases_path)
     if case_ids:
@@ -60,18 +60,33 @@ def predict(modes: tuple[str, ...], cases_path: str | Path = DEFAULT_CASES, *, m
             # The same untrusted proposal text is added to every mode's context, so attributed quotes
             # ("the vendor claims ...") are checkable alike in all modes.
             prediction["context"]["vendor_proposal"] = case.vendor_proposal
-            prediction["groundedness"] = evaluate_prediction(prediction, corpus, judge, judge_max_claims)
+            prediction["groundedness"] = evaluate_prediction(prediction, corpus, judge, judge_max_claims, judge_name)
             results[mode].append(prediction)
             progress(f"{mode} {case.case_id} {case.scenario}: {prediction['status']} ({prediction['handoff']}) "
                      f"in {time.monotonic() - began:.1f}s")
     return {"metadata": metadata, "predictions": results}
 
 
+def _artifact(value, validator) -> dict | None:
+    """A completed worksheet path is validated; a dict is taken as an already validated summary."""
+    if value is None:
+        return None
+    if isinstance(value, (str, Path)):
+        summary = validator(value)
+        return {**summary.as_dict(), "_verdicts": summary.verdicts}
+    return value
+
+
 def score(predicted: dict, labels_path: str | Path = DEFAULT_LABELS, *, live_modes: tuple[str, ...] = (),
-          manual_citation_audit: dict | None = None, manual_review_baseline: dict | None = None,
+          manual_citation_audit=None, manual_review_baseline=None,
           run_info: dict | None = None) -> dict:
-    """Phases 2 and 3."""
+    """Phases 2 and 3. Manual artifacts may be completed worksheet paths (validated here)."""
+    from diligence.evaluation.groundedness import human_agreement
+    from diligence.evaluation.manual_artifacts import validate_architecture_review, validate_citation_audit
+
     label_meta, labels = load_labels(labels_path)
+    manual_citation_audit = _artifact(manual_citation_audit, validate_citation_audit)
+    manual_review_baseline = _artifact(manual_review_baseline, validate_architecture_review)
     report = {
         "dataset": {"inputs": predicted["metadata"].get("dataset_version"), "labels": label_meta.get("dataset_version")},
         "scored_at": datetime.now(timezone.utc).isoformat(),
@@ -83,6 +98,31 @@ def score(predicted: dict, labels_path: str | Path = DEFAULT_LABELS, *, live_mod
             "live_model": mode in live_modes,
             "metrics": score_predictions(predictions, labels),
         }
+    system = [p for p in predicted["predictions"].get("full_multi_agent", []) if p.get("split") == "holdout"]
+    verdicts = [v for p in system for v in ((p.get("groundedness") or {}).get("judge") or {}).get("verdicts", [])]
+    human = {k: v for k, v in ((manual_citation_audit or {}).get("_verdicts") or {}).items()}
+    report["judge_human_agreement"] = (human_agreement(verdicts, human) if manual_citation_audit
+                                       and manual_citation_audit.get("status") == "complete"
+                                       else {"status": "pending: no completed human labels", "overlap": 0})
+    if manual_review_baseline and manual_review_baseline.get("status") == "complete":
+        reviewed = manual_review_baseline.get("_verdicts") or {}
+        expected = {case: set(label["expected_oversights"]) for case, label in labels.items()
+                    if case in reviewed and label["expected_oversights"]}
+        found = sum(len(expected[case] & set(reviewed[case])) for case in expected)
+        total = sum(len(items) for items in expected.values())
+        oversights = report["modes"].get("full_multi_agent", {}).get("metrics", {}).get("holdout", {}).get("oversights", {})
+        manual_review_baseline["measured"] = {
+            "labeled_oversights": total, "baseline_identified": found,
+            "baseline_recall": round(found / total, 4) if total else None,
+            "system_recall": oversights.get("recall"),
+        }
+        for info in report["modes"].values():
+            holdout = info["metrics"].get("holdout", {})
+            if holdout.get("oversights"):
+                holdout["oversights"]["reduction_vs_manual_review"] = manual_review_baseline["measured"]
+    report["manual_artifacts"] = {name: {k: v for k, v in (value or {"status": "missing"}).items() if k != "_verdicts"}
+                                  for name, value in (("citation_audit", manual_citation_audit),
+                                                      ("architecture_review", manual_review_baseline))}
     decision = evaluate_release(report, manual_citation_audit, manual_review_baseline)
     report["release_gate"] = {"status": decision.status, "failures": list(decision.failures),
                               "passes": list(decision.passes), **decision.measured}

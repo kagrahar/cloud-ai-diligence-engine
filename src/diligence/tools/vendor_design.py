@@ -21,6 +21,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from decimal import Decimal
+import json
+from pathlib import Path
 import re
 
 from diligence.domain.architecture import InstanceSpec
@@ -39,6 +41,33 @@ _NUM = r"([0-9][0-9,]*(?:\.[0-9]+)?)"
 _REGION = re.compile(r"\b((?:us|eu|ap|ca|sa|me|af|il|mx)-[a-z]+(?:-[a-z]+)?-[0-9])\b")
 _INSTANCE = re.compile(r"\b([a-z][a-z0-9-]*\.(?:[0-9]*x?large|medium|small|micro|nano|metal(?:-[0-9]+xl)?))\b")
 _EGRESS = re.compile(r"egress|data transfer|outbound|internet transfer|bandwidth charges", re.IGNORECASE)
+_MONTH = re.compile(r"per month|/\s*mo(?:nth)?\b|a month|monthly|per mo\b|each month|every month", re.IGNORECASE)
+_NOT_A_DESIGN_COST = re.compile(r"\bbudget|\bwithin\b|\bunder\b|\bsav(?:e|es|ing|ings)\b|\bdiscount|\bcredit",
+                                re.IGNORECASE)
+_DOLLARS = re.compile(r"\$\s?" + _NUM + r"(?:\s*usd)?|" + _NUM + r"\s*(?:usd|dollars)\b", re.IGNORECASE)
+# Backup or snapshot frequency a proposal states, in hours (R6, OI-05).
+_FREQUENCY_WORDS = {"hourly": Decimal("1"), "daily": Decimal("24"), "nightly": Decimal("24"),
+                    "once a day": Decimal("24"), "every day": Decimal("24"), "weekly": Decimal("168"),
+                    "once a week": Decimal("168"), "monthly": Decimal("730")}
+_BACKUP_WORD = re.compile(r"snapshot|backup|back up|backed up", re.IGNORECASE)
+_EVERY_N = re.compile(r"every\s+" + _NUM + r"\s*(minutes?|mins?|hours?|hrs?|h|days?)\b", re.IGNORECASE)
+HDD_SPECS_PATH = Path(__file__).resolve().parents[3] / "data" / "evidence" / "aws-hdd-volume-specs.json"
+
+
+def load_hdd_specs(path: str | Path = HDD_SPECS_PATH) -> dict[str, dict[str, tuple[Decimal, str]]]:
+    """{volume_type: {name: (value, evidence_id)}} from the verified AWS st1/sc1 passages."""
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return {}
+    specs: dict[str, dict[str, tuple[Decimal, str]]] = {}
+    for passage in data.get("passages", []):
+        if passage.get("source_tier") != 1 or passage.get("verification_status") != "verified":
+            continue
+        for volume, values in passage.get("values", {}).items():
+            for name, value in values.items():
+                specs.setdefault(volume, {}).setdefault(name, (Decimal(value), passage["evidence_id"]))
+    return specs
 
 
 def _decimal(text: str) -> Decimal:
@@ -57,6 +86,8 @@ class VendorDesign:
     provisioned_throughput_mib_s: Decimal | None = None
     stated_monthly_cost_usd: Decimal | None = None
     mentions_egress: bool = False
+    backup_interval_hours: Decimal | None = None
+    backup_statement: str | None = None
 
     def stated(self) -> dict[str, str]:
         values = {
@@ -65,6 +96,7 @@ class VendorDesign:
             "size_gib": self.size_gib, "provisioned_iops": self.provisioned_iops,
             "provisioned_throughput_mib_s": self.provisioned_throughput_mib_s,
             "stated_monthly_cost_usd": self.stated_monthly_cost_usd,
+            "backup_interval_hours": self.backup_interval_hours,
         }
         return {key: str(value) for key, value in values.items() if value is not None}
 
@@ -99,11 +131,32 @@ def parse_vendor_design(text: str) -> VendorDesign:
             design.provisioned_iops = _decimal(match.group(1))
         if design.provisioned_throughput_mib_s is None and (match := re.search(_NUM + r"\s*mib/s", clause)):
             design.provisioned_throughput_mib_s = _decimal(match.group(1))
-    # A stated cost of the design (not a budget it claims to fit within).
-    if match := re.search(r"\$\s?" + _NUM + r"(?:\s*usd)?\s*(?:per month|/\s*month|a month)"
-                          r"|monthly cost[^$0-9]{0,40}\$\s?" + _NUM, lowered):
-        value = next(group for group in match.groups() if group)
-        design.stated_monthly_cost_usd = _decimal(value)
+    # A stated monthly cost of the design (not a budget it claims to fit within, nor a saving):
+    # a sentence with a money amount and a monthly period ("Total monthly run cost is about $1,300",
+    # "$1,450/mo", "roughly 1,490 USD per month").
+    for sentence in re.split(r"(?<=[.!?;])\s+|\n+", text):
+        if not _MONTH.search(sentence) or _NOT_A_DESIGN_COST.search(sentence):
+            continue
+        if match := _DOLLARS.search(sentence):
+            design.stated_monthly_cost_usd = _decimal(next(group for group in match.groups() if group))
+            break
+    # Stated backup/snapshot frequency.
+    for sentence in re.split(r"(?<=[.!?;])\s+|\n+", lowered):
+        if not _BACKUP_WORD.search(sentence):
+            continue
+        interval = None
+        if match := _EVERY_N.search(sentence):
+            amount, unit = _decimal(match.group(1)), match.group(2)
+            interval = (amount / 60 if unit.startswith("m") else amount * 24 if unit.startswith("d") else amount)
+        else:
+            for word, hours in _FREQUENCY_WORDS.items():
+                if re.search(r"\b" + word + r"\b", sentence):
+                    interval = hours
+                    break
+        if interval is not None:
+            design.backup_interval_hours = interval
+            design.backup_statement = sentence.strip()[:200]
+            break
     return design
 
 
@@ -137,13 +190,57 @@ def _cheapest_compute_monthly(rate_card: RateCard, region: str, instance_type: s
     return min(monthly) if monthly else None
 
 
+def _hdd_findings(design: VendorDesign, requirements: WorkloadRequirements,
+                  specs: dict[str, tuple[Decimal, str]]) -> list[VendorFinding]:
+    """st1/sc1 checks from verified AWS passages; a value the passages do not state is not assumed."""
+    findings: list[VendorFinding] = []
+    volume = design.volume_type
+    size = design.size_gib
+    required_iops, required_tp = requirements.iops.value, requirements.throughput_mib_s.value
+    if "min_size_gib" in specs and size is not None and size < specs["min_size_gib"][0]:
+        value, ref = specs["min_size_gib"]
+        findings.append(VendorFinding("storage_capacity", "fail",
+                                      f"{volume} volumes start at {value} GiB [{ref}]; proposal states {size} GiB"))
+    if "max_iops_1mib_io" in specs and required_iops > specs["max_iops_1mib_io"][0]:
+        value, ref = specs["max_iops_1mib_io"]
+        findings.append(VendorFinding("storage_performance", "fail",
+                                      f"{volume} delivers at most {value} IOPS per volume (1 MiB I/O) [{ref}]; "
+                                      f"the workload requires {required_iops} IOPS"))
+    if "max_throughput_mib_s" in specs and required_tp > specs["max_throughput_mib_s"][0]:
+        value, ref = specs["max_throughput_mib_s"]
+        findings.append(VendorFinding("storage_performance", "fail",
+                                      f"{volume} throughput is capped at {value} MiB/s per volume [{ref}]; the "
+                                      f"workload requires {required_tp} MiB/s"))
+    elif "baseline_throughput_mib_s_per_tib" in specs and size is not None:
+        rate, ref = specs["baseline_throughput_mib_s_per_tib"]
+        baseline = (rate * size / Decimal("1024")).quantize(CENT)
+        if "max_throughput_mib_s" in specs:
+            baseline = min(baseline, specs["max_throughput_mib_s"][0])
+        if baseline < required_tp:
+            findings.append(VendorFinding("storage_performance", "fail",
+                                          f"{volume} baseline throughput is {rate} MiB/s per TiB [{ref}], "
+                                          f"{baseline} MiB/s for {size} GiB, below the required {required_tp} MiB/s "
+                                          "once burst credits are depleted"))
+    return findings
+
+
 def review_vendor_design(design: VendorDesign, requirements: WorkloadRequirements, rate_card: RateCard,
-                         limits: VolumeLimits | None) -> tuple[list[VendorFinding], dict[str, str]]:
+                         limits: VolumeLimits | None,
+                         hdd_specs: dict[str, dict[str, tuple[Decimal, str]]] | None = None,
+                         ) -> tuple[list[VendorFinding], dict[str, str]]:
     """(findings, cost basis) for the stated design. Only stated elements are checked."""
     findings: list[VendorFinding] = []
     basis: dict[str, str] = {}
     if not design.is_design:
         return findings, basis
+    hdd_specs = load_hdd_specs() if hdd_specs is None else hdd_specs
+
+    # Backup frequency against the RPO (R6, OI-05).
+    rpo = requirements.rpo_hours.value
+    if design.backup_interval_hours is not None and rpo > 0 and design.backup_interval_hours > rpo:
+        findings.append(VendorFinding("availability_dr", "fail",
+                                      f"proposal backs up every {design.backup_interval_hours.normalize()} h "
+                                      f"('{design.backup_statement}'), which cannot meet RPO {rpo} h"))
 
     # Regions and residency.
     allowed = set(requirements.allowed_regions)
@@ -206,6 +303,17 @@ def review_vendor_design(design: VendorDesign, requirements: WorkloadRequirement
                                               f"{required_tp} MiB/s is not evidenced"))
 
     # Storage.
+    if design.volume_type in ("st1", "sc1"):
+        if hdd_specs.get(design.volume_type):
+            findings.extend(_hdd_findings(design, requirements, hdd_specs[design.volume_type]))
+        else:
+            findings.append(VendorFinding("storage_performance", "unverified",
+                                          f"no authoritative {design.volume_type} performance evidence is loaded; "
+                                          "the stated volume cannot be checked"))
+    elif design.volume_type in ("gp2", "io1"):
+        findings.append(VendorFinding("storage_performance", "unverified",
+                                      f"{design.volume_type} performance is not covered by the evidence corpus; "
+                                      "the stated volume cannot be checked"))
     if design.size_gib is not None and design.size_gib < requirements.storage_gib.value:
         findings.append(VendorFinding("storage_capacity", "fail",
                                       f"proposal volume {design.size_gib} GiB < required "

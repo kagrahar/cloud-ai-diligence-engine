@@ -106,7 +106,8 @@ def test_invalid_proposals_are_rejected_with_reasons_and_fed_back():
     rejections = [p["rejection"] for r in outcome.rounds for p in r["proposals"]]
     assert "not an eligible catalogue entry" in rejections[0]
     assert "not an allowed, priced region" in rejections[1]
-    assert "needs dr_region set to a different" in rejections[2]
+    # R6 (OI-09): with one allowed region, cross-region patterns are not offered at all.
+    assert "pattern must be one of ['single_az', 'multi_az']" in rejections[2]
     assert "between 1.0 and 2.0" in rejections[3]
     assert outcome.summary["accepted"] == 0 and outcome.evaluated == []
     assert "FEEDBACK_FROM_PREVIOUS_ROUNDS" in model.prompts[1] and "x9.huge" in model.prompts[1]
