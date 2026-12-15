@@ -40,6 +40,7 @@ The repository currently has an isolated `.venv` prepared in the workspace.
 Live inference for the final verification (evaluation of all three modes plus the five end-to-end
 demonstrations with `qwen3.5:9b`) runs on a Colab GPU: `notebooks/final_colab_verification.ipynb`.
 See [docs/remediation/final-verification.md](docs/remediation/final-verification.md).
+Known open defects are listed in [docs/remediation/open-issues.md](docs/remediation/open-issues.md).
 
 ## Synthetic data
 
