@@ -1,7 +1,8 @@
 # R6 live verification
 
 **Status, 17 December 2026: the live run is complete; the release gate is BLOCKED.** Run `20261215-1816` executed
-all 75 assessment attempts (25 fresh holdout cases × 3 modes) with actual `qwen3.5:9b` inference on a Colab T4, then
+76 assessment attempts and recorded 75 assessment outcomes (25 fresh holdout cases × 3 modes; the extra attempt is the
+unrecorded first r6-h21 attempt in mode C) with actual `qwen3.5:9b` inference on a Colab T4, then
 judged every material claim with `gemma3:12b`. Every figure below is copied from the run's own files in
 `evals/r6/colab-qwen3.5-9b-20261215-1816/`. Judge-human agreement is **UNVERIFIED** and all four human reviews are
 pending. R6 is not complete.
@@ -11,7 +12,7 @@ pending. R6 is not complete.
 | Git push of `feature/r6-quality-closure` | Done, upstream tracking set; not merged; no force-push; no release |
 | R6 implementation (`b9ae1bf`) and frozen data (`5b11f51`) | Unchanged; datasets verified by SHA-256 in every session |
 | Evaluation-capture changes needed for the live run | Done before the run (section 3); no application, label or scoring change |
-| Live evaluation (75 attempts: 25 cases × 3 modes, `qwen3.5:9b`) | **Executed**: 75/75 recorded, 3 Colab sessions (section 7); one deviation disclosed |
+| Live evaluation (25 cases × 3 modes, `qwen3.5:9b`) | **Executed**: 76 attempts, 75 recorded outcomes (75/75 expected), 3 Colab sessions (section 7); one deviation, **accepted by the lead architect** |
 | Independent judge (`gemma3:12b`) | **Executed**: 1,239 verdicts; coverage 100% (A), 100% (B), 99.6% (C) |
 | Judge-human agreement (kappa) | **UNVERIFIED**: no human verdicts exist |
 | Manual citation audit | Ready: `manual-citation-audit.xlsx`, 130 rows from the live modes B and C (replaces the offline copy) |
@@ -170,10 +171,11 @@ the live worksheets are in this folder: `R6-live-evaluation-results.json`, `R6-j
 | 2 (16 Dec, 13:29 UTC) | `7f4242e` | Resumed. Suite: 399 passed, 1 skipped. A, B and C r6-h01–h20 kept from the checkpoint. Mode C ran r6-h21 (again, see the deviation below) to r6-h25 (7.7 min). Judge-agreement sample drawn and hashed; judge preflight passed. The session ended during judging, after A, B and C r6-h01–h09 were judged and checkpointed. |
 | 3 (17 Dec, 00:35–01:48 UTC) | `7f4242e` | Resumed. Suite: 399 passed, 1 skipped. All predictions and judged cases kept. Judge preflight passed; C r6-h10–h25 judged (63.9 min). Injection screen, worksheets and result files written. |
 
-**Deviation (for the lead architect's decision).** The recorded r6-h21 in mode C is the session-2 attempt
+**Deviation (accepted by the lead architect, 17 December 2026, with explicit disclosure: the repeat came from an
+infrastructure persistence failure, not from selecting on the outcome; no full mode C re-run).** Attempts: **76**
+(A 25, B 25, C 26); recorded outcomes: **75** (25 per mode). The recorded r6-h21 in mode C is the session-2 attempt
 (`escalated`, 2 model calls, 256 s). The session-1 attempt was not a recorded failure that a retry replaced: its
-result was lost before it could be written. It is disclosed here rather than silently absorbed. A full mode C
-re-run would remove the question; it would also be a second look at the same holdout.
+result was lost before it could be written. It is disclosed here rather than silently absorbed.
 
 Smaller points about the evidence:
 - Modes A and B were produced in session 1, whose regression suite failed for the environmental reason above. The
@@ -295,14 +297,13 @@ Outstanding before the gate can pass: fixes for OI-12, OI-14, OI-18 and OI-20 me
 resolved in the reference; the four human reviews completed, validated and signed; kappa ≥ 0.60 on the judge sample.
 R6 is not complete.
 
-## 9. Decisions requested
+## 9. Lead architect decision (17 December 2026)
 
-1. Accept the r6-h21 deviation (section 7), or require a full mode C re-run.
-2. Confirm that public repository visibility is intended.
-3. OI-18: take the gate's kappa from the pre-registered judge-agreement worksheet instead of the citation audit
-   (recommended).
-4. OI-17: choose option (a) or (b), for R6.1.
-5. Scope of R6.1: OI-12 to OI-16, OI-19 and OI-20, measured on a new holdout written before the fixes.
-6. Name the reviewers: citation audit, blind architecture review, judge-agreement labelling and label review. If one
-   person does both the label review and the blind architecture review, they must complete and return the blind
-   review before they see the labels.
+- R6 live experimental execution **accepted**; release gate remains **BLOCKED**.
+- The r6-h21 deviation is accepted with the disclosure above; no full mode C re-run.
+- OI-18: `judge-agreement.xlsx` becomes the primary source of human labels for judge reliability (kappa ≥ 0.60
+  unchanged); the citation audit remains a separate release requirement.
+- OI-17 and OI-12 to OI-20 are addressed in R6.1 on a new branch with a fresh holdout written before the fixes
+  ([R6.1-verification.md](R6.1-verification.md)). All R6 results, judge outputs and logs are preserved unchanged.
+
+Still open: confirmation that public repository visibility is intended, and the reviewers' names.
