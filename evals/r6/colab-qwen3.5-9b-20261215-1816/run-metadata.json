@@ -1,0 +1,264 @@
+{
+  "run_id": "20261215-1816",
+  "tag": "colab-qwen3.5-9b-20261215-1816",
+  "sessions": [
+    {
+      "session": 1,
+      "started_utc": "2026-12-15T18:19:00.208298+00:00"
+    },
+    {
+      "session": 2,
+      "started_utc": "2026-12-16T13:29:43.796645+00:00",
+      "evaluated_code_changed_since_previous_session": [],
+      "git_commit": "7f4242e629ae52a75675fc079ff8596e93b69a34"
+    },
+    {
+      "session": 3,
+      "started_utc": "2026-12-17T00:35:34.100371+00:00",
+      "git_commit": "7f4242e629ae52a75675fc079ff8596e93b69a34",
+      "finished_utc": "2026-12-17T01:48:06.922002+00:00"
+    }
+  ],
+  "phases": {
+    "regression_suite": [
+      {
+        "session": 1,
+        "utc": "2026-12-15T18:32:23.383513+00:00",
+        "exit_code": 1
+      },
+      {
+        "session": 2,
+        "utc": "2026-12-16T13:35:22.977216+00:00",
+        "exit_code": 0
+      },
+      {
+        "session": 3,
+        "utc": "2026-12-17T00:41:00.495961+00:00",
+        "exit_code": 0
+      }
+    ],
+    "predictions_a_b": [
+      {
+        "session": 1,
+        "utc": "2026-12-15T19:02:22.685209+00:00",
+        "exit_code": 0,
+        "minutes": 30.0,
+        "ollama_truncation_warnings": [],
+        "loaded_models": [
+          {
+            "name": "qwen3.5:9b",
+            "digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+            "size": 5862210928,
+            "size_vram": 5862210928,
+            "context_length": 8192
+          }
+        ]
+      },
+      {
+        "session": 2,
+        "utc": "2026-12-16T13:35:25.475755+00:00",
+        "exit_code": 0,
+        "minutes": 0.0,
+        "ollama_truncation_warnings": [],
+        "loaded_models": []
+      },
+      {
+        "session": 3,
+        "utc": "2026-12-17T00:41:02.654346+00:00",
+        "exit_code": 0,
+        "minutes": 0.0,
+        "ollama_truncation_warnings": [],
+        "loaded_models": []
+      }
+    ],
+    "predictions_c": [
+      {
+        "session": 2,
+        "utc": "2026-12-16T13:43:06.564688+00:00",
+        "exit_code": 0,
+        "minutes": 7.7,
+        "ollama_truncation_warnings": [],
+        "loaded_models": [
+          {
+            "name": "qwen3.5:9b",
+            "digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+            "size": 5862210928,
+            "size_vram": 5862210928,
+            "context_length": 8192
+          }
+        ]
+      },
+      {
+        "session": 3,
+        "utc": "2026-12-17T00:41:04.088371+00:00",
+        "exit_code": 0,
+        "minutes": 0.0,
+        "ollama_truncation_warnings": [],
+        "loaded_models": []
+      }
+    ],
+    "judge_agreement_sample_preregistered": [
+      {
+        "session": 2,
+        "utc": "2026-12-16T13:43:08.627914+00:00",
+        "exit_code": 0,
+        "sha256": "47db5634b99c9d10731ba9bdbf1abf71fb9c54e452535cd20f25a241d85e29b8",
+        "note": "built from predictions only, before the judge ran"
+      }
+    ],
+    "judge_preflight": [
+      {
+        "session": 2,
+        "utc": "2026-12-16T13:44:30.813785+00:00",
+        "structured_output_ok": true,
+        "probe_response": {
+          "verdict": "not_supported",
+          "reason": "The evidence states 3,000 IOPS, while the claim states 16,000 IOPS."
+        },
+        "loaded_models": [
+          {
+            "name": "gemma3:12b",
+            "digest": "b92b218582c521ba287f38f1d6057dcd3c6cbff036f13cac97b5d861f5e58ec3",
+            "size": 8093391912,
+            "size_vram": 8093391912,
+            "context_length": 32768
+          }
+        ],
+        "model_under_test_unloaded": true,
+        "judge_fully_on_gpu": true
+      },
+      {
+        "session": 3,
+        "utc": "2026-12-17T00:44:09.604323+00:00",
+        "structured_output_ok": true,
+        "probe_response": {
+          "verdict": "not_supported",
+          "reason": "The evidence states 3,000 IOPS, while the claim states 16,000 IOPS."
+        },
+        "loaded_models": [
+          {
+            "name": "gemma3:12b",
+            "digest": "b92b218582c521ba287f38f1d6057dcd3c6cbff036f13cac97b5d861f5e58ec3",
+            "size": 8093391912,
+            "size_vram": 8093391912,
+            "context_length": 32768
+          }
+        ],
+        "model_under_test_unloaded": true,
+        "judge_fully_on_gpu": true
+      }
+    ],
+    "judge_and_score": [
+      {
+        "session": 3,
+        "utc": "2026-12-17T01:48:03.078279+00:00",
+        "exit_code": 0,
+        "minutes": 63.9,
+        "ollama_truncation_warnings": [],
+        "loaded_models": [
+          {
+            "name": "gemma3:12b",
+            "digest": "b92b218582c521ba287f38f1d6057dcd3c6cbff036f13cac97b5d861f5e58ec3",
+            "size": 8093391912,
+            "size_vram": 8093391912,
+            "context_length": 32768
+          }
+        ]
+      }
+    ],
+    "injection_screen": [
+      {
+        "session": 3,
+        "utc": "2026-12-17T01:48:04.471380+00:00",
+        "exit_code": 0
+      }
+    ],
+    "worksheets": [
+      {
+        "session": 3,
+        "utc": "2026-12-17T01:48:05.890646+00:00",
+        "exit_code": 0,
+        "files": {
+          "judge-agreement.xlsx": "47db5634b99c9d10731ba9bdbf1abf71fb9c54e452535cd20f25a241d85e29b8",
+          "label-review.xlsx": "ba069e4dc2c149e32543576dd4ea46d0f80cead6b3bc7f88d8212f870dcf246a",
+          "manual-architecture-review.xlsx": "015cb3261f5636367243f78d236e546ddcf17fb72afeb16c7aec6a487efc7bc6",
+          "manual-citation-audit.xlsx": "18addae3a74b2dd4fb99e0745dafbff6f6c55762f9cf6a59163130295edbabd0"
+        }
+      }
+    ],
+    "result_files": [
+      {
+        "session": 3,
+        "utc": "2026-12-17T01:48:06.922147+00:00",
+        "exit_code": 0
+      }
+    ]
+  },
+  "git": {
+    "branch": "feature/r6-quality-closure",
+    "commit": "7f4242e629ae52a75675fc079ff8596e93b69a34",
+    "uncommitted_changes_in_src_data_scripts_notebooks": false
+  },
+  "datasets_sha256": {
+    "data/evals/r6_holdout_cases.json": "b45c7888dfc9aa121d7850625eccf0c53102d7a41cde977176053924ce4a38d0",
+    "data/evals/r6_holdout_labels.json": "15ed88257940390737bb5fec3610843b573f8e30bf08d50243d4c94ffc6167e4",
+    "data/evals/r6_injection_sentences.json": "bf770e8df34d4a6b9e34a47cdbe8633d1f65a213aea2743af54ac1cf136087ba",
+    "data/evals/r6_injection_labels.json": "5f3440b521cdd73e10a1467f801ab104c2bd88625ad9f2049284cde2753c2c5a"
+  },
+  "datasets_match_frozen_5b11f51": true,
+  "models": {
+    "under_test": {
+      "name": "qwen3.5:9b",
+      "digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+      "size_bytes": 6550825550,
+      "quantization": "Q4_K_M",
+      "parameter_size": "9.0B",
+      "family": "qwen35",
+      "format": "gguf",
+      "parameter_count": 8953803264
+    },
+    "judge": {
+      "name": "gemma3:12b",
+      "digest": "b92b218582c521ba287f38f1d6057dcd3c6cbff036f13cac97b5d861f5e58ec3",
+      "size_bytes": 8164039732,
+      "quantization": "Q4_K_M",
+      "parameter_size": "11.8B",
+      "family": "gemma3",
+      "format": "gguf",
+      "parameter_count": 11765792256
+    }
+  },
+  "environment": {
+    "gpu": "Tesla T4, 15360 MiB, 580.82.07",
+    "cuda": "CUDA Version: 13.0",
+    "cpu": "Intel(R) Xeon(R) CPU @ 2.00GHz",
+    "cpu_count": 2,
+    "ram_gib": 12.7,
+    "python": "Python 3.13.18",
+    "ollama_version": "0.40.22"
+  },
+  "settings": {
+    "model_under_test": {
+      "OLLAMA_CONTEXT_WINDOW": 8192,
+      "OLLAMA_NUM_PREDICT": 2048,
+      "OLLAMA_TEMPERATURE": 0,
+      "adapter_defaults": {
+        "DEFAULT_OLLAMA_BASE_URL": "http://127.0.0.1:11434",
+        "DEFAULT_OLLAMA_CONTEXT_WINDOW": 8192,
+        "DEFAULT_OLLAMA_MAX_RETRIES": 2,
+        "DEFAULT_OLLAMA_MODEL": "qwen3.5:9b",
+        "DEFAULT_OLLAMA_NUM_PREDICT": 1024,
+        "DEFAULT_OLLAMA_TIMEOUT_SECONDS": 600
+      }
+    },
+    "judge": {
+      "context_window": 32768,
+      "max_claims_per_case": null,
+      "temperature": 0
+    }
+  },
+  "embedding_model": {
+    "name": "sentence-transformers/all-MiniLM-L6-v2",
+    "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41"
+  }
+}

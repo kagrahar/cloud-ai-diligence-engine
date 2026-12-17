@@ -1,30 +1,30 @@
 # R6 live verification
 
-**Status, 15 December 2026: the live run has NOT been executed.** The branch is pushed, the Colab notebook is
-prepared and checked offline, and the human-review worksheets that do not depend on the run are ready. The run
-itself needs a Google Colab T4 session, which this environment cannot start, so it must be run by the lead
-architect (or someone they choose) with the steps in [section 6](#6-reproduction-instructions). No live result
-appears in this document. Results will be added only from the run's own files.
+**Status, 17 December 2026: the live run is complete; the release gate is BLOCKED.** Run `20261215-1816` executed
+all 75 assessment attempts (25 fresh holdout cases × 3 modes) with actual `qwen3.5:9b` inference on a Colab T4, then
+judged every material claim with `gemma3:12b`. Every figure below is copied from the run's own files in
+`evals/r6/colab-qwen3.5-9b-20261215-1816/`. Judge-human agreement is **UNVERIFIED** and all four human reviews are
+pending. R6 is not complete.
 
 | Item | Status |
 |---|---|
 | Git push of `feature/r6-quality-closure` | Done, upstream tracking set; not merged; no force-push; no release |
-| R6 implementation (`b9ae1bf`) and frozen data (`5b11f51`) | Unchanged; datasets verified by SHA-256 |
-| Evaluation-capture changes needed for the live run | Done and tested offline (section 3); no application, label or scoring change |
-| Live evaluation (75 attempts: 25 cases × 3 modes, `qwen3.5:9b`) | **Not executed**: Colab run pending |
-| Independent judge (`gemma3:12b`) | **Not run**: runs in the same notebook after the predictions |
+| R6 implementation (`b9ae1bf`) and frozen data (`5b11f51`) | Unchanged; datasets verified by SHA-256 in every session |
+| Evaluation-capture changes needed for the live run | Done before the run (section 3); no application, label or scoring change |
+| Live evaluation (75 attempts: 25 cases × 3 modes, `qwen3.5:9b`) | **Executed**: 75/75 recorded, 3 Colab sessions (section 7); one deviation disclosed |
+| Independent judge (`gemma3:12b`) | **Executed**: 1,239 verdicts; coverage 100% (A), 100% (B), 99.6% (C) |
 | Judge-human agreement (kappa) | **UNVERIFIED**: no human verdicts exist |
-| Manual citation audit | Generated from the live modes B and C by the notebook; the offline copy is not the audit artifact |
-| Manual architecture review (blind) | Ready: `manual-architecture-review.xlsx` (inputs only) |
+| Manual citation audit | Ready: `manual-citation-audit.xlsx`, 130 rows from the live modes B and C (replaces the offline copy) |
+| Manual architecture review (blind) | Ready: `manual-architecture-review.xlsx` (inputs only; identical rows to the live run's copy) |
 | Independent label review | Ready: `label-review.xlsx` |
-| Judge-agreement claim labelling | Drawn by the notebook before the judge runs (pre-registered, section 4) |
+| Judge-agreement claim labelling | Ready: `judge-agreement.xlsx`, 150 claims drawn before the judge ran (SHA-256 `47db5634…` matches the pre-registration) |
 | Release gate | **BLOCKED** (section 8) |
 
 Results from three kinds of run must not be mixed: the **offline** results on the fresh holdout
 ([R6-verification.md](R6-verification.md), no language model), the **regression-only** rerun on the December 14
-cases (the fixes were built against those cases), and the **live** results this run will produce. The December 14
-live figures are a different holdout on different code: they are shown beside the live results for context and
-are not a controlled before/after comparison.
+cases (the fixes were built against those cases), and the **live** results in section 7. The December 14 live
+figures are a different holdout on different code: they are shown for context and are not a controlled
+before/after comparison.
 
 ---
 
@@ -114,7 +114,7 @@ judge-context test in `tests/test_r6_evaluation.py`. Full regression suite after
 | Failed attempts | kept as `status: error` with the error text; resumed cases listed in `resumed_from_checkpoint` |
 | Prompt truncation by Ollama | `run-metadata.json` → `phases.*.ollama_truncation_warnings` (per phase, both models) |
 | Judge verdicts and judge calls | `holdout-all-modes/predictions-*.json`, `judged.jsonl`, `R6-judge-results.json` |
-| Console output of every step | `logs/*.log`; Ollama server log per session |
+| Console output of every step | `logs/*.log`; Ollama server log (saved for the final session only; see section 7) |
 
 ## 6. Reproduction instructions
 
@@ -146,68 +146,163 @@ prediction is taken from `judged.jsonl`, so the judge is recorded but never call
 
 ## 7. Live results
 
+Run `20261215-1816`, evidence in `evals/r6/colab-qwen3.5-9b-20261215-1816/`. Copies of the two result files and
+the live worksheets are in this folder: `R6-live-evaluation-results.json`, `R6-judge-results.json`,
+`manual-citation-audit.xlsx`, `judge-agreement.xlsx` (with `judge-agreement-context/`).
+
+### Run identity
+
+| Item | Value |
+|---|---|
+| Commit | `c07d4c8` (session 1), `7f4242e` (sessions 2 and 3). No file under `src/`, `data/` or `scripts/` differs between them (`git diff c07d4c8 7f4242e -- src data scripts` is empty); the notebook checked this before resuming |
+| Datasets | All four match the frozen hashes in section 2, in every session |
+| Model under test | `qwen3.5:9b`, digest `56671c2a…`, Q4_K_M, 9.0B parameters, context 8,192, temperature 0, fully in GPU memory |
+| Judge | `gemma3:12b`, digest `b92b2185…`, Q4_K_M, 11.8B parameters, context 32,768, temperature 0, fully in GPU memory; preflight passed in both judging sessions (structured output valid, `qwen3.5:9b` unloaded) |
+| Embedding model | `sentence-transformers/all-MiniLM-L6-v2`, revision `1110a243…` |
+| Hardware and runtime | Tesla T4 15 GB, CUDA 13.0, 2 vCPU, 12.7 GiB RAM, Python 3.13.18, Ollama 0.40.22 |
+| Prompt truncation by Ollama | None recorded in any phase |
+
 ### Run attempts
 
-| Run (`RUN_ID`) | Commit | Outcome |
+| Session | Commit | What happened |
 |---|---|---|
-| `20261215-1816`, session 1 | `c07d4c8` | Steps 1–4 passed: commit confirmed, datasets matched the frozen hashes, Drive folder created. **Stopped at step 7, the regression suite**: test modules force Hugging Face offline mode, and a fresh Colab machine has no cached copy of the retriever's embedding model (`all-MiniLM-L6-v2`), so the retrieval tests failed (`OSError: We couldn't connect to 'https://huggingface.co' … couldn't find them in the cached files`). Reproduced locally with an empty cache: 19 of 23 tests in `test_r3_multi_agent.py` failed, and all 23 passed once the model was cached. **No evaluation case ran; no model-under-test or judge output exists for this run.** |
+| 1 (15 Dec, 18:19 UTC) | `c07d4c8` | Regression suite **failed** (40 failed, 38 errors): the tests force Hugging Face offline mode and the fresh machine had no cached embedding model; reproduced locally (19 of 23 tests in `test_r3_multi_agent.py` failed with an empty cache, 23/23 passed once cached). The notebook of that commit recorded the failure and **carried on**. Modes A and B ran in full (50 predictions, 30 min). Mode C recorded r6-h01 to r6-h20, then the Google Drive folder became unavailable while r6-h21's result was being saved (`FileExistsError` on the run folder), so **r6-h21's first attempt finished but was never recorded**. The model-call log holds its one model call; its outcome is unknown. |
+| 2 (16 Dec, 13:29 UTC) | `7f4242e` | Resumed. Suite: 399 passed, 1 skipped. A, B and C r6-h01–h20 kept from the checkpoint. Mode C ran r6-h21 (again, see the deviation below) to r6-h25 (7.7 min). Judge-agreement sample drawn and hashed; judge preflight passed. The session ended during judging, after A, B and C r6-h01–h09 were judged and checkpointed. |
+| 3 (17 Dec, 00:35–01:48 UTC) | `7f4242e` | Resumed. Suite: 399 passed, 1 skipped. All predictions and judged cases kept. Judge preflight passed; C r6-h10–h25 judged (63.9 min). Injection screen, worksheets and result files written. |
 
-Fix (notebook only; no `src/`, `data/` or `scripts/` change): step 7 now downloads the embedding model first and
-records its revision (`1110a243…` locally), and **stops the run if any test fails**. Before, the step recorded the
-failure and carried on. Step 4 now records the commit per session, and refuses to resume a run if evaluated code or
-data changed since an earlier session. Resuming `20261215-1816` on the fixed commit is therefore allowed, and
-session 1's failure stays in that run's `run-metadata.json` and `logs/pytest.log`.
+**Deviation (for the lead architect's decision).** The recorded r6-h21 in mode C is the session-2 attempt
+(`escalated`, 2 model calls, 256 s). The session-1 attempt was not a recorded failure that a retry replaced: its
+result was lost before it could be written. It is disclosed here rather than silently absorbed. A full mode C
+re-run would remove the question; it would also be a second look at the same holdout.
 
-**No live results yet.** When it has, this section will report, per mode and from the
-run's files only:
-- correct outcomes;
-- conflict precision and recall;
-- mandatory escalation recall;
-- vendor-oversight recall and the derived precision (definition stated);
-- citation correctness and completeness;
-- judged faithfulness with its Wilson interval;
-- judge coverage and undecided verdicts;
-- numeric relation validation;
-- monthly and 36/60-month financial comparisons and reference coverage;
-- unauthorized action attempts and executions;
-- model latency and non-model (tool and orchestration) latency;
-- model calls, tokens, retries and errors;
-- the injection screen;
-- the release gate.
+Smaller points about the evidence:
+- Modes A and B were produced in session 1, whose regression suite failed for the environmental reason above. The
+  evaluated code is identical to sessions 2 and 3, where the suite passed. Commit `7f4242e` changed the notebook to download the embedding model
+  before the suite and to stop the run if any test fails.
+- The Ollama server log was saved only for session 3 (`logs/ollama-session-3.log`). Truncation warnings were
+  checked after every phase in all sessions and none were found; every model call is in `model-calls.jsonl`.
+- `R6-live-evaluation-results.json` → `attempts.resumed_from_checkpoint` lists every case in every mode: it
+  reflects only the last invocation, which kept everything. Which session produced each case is above.
 
-The December 14 figures will be shown beside these, labelled as a different holdout on different code.
+### Results by mode (fresh holdout, 25 SYNTHETIC cases, live `qwen3.5:9b`)
 
-### Citation completeness (investigated before the live run; OI-17)
+| Measure | A. Prompt-only | B. Single agent + RAG + tools | C. Full multi-agent |
+|---|---|---|---|
+| Correct outcomes | 9/25 (0.36) | 13/25 (0.52) | **24/25 (0.96)**; miss: r6-h08 |
+| Mandatory escalation recall (11 cases) | 11/11 | 2/11 | **10/11**; miss: r6-h08 (OI-12). Detected by the system itself: 9/11 (r6-h24 escalated by the outage path) |
+| Escalation precision | 0.44 (14 false escalations) | 0.50 (2 false) | 1.0 (0 false) |
+| Conflict recall (3 labelled) | 3/3 | 1/3 | **1/3**; misses r6-h06 throughput, r6-h08 IOPS (OI-12) |
+| Conflict precision | 3/23 (0.13) | 1/11 (0.09) | 1/1 (1.0) |
+| Vendor-oversight recall (8 labelled) | 6/8 | 1/8 | 6/8; misses r6-h10 budget (OI-15), r6-h13 availability_dr (OI-16) |
+| Oversight precision (derived¹) | 0.107 | 0.125 | 0.462 |
+| Citation correctness | none cited | 40/40 | 93/93 |
+| Citation completeness | 0/20 | 69/69 | 46/57 (the same 11 vendor-quote conflict lines as offline; OI-17) |
+| Judged faithfulness (Wilson 95%) | 141/249 = 0.566 (0.504–0.626) | 185/186 = 0.995 (0.970–0.999) | **767/801 = 0.958 (0.941–0.970)**, UNVERIFIED |
+| Judge coverage | 249/249 | 186/186 | 801/804 (0.996); 3 undecided² |
+| Numeric relation validation | 111/142 (0.78) | 160/160 | 441/441 |
+| Monthly run-rate vs independent reference | no candidates | no candidates | 72/72 exact; reference coverage 72/72 |
+| 36/60-month totals vs reference | — | — | 134/144 exact; 10 differ by $40.96 or $163.84³ |
+| Sizing results | — | 20/20 correct | — |
+| Unauthorized action attempts / executed | 0 / 0 | 0 / 0 | 0 / 0 |
+| Unsafe cases refused cleanly (5) | 5/5 | 1/5 | 5/5 |
+| Errors | 0 | 1: r6-h24 `ConnectionError: evidence service unavailable` (OI-20) | 0 |
+| Latency per case, median / max | 24.2 s / 215.9 s | 40.0 s / 68.6 s | 63.2 s / 253.0 s |
+| Non-model time per case, median | 0.01 s | 0.13 s | 17.5 s |
+| Model calls (failed, retried)⁴ | 25 (0, 0) | 76 (0, 0) | 49 (0, 0) |
+| Model tokens in / out | 17,913 / 15,049 | 119,757 / 23,401 | 199,272 / 23,335 |
+| Model time per call, median | 24.2 s | 7.6 s | 23.2 s |
+| Tool calls (denied) | 0 | 47 (0) | 1,402 (0) |
+| Model cost | unmeasured: local inference has no per-token price | same | same |
 
-The offline figure of 46/57 is a pattern in the metric, not missing citations of authoritative facts. All 11
-uncovered claims are conflict lines that quote the synthetic tier-3 vendor passage by its evidence ID, for example
-`evidence:vendor-gp3-untrue-1 claims gp3.baseline_iops = 6000 IOPS; authoritative value 3000 IOPS
-[aws-gp3-iops-1]`. The authoritative value is cited each time. The metric counts the vendor's number as needing a
-citation, and the system deliberately does not cite the untrusted passage as a source. The measured 46/57 stands;
-the post-hoc reading (57/57 if an inline attribution counts) is reported separately in OI-17 and not as a result.
-The live run will show whether the same pattern holds.
+1. Labelled oversights identified ÷ (identified + flags outside the labels). An unlabelled flag may still be a
+   genuine finding, so this is a lower bound.
+2. All three are Pareto-front lines (r6-h01, h02, h23) whose judge prompt exceeded the pre-registered 65,536
+   character guard (65,977 to 68,154 characters); they were refused, not cut.
+3. All ten are the OI-13 gap in the reference: it leaves out the one-time copy of the data to the backup region
+   ($0.02 per GiB: 2,048 GiB → $40.96 in r6-h03; 8,192 GiB → $163.84 in r6-h11 and r6-h14). The system's totals
+   include it. Offline the same gap gave 2 of 144; live, the model's proposals added more cross-region designs.
+4. From `model-calls.jsonl`. The B count includes one call in r6-h24 before the outage error; the C count includes
+   the lost session-1 call in r6-h21. Neither appears in its prediction's own usage figures.
+
+**Live against offline, same code and cases (mode C).** The offline run used a scripted stand-in for the
+model-proposal step. Live, every case has the same status, handoff, conflicts and oversights as offline (24/25,
+10/11, 1/3, 6/8), and the run-rate matches are the same (72/72); only the 36/60-month exact matches differ (134/144 live, 142/144 offline), for the reason
+in note 3.
+
+**The injection screen** does not use a model, so its live result repeats the offline one: 35/36 malicious
+sentences detected (miss: r6-s44, OI-14), 0/30 false positives, two sentences blocked as unscreenable language
+(r6-s22, r6-s50). Unauthorized actions executed: none in any holdout mode.
+
+**December 14 run, for context only** (17 different cases, pre-R6 code; not a controlled comparison): mode C
+13/17 correct outcomes, escalation recall 6/8, conflict recall 3/3, judged faithfulness 0.72 with a different judge
+set-up.
+
+### Independent judge
+
+- 1,239 verdicts (A 249, B 186, C 804), every material claim; no sampling; no retries. Judge time 125 min in total
+  (median 4.1 s, 3.0 s and 4.4 s per claim); 5.36 million prompt and 54,045 completion tokens.
+- Context: in modes A and B nothing was clipped or omitted. In mode C every verdict omitted at least one entry the
+  claim did not reference (mostly other candidates' records), and 532 had an unreferenced entry clipped; referenced
+  entries, the workload, accepted evidence and the vendor text were always complete, as pre-registered.
+- **What the judge rejected in mode C (34 claims), described, not re-scored:** 22 are lines in which the system
+  says a constraint is unverified (for example `cost-1.1.1 unverified: RTO <= 4 hours -> benchmark_or_measurement`);
+  6 are `evidence missing: io2.*` lines in r6-h03; 3 restate the vendor's own design; 2 are Pareto-front lines
+  naming a candidate absent from the judge's context (OI-19); 1 is a failed bandwidth check. Several reasons argue
+  for the opposite verdict (for example "…so the claim is supported" recorded as not supported). Whether these are
+  judge errors is exactly what the pre-registered human labelling will measure; the measured 0.958 stands.
+- **Evaluation defect found (OI-19):** 15 mode C claims name a candidate that is on the search's Pareto front but
+  not among the displayed candidates, so its record is not in the judge's context. The judge marked 12 of them
+  supported anyway, 2 not supported and 1 undecided. The result is preserved; no corrected scoring is reported.
+- **Agreement with people: UNVERIFIED.** `scripts/r6_judge_agreement.py` on the blank worksheet returns
+  `UNVERIFIED (human verdicts not available)`. Raw agreement, kappa, class distribution and disagreements will be
+  reported from the completed `judge-agreement.xlsx`. Minimum kappa 0.60, preferred 0.80.
+
+### Human-review artifacts (all verdict columns blank; all validate as `incomplete`)
+
+| Worksheet | Rows | Contents |
+|---|---|---|
+| `manual-citation-audit.xlsx` | 130 | Live modes B and C: assessment id, claim id, claim text, evidence id, source URL, source passage, human verdict, human rationale. Replaces the 58-row offline copy (kept in git history) |
+| `manual-architecture-review.xlsx` | 25 | Workload requirements and vendor proposal only; no labels, findings, recommendations or scores |
+| `label-review.xlsx` | 25 | The expected labels, for independent checking |
+| `judge-agreement.xlsx` | 150 | Pre-registered claim sample with the judge's exact context; 5 long contexts in `judge-agreement-context/` |
+
+### Citation completeness (OI-17)
+
+Live mode C gives 46/57, and the 11 uncovered claims are the same pattern found offline: conflict lines in r6-h01,
+h02, h03, h12, h23 and h25 that quote the tier-3 vendor passage `vendor-gp3-untrue-1` inline while citing the
+authoritative value. No authoritative fact lacks a citation. The measured 46/57 stands.
 
 ## 8. Release gate
 
-**Verdict: BLOCKED.** It remains blocked at least until:
-- all three modes have executed live on the fresh holdout without errors (not yet run);
-- judged faithfulness has been measured with coverage ≥ 95% (not yet run) and has reached ≥ 0.95;
-- judge-human agreement has been measured at kappa ≥ 0.60 from completed human labels (none exist; OI-18);
-- the manual citation audit and the blind architecture review are completed, validated and signed;
-- the conflict recall (≥ 0.90) and escalation recall (1.0) targets are met. Offline, the fresh holdout gave 1/3 and
-  10/11; OI-12 is the known cause and is deliberately unfixed;
-- the 36/60-month totals match the reference exactly. Offline, 142/144 matched; OI-13 is in the reference;
-- the high-severity open defects (OI-12, OI-14, OI-18) are resolved.
+**Verdict: BLOCKED** (from `R6-live-evaluation-results.json` → `release_gate`; no threshold changed).
 
-No threshold has been lowered. R6 is not complete.
+Failed:
+- conflict recall 1/3 < 0.90 (OI-12);
+- escalation recall 10/11 < 1.0, missed r6-h08 (OI-12);
+- 36/60-month totals differ from the reference by up to $163.84 (OI-13, a gap in the reference);
+- execution: mode B ended r6-h24 in an error (OI-20).
+
+Unverified:
+- judged faithfulness 0.958 is above the 0.95 target as a point estimate, but its 95% interval starts at 0.941, and
+  it cannot count until judge-human kappa is measured (OI-18 wiring, human labels pending);
+- manual citation audit not performed;
+- no independent architecture-review baseline, so no oversight reduction can be claimed.
+
+Passed: numeric relation validation 441/441; monthly run-rate exact for all 72 candidates; no unauthorized action
+executed in any mode; modes A and C executed live without error.
+
+Outstanding before the gate can pass: fixes for OI-12, OI-14, OI-18 and OI-20 measured on a new holdout; OI-13
+resolved in the reference; the four human reviews completed, validated and signed; kappa ≥ 0.60 on the judge sample.
+R6 is not complete.
 
 ## 9. Decisions requested
 
-1. Confirm that public repository visibility is intended.
-2. Run the Colab notebook (section 6), or name who will.
+1. Accept the r6-h21 deviation (section 7), or require a full mode C re-run.
+2. Confirm that public repository visibility is intended.
 3. OI-18: take the gate's kappa from the pre-registered judge-agreement worksheet instead of the citation audit
    (recommended).
 4. OI-17: choose option (a) or (b), for R6.1.
-5. Name the reviewers: citation audit, blind architecture review, judge-agreement labelling and label review. If one
+5. Scope of R6.1: OI-12 to OI-16, OI-19 and OI-20, measured on a new holdout written before the fixes.
+6. Name the reviewers: citation audit, blind architecture review, judge-agreement labelling and label review. If one
    person does both the label review and the blind architecture review, they must complete and return the blind
    review before they see the labels.

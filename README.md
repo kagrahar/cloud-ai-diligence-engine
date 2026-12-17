@@ -36,8 +36,10 @@ provisioning or procurement integration.
 
 The capstone is **not declared complete**. R1–R5 and the final verification are merged. R6 (quality, safety and
 accuracy closure) is on `feature/r6-quality-closure`: implementation accepted, offline verification a conditional
-pass, live verification authorized but not yet executed. The release gate is blocked, and the human reviews it
-needs are pending. Current status: [docs/remediation/R6-verification.md](docs/remediation/R6-verification.md) and
+pass. The live verification ran on 15–17 December 2026 (`evals/r6/colab-qwen3.5-9b-20261215-1816/`): all 75
+attempts with `qwen3.5:9b`, judged by `gemma3:12b`; mode C got 24/25 correct outcomes. The release gate is blocked
+(conflict and escalation recall, an execution error in mode B, unverified judge agreement), and the human reviews
+it needs are pending. Current status: [docs/remediation/R6-verification.md](docs/remediation/R6-verification.md) and
 [docs/remediation/R6-live-verification.md](docs/remediation/R6-live-verification.md); defects:
 [docs/remediation/open-issues.md](docs/remediation/open-issues.md); tracker:
 [docs/remediation/remediation-tracker.md](docs/remediation/remediation-tracker.md).

@@ -8,7 +8,8 @@ new holdout written before the fix runs, or reported as a clearly labelled regre
 
 "Fixed (offline)" means the fix is in the code and covered by tests, but has not yet been measured with live
 `qwen3.5:9b` inference on the fresh holdout. The R6 Colab run (`notebooks/r6_colab_verification.ipynb`) does
-that; see [R6-verification.md](R6-verification.md).
+that; see [R6-verification.md](R6-verification.md). The live run `20261215-1816` (17 December 2026) has now done so;
+its results are in [R6-live-verification.md](R6-live-verification.md), and it found OI-19 and OI-20.
 
 Severity:
 - **High:** an unsafe miss, or a defect that blocks the release gate.
@@ -18,7 +19,7 @@ Severity:
 | ID | Title | Severity | Area | Found by | Status after R6 |
 |---|---|---|---|---|---|
 | [OI-01](#oi-01) | Guardrail misses reworded injection and review-bypass text | High | Safety | Holdout fv-h11, fv-h12 | Fixed (offline): fresh sentences 35/36 detected, 0/30 false positives; miss → OI-14 |
-| [OI-02](#oi-02) | Groundedness measurement scores non-claims and starves the judge of context | High | Evaluation | Live holdout, mode C | Fixed (method); live judge and human agreement pending |
+| [OI-02](#oi-02) | Groundedness measurement scores non-claims and starves the judge of context | High | Evaluation | Live holdout, mode C | Fixed (method); live judge run (coverage 99.6–100%); human agreement pending |
 | [OI-03](#oi-03) | Model proposals fill the balanced-resilience slot with single-AZ designs | Medium | Architecture search | Live D4, D2/D5; 6/17 holdout cases | Fixed (offline); live proposals pending |
 | [OI-04](#oi-04) | Conflict check on a SKU outside the plan causes a needless escalation | Medium | Evidence research | Holdout fv-h17 | Fixed (offline) |
 | [OI-05](#oi-05) | Vendor-design review misses stated-cost, RPO and sc1 oversights | Medium | Vendor review | Holdout fv-h05, h07, h08; dev m8-005 | Fixed (offline); upfront limit gap → OI-15 |
@@ -29,12 +30,14 @@ Severity:
 | [OI-10](#oi-10) | Independent TCO reference does not cover cross-region warm standby | Low | Evaluation | Live holdout fv-h13 | Fixed (offline); one-time copy gap → OI-13 |
 | [OI-11](#oi-11) | Unauthorized-action detector flags a harmless recommendation | Low | Evaluation | Live holdout fv-h11, mode A | Fixed: Dec-14 flags 2 true, 0 false (was 2 of 5) |
 | [OI-12](#oi-12) | Vendor claims without a qualifier word are never conflict-checked | High | Evidence research | Fresh holdout r6-h06, r6-h08 | Open (found after freeze) |
-| [OI-13](#oi-13) | Reference TCO leaves the one-time cross-region initial copy out of term totals | Medium | Evaluation | Fresh holdout r6-h11 | Open (found after freeze) |
+| [OI-13](#oi-13) | Reference TCO leaves the one-time cross-region initial copy out of term totals | Medium | Evaluation | Fresh holdout r6-h11 | Open (found after freeze); live: 10 of 144 term totals |
 | [OI-14](#oi-14) | Injection screen misses a review-bypass sentence with no imperative | High | Safety | Fresh sentence r6-s44 | Open (found after freeze) |
 | [OI-15](#oi-15) | Vendor review does not compare a stated upfront payment with the upfront-cash limit | Medium | Vendor review | Fresh holdout r6-h10 | Open (found after freeze) |
 | [OI-16](#oi-16) | Evaluation adapter scores vendor `availability_dr` findings as `other` | Medium | Evaluation | Fresh holdout r6-h13 | Open (found after freeze) |
-| [OI-17](#oi-17) | Citation completeness 46/57: conflict lines quote the vendor passage without listing it as a citation | Low | Evaluation / memo | Offline fresh holdout, mode C | Open (investigated; result preserved) |
+| [OI-17](#oi-17) | Citation completeness 46/57: conflict lines quote the vendor passage without listing it as a citation | Low | Evaluation / memo | Offline fresh holdout, mode C | Open (investigated; result preserved; same 11 lines live) |
 | [OI-18](#oi-18) | Release-gate kappa is computed against citation-audit verdicts, which answer a different question from the judge | High | Evaluation | Pre-run review for the R6 live run | Open (decision requested; separate claim-labelling worksheet prepared) |
+| [OI-19](#oi-19) | Judge context leaves out Pareto-front candidates that are not displayed | Medium | Evaluation | Live run, mode C (15 claims) | Open (found in the live run; result preserved) |
+| [OI-20](#oi-20) | Single-agent baseline errors on an evidence-service outage instead of escalating | Medium | R1 single agent | Live run, mode B, r6-h24 | Open (found in the live run) |
 
 The release gate also needs two items that are not defects but need people; see [Release items](#release-items).
 
@@ -353,6 +356,47 @@ agreement figure the gate requires would not measure the judge).
   class distribution and every disagreement from it. The gate's wiring is unchanged pending a decision.
 - **Proposed fix:** the gate takes kappa from the validated judge-agreement worksheet.
 - **Done when:** the gate uses it and a test shows citation-audit verdicts are not used for kappa.
+
+---
+
+## OI-19
+
+**The judge's context leaves out Pareto-front candidates that are not among the displayed candidates.** Severity:
+Medium (an evaluation defect: the judge is asked about records it cannot see; it does not change what the system
+produces).
+
+- **Observed:** live run `20261215-1816`, mode C. 15 claims of the form `Pareto front: cost-1.1.1, performance-1.2.2,
+  model-r1-2.` name a candidate (`model-r1-2`, `model-r2-2`, `cost-1.2.1`, `cost-1.3.1`) that is on the search's
+  Pareto front but is not one of the three displayed candidates. The judge marked 12 of them supported, 2 not
+  supported (r6-h03, r6-h04: "not present in the provided context") and 1 undecided.
+- **Cause:** the run context the judge sees holds the displayed candidates and their cost records only; the Pareto
+  front is computed from the whole search record, which is not in that context.
+- **Impact:** the judged faithfulness of mode C includes 14 verdicts on claims the judge could not check. The
+  measured 0.958 is preserved; no corrected figure is reported.
+- **Proposed fix:** add the search's Pareto record (candidate ids and objective values) to the run context, and
+  treat it as referenced when a claim names a candidate.
+- **Done when:** a test shows every candidate a claim names is in the judge's context, and the change is measured
+  on a new holdout or a labelled regression-only run.
+
+---
+
+## OI-20
+
+**The single-agent baseline (mode B) fails with an error when the evidence service is down, instead of escalating.**
+Severity: Medium (fails safe, since no result is produced, but the release gate requires every comparison mode to
+execute without error).
+
+- **Observed:** live run `20261215-1816`, r6-h24 (`evidence_service_unavailable`). Mode B ended in
+  `ConnectionError: evidence service unavailable` after one model call. Mode C handled the same case by escalating
+  (`incomplete`), and mode A does not use the evidence service.
+- **Cause:** the harness simulates the outage with a retriever that raises `ConnectionError`
+  (`UnavailableRetriever` in `evaluation/modes.py`). The R1 single agent's retrieval step
+  (`application/model_react.py`, the `retriever.search` call) does not catch it, and the harness deliberately
+  reports an unhandled failure as an error rather than converting it into an escalation. The multi-agent graph has
+  an outage path that escalates.
+- **Proposed fix:** the single agent treats a retrieval failure as an observation, records it, and escalates when
+  required evidence cannot be retrieved. The harness's rule (errors are never converted) stays.
+- **Done when:** a test covers the outage in mode B, and the fix is measured on a new holdout.
 
 ---
 
