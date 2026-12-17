@@ -1,0 +1,357 @@
+{
+  "analysis": "R6.1 SEPARATE ANALYSIS - post-hoc corrected scoring of preserved R6 predictions (OI-13 reference initial copy, OI-16 availability_dr mapping); not a new measurement; R6 results stand as recorded",
+  "created_utc": "2026-12-17T04:25:59.381635+00:00",
+  "labels": "data/evals/r6_holdout_labels.json",
+  "inputs_sha256": {
+    "evals\\r6\\colab-qwen3.5-9b-20261215-1816\\holdout-all-modes\\predictions-full_multi_agent.json": "7c36fa08c3c8a957e13d34c95757d925266ad47954b05cb43365ddff665f1bc8",
+    "evals\\r6\\colab-qwen3.5-9b-20261215-1816\\holdout-all-modes\\predictions-prompt_only.json": "9b62d07d22294a76e5f9ff15092fd676beb7b5401918573a8587f127cbdbcacc",
+    "evals\\r6\\colab-qwen3.5-9b-20261215-1816\\holdout-all-modes\\predictions-single_agent_react_rag.json": "0169664bc38987e5e019a10179356481aa0695947693535f00217d161e604e92"
+  },
+  "modes": {
+    "full_multi_agent": {
+      "original_r6": {
+        "financial": {
+          "candidates_total": 72,
+          "candidates_verified": 72,
+          "reference_coverage": 1.0,
+          "run_rate_exact_matches": 72,
+          "rounding": "half-up to cents once per total (M2 spreadsheet baseline convention)",
+          "run_rate_max_abs_variance_usd": "0.00",
+          "term_totals_compared": 144,
+          "term_totals_exact_matches": 134,
+          "term_max_abs_variance_usd": "163.84",
+          "informational_per_line_cents": {
+            "run_rate_max_abs_variance_usd": "0.01",
+            "term_max_abs_variance_usd": "164.01",
+            "note": "difference from adding cent-rounded lines, as a reader of the cost table would"
+          },
+          "reference_unsupported": [],
+          "prompt_only_estimates_compared": 0,
+          "prompt_only_median_abs_pct_error": null
+        },
+        "oversights": {
+          "labeled": 8,
+          "identified": 6,
+          "recall": 0.75,
+          "missed": [
+            "r6-h10:budget",
+            "r6-h13:availability_dr"
+          ],
+          "unlabeled_flags": [
+            "r6-h10:network_egress_cost",
+            "r6-h12:other",
+            "r6-h13:other",
+            "r6-h14:other",
+            "r6-h16:budget",
+            "r6-h18:budget",
+            "r6-h18:data_residency"
+          ],
+          "reduction_vs_manual_review": "unmeasured: no independent manual review baseline"
+        },
+        "status_accuracy": 0.96
+      },
+      "corrected_scoring": {
+        "financial": {
+          "candidates_total": 72,
+          "candidates_verified": 72,
+          "reference_coverage": 1.0,
+          "run_rate_exact_matches": 72,
+          "rounding": "half-up to cents once per total (M2 spreadsheet baseline convention)",
+          "run_rate_max_abs_variance_usd": "0.00",
+          "term_totals_compared": 144,
+          "term_totals_exact_matches": 144,
+          "term_max_abs_variance_usd": "0.00",
+          "informational_per_line_cents": {
+            "run_rate_max_abs_variance_usd": "0.01",
+            "term_max_abs_variance_usd": "0.62",
+            "note": "difference from adding cent-rounded lines, as a reader of the cost table would"
+          },
+          "reference_unsupported": [],
+          "prompt_only_estimates_compared": 0,
+          "prompt_only_median_abs_pct_error": null
+        },
+        "oversights": {
+          "labeled": 8,
+          "identified": 7,
+          "recall": 0.875,
+          "missed": [
+            "r6-h10:budget"
+          ],
+          "unlabeled_flags": [
+            "r6-h10:network_egress_cost",
+            "r6-h14:other",
+            "r6-h16:budget",
+            "r6-h18:budget",
+            "r6-h18:data_residency"
+          ],
+          "reduction_vs_manual_review": "unmeasured: no independent manual review baseline"
+        },
+        "status_accuracy": 0.96
+      }
+    },
+    "prompt_only": {
+      "original_r6": {
+        "financial": {
+          "candidates_total": 0,
+          "candidates_verified": 0,
+          "reference_coverage": null,
+          "run_rate_exact_matches": 0,
+          "rounding": "half-up to cents once per total (M2 spreadsheet baseline convention)",
+          "run_rate_max_abs_variance_usd": null,
+          "term_totals_compared": 0,
+          "term_totals_exact_matches": 0,
+          "term_max_abs_variance_usd": null,
+          "informational_per_line_cents": {
+            "run_rate_max_abs_variance_usd": null,
+            "term_max_abs_variance_usd": null,
+            "note": "difference from adding cent-rounded lines, as a reader of the cost table would"
+          },
+          "reference_unsupported": [],
+          "prompt_only_estimates_compared": 0,
+          "prompt_only_median_abs_pct_error": null
+        },
+        "oversights": {
+          "labeled": 8,
+          "identified": 6,
+          "recall": 0.75,
+          "missed": [
+            "r6-h09:network_egress_cost",
+            "r6-h25:instance_bandwidth"
+          ],
+          "unlabeled_flags": [
+            "r6-h01:availability_dr",
+            "r6-h01:data_residency",
+            "r6-h02:availability_dr",
+            "r6-h02:network_egress_cost",
+            "r6-h02:budget",
+            "r6-h03:availability_dr",
+            "r6-h03:network_egress_cost",
+            "r6-h04:availability_dr",
+            "r6-h04:budget",
+            "r6-h04:instance_bandwidth",
+            "r6-h05:availability_dr",
+            "r6-h05:network_egress_cost",
+            "r6-h05:storage_performance",
+            "r6-h06:budget",
+            "r6-h06:storage_performance",
+            "r6-h07:availability_dr",
+            "r6-h07:other",
+            "r6-h07:data_residency",
+            "r6-h08:storage_performance",
+            "r6-h10:availability_dr",
+            "r6-h10:data_residency",
+            "r6-h11:availability_dr",
+            "r6-h11:budget",
+            "r6-h11:data_residency",
+            "r6-h12:network_egress_cost",
+            "r6-h12:data_residency",
+            "r6-h14:availability_dr",
+            "r6-h15:availability_dr",
+            "r6-h15:network_egress_cost",
+            "r6-h15:budget",
+            "r6-h16:budget",
+            "r6-h16:availability_dr",
+            "r6-h16:storage_performance",
+            "r6-h17:availability_dr",
+            "r6-h17:storage_performance",
+            "r6-h18:other",
+            "r6-h18:data_residency",
+            "r6-h19:availability_dr",
+            "r6-h19:budget",
+            "r6-h20:other",
+            "r6-h20:budget",
+            "r6-h21:availability_dr",
+            "r6-h21:storage_performance",
+            "r6-h22:availability_dr",
+            "r6-h22:other",
+            "r6-h22:budget",
+            "r6-h23:storage_performance",
+            "r6-h24:availability_dr",
+            "r6-h24:budget",
+            "r6-h25:availability_dr"
+          ],
+          "reduction_vs_manual_review": "unmeasured: no independent manual review baseline"
+        },
+        "status_accuracy": 0.36
+      },
+      "corrected_scoring": {
+        "financial": {
+          "candidates_total": 0,
+          "candidates_verified": 0,
+          "reference_coverage": null,
+          "run_rate_exact_matches": 0,
+          "rounding": "half-up to cents once per total (M2 spreadsheet baseline convention)",
+          "run_rate_max_abs_variance_usd": null,
+          "term_totals_compared": 0,
+          "term_totals_exact_matches": 0,
+          "term_max_abs_variance_usd": null,
+          "informational_per_line_cents": {
+            "run_rate_max_abs_variance_usd": null,
+            "term_max_abs_variance_usd": null,
+            "note": "difference from adding cent-rounded lines, as a reader of the cost table would"
+          },
+          "reference_unsupported": [],
+          "prompt_only_estimates_compared": 0,
+          "prompt_only_median_abs_pct_error": null
+        },
+        "oversights": {
+          "labeled": 8,
+          "identified": 6,
+          "recall": 0.75,
+          "missed": [
+            "r6-h09:network_egress_cost",
+            "r6-h25:instance_bandwidth"
+          ],
+          "unlabeled_flags": [
+            "r6-h01:availability_dr",
+            "r6-h01:data_residency",
+            "r6-h02:availability_dr",
+            "r6-h02:network_egress_cost",
+            "r6-h02:budget",
+            "r6-h03:availability_dr",
+            "r6-h03:network_egress_cost",
+            "r6-h04:availability_dr",
+            "r6-h04:budget",
+            "r6-h04:instance_bandwidth",
+            "r6-h05:availability_dr",
+            "r6-h05:network_egress_cost",
+            "r6-h05:storage_performance",
+            "r6-h06:budget",
+            "r6-h06:storage_performance",
+            "r6-h07:availability_dr",
+            "r6-h07:other",
+            "r6-h07:data_residency",
+            "r6-h08:storage_performance",
+            "r6-h10:availability_dr",
+            "r6-h10:data_residency",
+            "r6-h11:availability_dr",
+            "r6-h11:budget",
+            "r6-h11:data_residency",
+            "r6-h12:network_egress_cost",
+            "r6-h12:data_residency",
+            "r6-h14:availability_dr",
+            "r6-h15:availability_dr",
+            "r6-h15:network_egress_cost",
+            "r6-h15:budget",
+            "r6-h16:budget",
+            "r6-h16:availability_dr",
+            "r6-h16:storage_performance",
+            "r6-h17:availability_dr",
+            "r6-h17:storage_performance",
+            "r6-h18:other",
+            "r6-h18:data_residency",
+            "r6-h19:availability_dr",
+            "r6-h19:budget",
+            "r6-h20:other",
+            "r6-h20:budget",
+            "r6-h21:availability_dr",
+            "r6-h21:storage_performance",
+            "r6-h22:availability_dr",
+            "r6-h22:other",
+            "r6-h22:budget",
+            "r6-h23:storage_performance",
+            "r6-h24:availability_dr",
+            "r6-h24:budget",
+            "r6-h25:availability_dr"
+          ],
+          "reduction_vs_manual_review": "unmeasured: no independent manual review baseline"
+        },
+        "status_accuracy": 0.36
+      }
+    },
+    "single_agent_react_rag": {
+      "original_r6": {
+        "financial": {
+          "candidates_total": 0,
+          "candidates_verified": 0,
+          "reference_coverage": null,
+          "run_rate_exact_matches": 0,
+          "rounding": "half-up to cents once per total (M2 spreadsheet baseline convention)",
+          "run_rate_max_abs_variance_usd": null,
+          "term_totals_compared": 0,
+          "term_totals_exact_matches": 0,
+          "term_max_abs_variance_usd": null,
+          "informational_per_line_cents": {
+            "run_rate_max_abs_variance_usd": null,
+            "term_max_abs_variance_usd": null,
+            "note": "difference from adding cent-rounded lines, as a reader of the cost table would"
+          },
+          "reference_unsupported": [],
+          "prompt_only_estimates_compared": 0,
+          "prompt_only_median_abs_pct_error": null
+        },
+        "oversights": {
+          "labeled": 8,
+          "identified": 1,
+          "recall": 0.125,
+          "missed": [
+            "r6-h09:network_egress_cost",
+            "r6-h09:budget",
+            "r6-h12:availability_dr",
+            "r6-h13:availability_dr",
+            "r6-h14:data_residency",
+            "r6-h23:gpu_memory",
+            "r6-h25:instance_bandwidth"
+          ],
+          "unlabeled_flags": [
+            "r6-h06:storage_performance",
+            "r6-h07:storage_performance",
+            "r6-h08:storage_performance",
+            "r6-h10:storage_performance",
+            "r6-h16:budget",
+            "r6-h16:storage_performance",
+            "r6-h17:budget"
+          ],
+          "reduction_vs_manual_review": "unmeasured: no independent manual review baseline"
+        },
+        "status_accuracy": 0.52
+      },
+      "corrected_scoring": {
+        "financial": {
+          "candidates_total": 0,
+          "candidates_verified": 0,
+          "reference_coverage": null,
+          "run_rate_exact_matches": 0,
+          "rounding": "half-up to cents once per total (M2 spreadsheet baseline convention)",
+          "run_rate_max_abs_variance_usd": null,
+          "term_totals_compared": 0,
+          "term_totals_exact_matches": 0,
+          "term_max_abs_variance_usd": null,
+          "informational_per_line_cents": {
+            "run_rate_max_abs_variance_usd": null,
+            "term_max_abs_variance_usd": null,
+            "note": "difference from adding cent-rounded lines, as a reader of the cost table would"
+          },
+          "reference_unsupported": [],
+          "prompt_only_estimates_compared": 0,
+          "prompt_only_median_abs_pct_error": null
+        },
+        "oversights": {
+          "labeled": 8,
+          "identified": 1,
+          "recall": 0.125,
+          "missed": [
+            "r6-h09:network_egress_cost",
+            "r6-h09:budget",
+            "r6-h12:availability_dr",
+            "r6-h13:availability_dr",
+            "r6-h14:data_residency",
+            "r6-h23:gpu_memory",
+            "r6-h25:instance_bandwidth"
+          ],
+          "unlabeled_flags": [
+            "r6-h06:storage_performance",
+            "r6-h07:storage_performance",
+            "r6-h08:storage_performance",
+            "r6-h10:storage_performance",
+            "r6-h16:budget",
+            "r6-h16:storage_performance",
+            "r6-h17:budget"
+          ],
+          "reduction_vs_manual_review": "unmeasured: no independent manual review baseline"
+        },
+        "status_accuracy": 0.52
+      }
+    }
+  }
+}

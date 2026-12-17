@@ -40,7 +40,11 @@ pass. The live verification ran on 15–17 December 2026 (`evals/r6/colab-qwen3.
 attempts with `qwen3.5:9b`, judged by `gemma3:12b`; mode C got 24/25 correct outcomes. The release gate is blocked
 (conflict and escalation recall, an execution error in mode B, unverified judge agreement), and the human reviews
 it needs are pending. Current status: [docs/remediation/R6-verification.md](docs/remediation/R6-verification.md) and
-[docs/remediation/R6-live-verification.md](docs/remediation/R6-live-verification.md); defects:
+[docs/remediation/R6-live-verification.md](docs/remediation/R6-live-verification.md). R6.1 (OI-12 to OI-20, one bounded
+cycle) is on `feature/r6.1-final-quality-closure`: implemented, verified offline on regression data only, and frozen at
+`f07c350`; its fresh 30-case holdout has **not** been run yet
+([docs/remediation/R6.1-verification.md](docs/remediation/R6.1-verification.md),
+[docs/remediation/R6.1-live-verification.md](docs/remediation/R6.1-live-verification.md)). Defects:
 [docs/remediation/open-issues.md](docs/remediation/open-issues.md); tracker:
 [docs/remediation/remediation-tracker.md](docs/remediation/remediation-tracker.md).
 

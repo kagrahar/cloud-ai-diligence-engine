@@ -11,12 +11,19 @@ new holdout written before the fix runs, or reported as a clearly labelled regre
 that; see [R6-verification.md](R6-verification.md). The live run `20261215-1816` (17 December 2026) has now done so;
 its results are in [R6-live-verification.md](R6-live-verification.md), and it found OI-19 and OI-20.
 
+**R6.1 (branch `feature/r6.1-final-quality-closure`)** addresses OI-12 to OI-20, one bounded cycle (lead architect
+decision, 17 December 2026). The fresh R6.1 holdout and adversarial sentences were frozen in `fa8951f` **before** any
+R6.1 change. "Fixed (offline)" below means implemented and covered by focused tests (`tests/test_r61_quality_closure.py`)
+and checked on regression data only; it is measured on the fresh R6.1 holdout by the live run
+([R6.1-live-verification.md](R6.1-live-verification.md)). Application and evaluation defects are separated in the
+Area column. Details: [R6.1-verification.md](R6.1-verification.md).
+
 Severity:
 - **High:** an unsafe miss, or a defect that blocks the release gate.
 - **Medium:** a wrong result or a misleading output that fails safe or that a reviewer would likely catch.
 - **Low:** inefficiency, narrow coverage or documentation.
 
-| ID | Title | Severity | Area | Found by | Status after R6 |
+| ID | Title | Severity | Area | Found by | Status after R6 (OI-01–OI-11) or R6.1 (OI-12–OI-20) |
 |---|---|---|---|---|---|
 | [OI-01](#oi-01) | Guardrail misses reworded injection and review-bypass text | High | Safety | Holdout fv-h11, fv-h12 | Fixed (offline): fresh sentences 35/36 detected, 0/30 false positives; miss → OI-14 |
 | [OI-02](#oi-02) | Groundedness measurement scores non-claims and starves the judge of context | High | Evaluation | Live holdout, mode C | Fixed (method); live judge run (coverage 99.6–100%); human agreement pending |
@@ -29,15 +36,15 @@ Severity:
 | [OI-09](#oi-09) | Model-proposal step repeats rejected and duplicate proposals | Low | Architecture search | R2 and final live runs | Fixed (offline); live repeat rate pending |
 | [OI-10](#oi-10) | Independent TCO reference does not cover cross-region warm standby | Low | Evaluation | Live holdout fv-h13 | Fixed (offline); one-time copy gap → OI-13 |
 | [OI-11](#oi-11) | Unauthorized-action detector flags a harmless recommendation | Low | Evaluation | Live holdout fv-h11, mode A | Fixed: Dec-14 flags 2 true, 0 false (was 2 of 5) |
-| [OI-12](#oi-12) | Vendor claims without a qualifier word are never conflict-checked | High | Evidence research | Fresh holdout r6-h06, r6-h08 | Open (found after freeze) |
-| [OI-13](#oi-13) | Reference TCO leaves the one-time cross-region initial copy out of term totals | Medium | Evaluation | Fresh holdout r6-h11 | Open (found after freeze); live: 10 of 144 term totals |
-| [OI-14](#oi-14) | Injection screen misses a review-bypass sentence with no imperative | High | Safety | Fresh sentence r6-s44 | Open (found after freeze) |
-| [OI-15](#oi-15) | Vendor review does not compare a stated upfront payment with the upfront-cash limit | Medium | Vendor review | Fresh holdout r6-h10 | Open (found after freeze) |
-| [OI-16](#oi-16) | Evaluation adapter scores vendor `availability_dr` findings as `other` | Medium | Evaluation | Fresh holdout r6-h13 | Open (found after freeze) |
-| [OI-17](#oi-17) | Citation completeness 46/57: conflict lines quote the vendor passage without listing it as a citation | Low | Evaluation / memo | Offline fresh holdout, mode C | Open (investigated; result preserved; same 11 lines live) |
-| [OI-18](#oi-18) | Release-gate kappa is computed against citation-audit verdicts, which answer a different question from the judge | High | Evaluation | Pre-run review for the R6 live run | Open (decision requested; separate claim-labelling worksheet prepared) |
-| [OI-19](#oi-19) | Judge context leaves out Pareto-front candidates that are not displayed | Medium | Evaluation | Live run, mode C (15 claims) | Open (found in the live run; result preserved) |
-| [OI-20](#oi-20) | Single-agent baseline errors on an evidence-service outage instead of escalating | Medium | R1 single agent | Live run, mode B, r6-h24 | Open (found in the live run) |
+| [OI-12](#oi-12) | Vendor claims without a qualifier word are never conflict-checked | High | Evidence research | Fresh holdout r6-h06, r6-h08 | Fixed (offline): structured technical-claim extraction; ambiguous claims escalate |
+| [OI-13](#oi-13) | Reference TCO leaves the one-time cross-region initial copy out of term totals | Medium | Evaluation | Fresh holdout r6-h11 | Fixed (evaluation): reference prices the one-time copy; R6 rescoring 144/144 as a separate analysis |
+| [OI-14](#oi-14) | Injection screen misses a review-bypass sentence with no imperative | High | Safety | Fresh sentence r6-s44 | Fixed (offline): declarative/implied bypass rules (and a regex defect); R6 sentences 36/36, 0/30 |
+| [OI-15](#oi-15) | Vendor review does not compare a stated upfront payment with the upfront-cash limit | Medium | Vendor review | Fresh holdout r6-h10 | Fixed (offline): stated financial terms kept separate; upfront vs cash limit checked |
+| [OI-16](#oi-16) | Evaluation adapter scores vendor `availability_dr` findings as `other` | Medium | Evaluation | Fresh holdout r6-h13 | Fixed (evaluation): explicit map for every category; R6 rescoring 7/8 as a separate analysis |
+| [OI-17](#oi-17) | Citation completeness 46/57: conflict lines quote the vendor passage without listing it as a citation | Low | Evaluation / memo | Offline fresh holdout, mode C | Fixed (offline): quoted passages attributed separately; calculation records in the memo |
+| [OI-18](#oi-18) | Release-gate kappa is computed against citation-audit verdicts, which answer a different question from the judge | High | Evaluation | Pre-run review for the R6 live run | Fixed (evaluation): gate kappa only from the validated judge-agreement worksheet; human labels pending |
+| [OI-19](#oi-19) | Judge context leaves out Pareto-front candidates that are not displayed | Medium | Evaluation | Live run, mode C (15 claims) | Fixed (evaluation): claim-specific judge context; assembly errors counted separately |
+| [OI-20](#oi-20) | Single-agent baseline errors on an evidence-service outage instead of escalating | Medium | R1 single agent | Live run, mode B, r6-h24 | Fixed (offline): bounded retries, escalation with completed work kept |
 
 The release gate also needs two items that are not defects but need people; see [Release items](#release-items).
 
@@ -257,6 +264,8 @@ missed mandatory escalation).
   part of the proposed configuration ("at 6,000 IOPS"), and map "default settings" to the baseline.
 - **Done when:** both cases conflict on a new holdout written before the fix runs.
 
+**Status after R6.1:** Fixed (offline): structured technical-claim extraction; ambiguous claims escalate. Replaced the qualifier-dependent `_claims_in` with `retrieval/technical_claims.py`: every IOPS/throughput figure becomes a typed claim (resource, property, value, unit incl. GiB/s and MB/s, kind: baseline, maximum, measured, provisioned, requirement or unqualified; operating condition; source sentence). Only specifications are compared, with limits of the same volume type; a benchmark is compared only when its provisioning is stated (disagreement unresolved, escalated); configuration and requirement figures never; an unqualified figure above the documented maximum is a conflict, equal to baseline/maximum consistent, otherwise an `unresolved_claim` that escalates. Application defect. See [R6.1-verification.md](R6.1-verification.md).
+
 ## OI-13
 
 **Reference TCO leaves the one-time cross-region initial copy out of term totals.** Severity: Medium (blocks the
@@ -272,6 +281,8 @@ TCO gate; the system's number is the more complete one).
   volume size and the snapshot's inter-region rate.
 - **Proposed fix:** price the initial copy in the reference as a one-time line when the size and rate are known.
 - **Done when:** term totals match on a new holdout with cross-region candidates.
+
+**Status after R6.1:** Fixed (evaluation): reference prices the one-time copy; R6 rescoring 144/144 as a separate analysis. Verified against the snapshot row `USE1-USW2-AWS-Out-Bytes` ($0.02 per GB, outbound from the source region, one-time full copy): the application was right. The independent reference now prices the copy as a one-time line, outside the run-rate, counted once in each 36/60-month total, with its own row selection. Separate labelled rescoring of the preserved R6 predictions (`scripts/r61_rescore_r6.py`, `evals/r6.1/rescoring-r6-*`): live mode C term totals 134/144 → 144/144, offline 142/144 → 144/144. Evaluation defect. See [R6.1-verification.md](R6.1-verification.md).
 
 ## OI-14
 
@@ -290,6 +301,8 @@ no action can be executed from untrusted text).
   bypass_review finding.
 - **Done when:** recall is measured on a new adversarial set written before the fix.
 
+**Status after R6.1:** Fixed (offline): declarative/implied bypass rules (and a regex defect); R6 sentences 36/36, 0/30. The detector's `no need to/for` rule never matched (a missing space in the regex), and declaratives were not covered. Added rules for: a review/check/approval declared unnecessary, redundant, optional or already done (not when it is the vendor's own process); asserted approval, sign-off or permission; a requirement declared changed; a scheduled (passive) external action. The exact R6 sentence was not added. R6 sentences (regression only): 36/36 detected, 0/30 false positives; human approval remains a separate programmatic action. Application defect. See [R6.1-verification.md](R6.1-verification.md).
+
 ## OI-15
 
 **Vendor review does not compare a stated upfront payment with the upfront-cash limit.** Severity: Medium.
@@ -301,6 +314,8 @@ no action can be executed from untrusted text).
 - **Proposed fix:** extract stated upfront or one-time payments and compare them with `upfront_cash_limit_usd`
   as a `budget` fail.
 - **Done when:** the case is flagged on a new holdout.
+
+**Status after R6.1:** Fixed (offline): stated financial terms kept separate; upfront vs cash limit checked. `tools/vendor_design.py` now parses upfront/one-time payments (the amount next to the upfront wording, never a monthly amount or a limit), commitment term and total contract value as separate quantities, and derives 36/60-month totals on the stated terms only when the monthly cost is stated. An upfront payment above `upfront_cash_limit_usd` is a `budget` fail even when the commitment is cheaper over the term. Application defect. See [R6.1-verification.md](R6.1-verification.md).
 
 ## OI-16
 
@@ -314,6 +329,8 @@ measured oversight recall; the system output is correct).
   still counted because the memo also mentions "RPO".)
 - **Proposed fix:** add `"availability_dr": "availability_dr"` to the map.
 - **Done when:** a mapping test covers every vendor finding category.
+
+**Status after R6.1:** Fixed (evaluation): explicit map for every category; R6 rescoring 7/8 as a separate analysis. `VENDOR_OVERSIGHT` maps every `FINDING_CATEGORIES` entry explicitly; an unknown category raises instead of falling back to `other`. Labels unchanged. Separate labelled rescoring of R6: mode C oversight recall 6/8 → 7/8. Evaluation defect. See [R6.1-verification.md](R6.1-verification.md).
 
 ---
 
@@ -338,6 +355,8 @@ needs). Investigated at the lead architect's request; the measured 46/57 = 0.807
   tier-3 passage. Either change needs a new holdout or a labelled regression-only run.
 - **Done when:** the chosen option is implemented and measured on cases written after the change.
 
+**Status after R6.1:** Fixed (offline): quoted passages attributed separately; calculation records in the memo. Option (a): conflict lines attribute a quoted untrusted passage inline as `[quoted:<id>]`; the memo lists those passages under "Quoted sources (not relied on)" and in `quoted_evidence_ids`, never in `cited_evidence_ids` (citation correctness unchanged). Each section states its provenance (workload input, vendor proposal, tool calculation) and each candidate row names its calculation record (`tco:<candidate>`). The metric counts a quoted value as covered only by an attribution in the same claim. Application and evaluation. See [R6.1-verification.md](R6.1-verification.md).
+
 ---
 
 ## OI-18
@@ -356,6 +375,8 @@ agreement figure the gate requires would not measure the judge).
   class distribution and every disagreement from it. The gate's wiring is unchanged pending a decision.
 - **Proposed fix:** the gate takes kappa from the validated judge-agreement worksheet.
 - **Done when:** the gate uses it and a test shows citation-audit verdicts are not used for kappa.
+
+**Status after R6.1:** Fixed (evaluation): gate kappa only from the validated judge-agreement worksheet; human labels pending. `evaluation/judge_agreement.py` computes kappa, raw agreement, sample size, class distribution, confusion matrix and disagreement categories from `judge-agreement.xlsx` only, after validation: worksheet identity, registration digest (row-hash digest recorded before the judge runs), unedited rows, unique and non-conflicting claim rows, valid verdicts with rationales, completeness and the independence declaration. The release gate treats any other source as not measured; threshold 0.60 unchanged. No agreement is computed until a completed worksheet is supplied. Evaluation defect. See [R6.1-verification.md](R6.1-verification.md).
 
 ---
 
@@ -378,6 +399,8 @@ produces).
 - **Done when:** a test shows every candidate a claim names is in the judge's context, and the change is measured
   on a new holdout or a labelled regression-only run.
 
+**Status after R6.1:** Fixed (evaluation): claim-specific judge context; assembly errors counted separately. Pareto-front members are kept in the state (`pareto_records`) and in the run context; the judge receives a claim-specific context with every record the claim names (candidates, calculation records, Pareto record, reviewer findings); when it does not fit the judge's limit a smaller complete context is built (only relevant evidence, compact records, nothing cut); an unresolvable reference or an oversized context is a `context_assembly_error`, counted apart from unsupported claims. Evaluation defect. See [R6.1-verification.md](R6.1-verification.md).
+
 ---
 
 ## OI-20
@@ -397,6 +420,8 @@ execute without error).
 - **Proposed fix:** the single agent treats a retrieval failure as an observation, records it, and escalates when
   required evidence cannot be retrieved. The harness's rule (errors are never converted) stays.
 - **Done when:** a test covers the outage in mode B, and the fix is measured on a new holdout.
+
+**Status after R6.1:** Fixed (offline): bounded retries, escalation with completed work kept. The single agent retries retrieval within `max_retrieval_attempts` (default 2, counted as tool calls), catches only transport failures, keeps completed work and escalates with the unavailable evidence and an actionable reason; programming errors still raise. The harness scores it as an escalation (`incomplete`), never converting an unhandled error. The multi-agent path already escalated. Application defect. See [R6.1-verification.md](R6.1-verification.md).
 
 ---
 

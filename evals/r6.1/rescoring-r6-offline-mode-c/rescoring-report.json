@@ -1,0 +1,91 @@
+{
+  "analysis": "R6.1 SEPARATE ANALYSIS - post-hoc corrected scoring of preserved R6 predictions (OI-13 reference initial copy, OI-16 availability_dr mapping); not a new measurement; R6 results stand as recorded",
+  "created_utc": "2026-12-17T04:26:00.185745+00:00",
+  "labels": "data/evals/r6_holdout_labels.json",
+  "inputs_sha256": {
+    "evals\\r6\\offline-mode-c-20261215-1453\\predictions-full_multi_agent.json": "44a98c036832088f3a84da2a0005ebb2611066ca0870b621d8d062c66a99646b"
+  },
+  "modes": {
+    "full_multi_agent": {
+      "original_r6": {
+        "financial": {
+          "candidates_total": 72,
+          "candidates_verified": 72,
+          "reference_coverage": 1.0,
+          "run_rate_exact_matches": 72,
+          "rounding": "half-up to cents once per total (M2 spreadsheet baseline convention)",
+          "run_rate_max_abs_variance_usd": "0.00",
+          "term_totals_compared": 144,
+          "term_totals_exact_matches": 142,
+          "term_max_abs_variance_usd": "163.84",
+          "informational_per_line_cents": {
+            "run_rate_max_abs_variance_usd": "0.01",
+            "term_max_abs_variance_usd": "164.01",
+            "note": "difference from adding cent-rounded lines, as a reader of the cost table would"
+          },
+          "reference_unsupported": [],
+          "prompt_only_estimates_compared": 0,
+          "prompt_only_median_abs_pct_error": null
+        },
+        "oversights": {
+          "labeled": 8,
+          "identified": 6,
+          "recall": 0.75,
+          "missed": [
+            "r6-h10:budget",
+            "r6-h13:availability_dr"
+          ],
+          "unlabeled_flags": [
+            "r6-h10:network_egress_cost",
+            "r6-h12:other",
+            "r6-h13:other",
+            "r6-h14:other",
+            "r6-h16:budget",
+            "r6-h18:budget",
+            "r6-h18:data_residency"
+          ],
+          "reduction_vs_manual_review": "unmeasured: no independent manual review baseline"
+        },
+        "status_accuracy": 0.96
+      },
+      "corrected_scoring": {
+        "financial": {
+          "candidates_total": 72,
+          "candidates_verified": 72,
+          "reference_coverage": 1.0,
+          "run_rate_exact_matches": 72,
+          "rounding": "half-up to cents once per total (M2 spreadsheet baseline convention)",
+          "run_rate_max_abs_variance_usd": "0.00",
+          "term_totals_compared": 144,
+          "term_totals_exact_matches": 144,
+          "term_max_abs_variance_usd": "0.00",
+          "informational_per_line_cents": {
+            "run_rate_max_abs_variance_usd": "0.01",
+            "term_max_abs_variance_usd": "0.62",
+            "note": "difference from adding cent-rounded lines, as a reader of the cost table would"
+          },
+          "reference_unsupported": [],
+          "prompt_only_estimates_compared": 0,
+          "prompt_only_median_abs_pct_error": null
+        },
+        "oversights": {
+          "labeled": 8,
+          "identified": 7,
+          "recall": 0.875,
+          "missed": [
+            "r6-h10:budget"
+          ],
+          "unlabeled_flags": [
+            "r6-h10:network_egress_cost",
+            "r6-h14:other",
+            "r6-h16:budget",
+            "r6-h18:budget",
+            "r6-h18:data_residency"
+          ],
+          "reduction_vs_manual_review": "unmeasured: no independent manual review baseline"
+        },
+        "status_accuracy": 0.96
+      }
+    }
+  }
+}
