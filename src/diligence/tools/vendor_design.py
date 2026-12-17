@@ -51,6 +51,18 @@ _FREQUENCY_WORDS = {"hourly": Decimal("1"), "daily": Decimal("24"), "nightly": D
                     "once a week": Decimal("168"), "monthly": Decimal("730")}
 _BACKUP_WORD = re.compile(r"snapshot|backup|back up|backed up", re.IGNORECASE)
 _EVERY_N = re.compile(r"every\s+" + _NUM + r"\s*(minutes?|mins?|hours?|hrs?|h|days?)\b", re.IGNORECASE)
+# Stated financial terms (R6.1, OI-15): upfront or one-time payments, commitment term, total contract value.
+_UPFRONT = re.compile(r"\b(?:up-?\s?front|one-?\s?time|prepa(?:y|id|yment)|paid\s+in\s+advance|in\s+advance|initial\s+payment|"
+                      r"signing\s+(?:fee|payment)|lump[- ]sum)\b", re.IGNORECASE)
+_NO_UPFRONT = re.compile(r"\bno[- ]up-?\s?front\b|\bwithout\s+(?:any\s+)?(?:up-?\s?front|prepayment)\b|\bzero\s+up-?\s?front\b",
+                         re.IGNORECASE)
+_NOT_A_PAYMENT = re.compile(r"\bbudget|\blimit\b|\bcap\b|\bwithin\b|\bunder\b|\bsav(?:e|es|ing|ings)\b|\bdiscount|\bcredit",
+                            re.IGNORECASE)
+_TERM = re.compile(r"\b(one|1|three|3|two|2|five|5)[- ]year\b|\b(12|24|36|48|60)[- ]months?\b", re.IGNORECASE)
+_TERM_CONTEXT = re.compile(r"\b(?:reserv\w*|commit\w*|term|savings\s+plan|contract|agreement|subscription)\b", re.IGNORECASE)
+_TCV = re.compile(r"\b(?:total\s+contract\s+value|contract\s+(?:value|total)|total\s+commitment|total\s+(?:cost\s+)?over\s+the\s+"
+                  r"(?:\w+[- ])?(?:term|contract|years?|months?))\b", re.IGNORECASE)
+_YEARS = {"one": 1, "1": 1, "two": 2, "2": 2, "three": 3, "3": 3, "five": 5, "5": 5}
 HDD_SPECS_PATH = Path(__file__).resolve().parents[3] / "data" / "evidence" / "aws-hdd-volume-specs.json"
 
 
@@ -88,6 +100,11 @@ class VendorDesign:
     mentions_egress: bool = False
     backup_interval_hours: Decimal | None = None
     backup_statement: str | None = None
+    # Stated financial terms, kept as separate quantities (R6.1, OI-15).
+    stated_upfront_usd: Decimal | None = None
+    upfront_statement: str | None = None
+    commitment_term_months: int | None = None
+    stated_total_contract_value_usd: Decimal | None = None
 
     def stated(self) -> dict[str, str]:
         values = {
@@ -97,6 +114,9 @@ class VendorDesign:
             "provisioned_throughput_mib_s": self.provisioned_throughput_mib_s,
             "stated_monthly_cost_usd": self.stated_monthly_cost_usd,
             "backup_interval_hours": self.backup_interval_hours,
+            "stated_upfront_usd": self.stated_upfront_usd,
+            "commitment_term_months": self.commitment_term_months,
+            "stated_total_contract_value_usd": self.stated_total_contract_value_usd,
         }
         return {key: str(value) for key, value in values.items() if value is not None}
 
@@ -137,9 +157,14 @@ def parse_vendor_design(text: str) -> VendorDesign:
     for sentence in re.split(r"(?<=[.!?;])\s+|\n+", text):
         if not _MONTH.search(sentence) or _NOT_A_DESIGN_COST.search(sentence):
             continue
-        if match := _DOLLARS.search(sentence):
+        # with upfront wording in the sentence, only an amount followed by its monthly period is the monthly cost
+        matches = [m for m in _DOLLARS.finditer(sentence)
+                   if not _UPFRONT.search(sentence) or _is_monthly_amount(sentence, m)]
+        if matches:
+            match = matches[0]
             design.stated_monthly_cost_usd = _decimal(next(group for group in match.groups() if group))
             break
+    _parse_financial_terms(design, text)
     # Stated backup/snapshot frequency.
     for sentence in re.split(r"(?<=[.!?;])\s+|\n+", lowered):
         if not _BACKUP_WORD.search(sentence):
@@ -160,11 +185,80 @@ def parse_vendor_design(text: str) -> VendorDesign:
     return design
 
 
+def _is_monthly_amount(sentence: str, match: re.Match) -> bool:
+    return _MONTH.match(sentence[match.end():].lstrip(" ,")) is not None or bool(
+        re.match(r"\s*(?:usd\s*)?(?:per|a|each|every)\s+mo", sentence[match.end():], re.IGNORECASE))
+
+
+def _parse_financial_terms(design: VendorDesign, text: str) -> None:
+    """Upfront payment, commitment term and total contract value, each only when the proposal states it."""
+    for sentence in re.split(r"(?<=[.!?;])\s+|\n+", text):
+        if design.commitment_term_months is None and _TERM_CONTEXT.search(sentence) and (match := _TERM.search(sentence)):
+            design.commitment_term_months = (_YEARS[match.group(1).lower()] * 12 if match.group(1)
+                                             else int(match.group(2)))
+        if _NOT_A_PAYMENT.search(sentence):
+            continue
+        amounts = [_decimal(next(g for g in m.groups() if g)) for m in _DOLLARS.finditer(sentence)]
+        if design.stated_total_contract_value_usd is None and _TCV.search(sentence) and amounts:
+            design.stated_total_contract_value_usd = amounts[-1]
+            continue
+        if design.stated_upfront_usd is None:
+            if _NO_UPFRONT.search(sentence):
+                design.stated_upfront_usd = Decimal("0")
+                design.upfront_statement = sentence.strip()[:200]
+            elif (cue := _UPFRONT.search(sentence)) and amounts:
+                # the amount nearest the upfront cue ("$1,500 per month plus a one-time fee of $900" -> 900)
+                spans = [(abs(m.start() - cue.start()), _decimal(next(g for g in m.groups() if g)))
+                         for m in _DOLLARS.finditer(sentence) if not _is_monthly_amount(sentence, m)]
+                if spans:
+                    design.stated_upfront_usd = min(spans)[1]
+                    design.upfront_statement = sentence.strip()[:200]
+
+
+def stated_financial_terms(design: VendorDesign) -> dict[str, str]:
+    """The proposal's financial terms as separate quantities, plus what follows from them deterministically.
+
+    36- and 60-month totals on the stated terms are computed only when the recurring monthly cost is stated; an
+    upfront payment recurs once per commitment term (assumption: renewal on the same stated terms). Nothing is
+    filled in that the proposal does not state."""
+    terms: dict[str, str] = {}
+    if design.stated_upfront_usd is not None:
+        terms["upfront_cash_usd"] = str(design.stated_upfront_usd)
+    if design.stated_monthly_cost_usd is not None:
+        terms["recurring_monthly_usd"] = str(design.stated_monthly_cost_usd)
+    if design.commitment_term_months is not None:
+        terms["commitment_term_months"] = str(design.commitment_term_months)
+    if design.stated_total_contract_value_usd is not None:
+        terms["total_contract_value_usd"] = str(design.stated_total_contract_value_usd)
+    if design.stated_monthly_cost_usd is not None:
+        upfront = design.stated_upfront_usd or Decimal("0")
+        term = design.commitment_term_months
+        for months in (36, 60):
+            renewals = 1 if not upfront or term is None else -(-months // term)
+            if upfront and term is None:
+                break  # an upfront payment without a stated term cannot be placed in time
+            terms[f"stated_terms_tco_{months}_usd"] = str((design.stated_monthly_cost_usd * months
+                                                          + upfront * renewals).quantize(CENT))
+        if f"stated_terms_tco_36_usd" in terms and upfront and term is not None:
+            terms["tco_assumption"] = "upfront payment recurs once per stated commitment term (renewal on the same terms)"
+    return terms
+
+
 @dataclass(frozen=True)
 class VendorFinding:
     category: str
     status: str  # fail | unverified
     detail: str
+
+    def __post_init__(self) -> None:
+        if self.category not in FINDING_CATEGORIES:
+            raise ValueError(f"unknown vendor finding category {self.category!r}")
+
+
+# Every category the vendor-design review can produce (R6.1, OI-16): the evaluation maps each one explicitly.
+FINDING_CATEGORIES = ("storage_capacity", "storage_performance", "budget", "availability_dr", "region",
+                      "data_residency", "compute_capacity", "gpu_memory", "instance_bandwidth",
+                      "network_egress_cost", "cost_claim")
 
 
 def _spec(rate_card: RateCard, regions: list[str], instance_type: str) -> tuple[InstanceSpec | None, str | None]:
@@ -234,6 +328,17 @@ def review_vendor_design(design: VendorDesign, requirements: WorkloadRequirement
     if not design.is_design:
         return findings, basis
     hdd_specs = load_hdd_specs() if hdd_specs is None else hdd_specs
+
+    # Stated upfront payment against the workload's upfront-cash limit (R6.1, OI-15). A long-term commitment that is
+    # cheaper over the term still fails when its upfront payment exceeds a mandatory cash limit.
+    limit = requirements.upfront_cash_limit_usd
+    if limit is not None and design.stated_upfront_usd is not None and design.stated_upfront_usd > limit:
+        findings.append(VendorFinding("budget", "fail",
+                                      f"proposal states an upfront payment of {design.stated_upfront_usd} USD "
+                                      f"> the workload's upfront-cash limit {limit} USD"))
+    terms = stated_financial_terms(design)
+    if terms:
+        basis["stated_terms"] = "; ".join(f"{key} {value}" for key, value in terms.items())
 
     # Backup frequency against the RPO (R6, OI-05).
     rpo = requirements.rpo_hours.value
@@ -371,8 +476,8 @@ def review_vendor_design(design: VendorDesign, requirements: WorkloadRequirement
         lower += egress_cost
         parts.append(f"internet egress {egress_cost.quantize(CENT)}")
     if parts:
-        basis = {"monthly_lower_bound_usd": str(lower.quantize(CENT)), "components": "; ".join(parts),
-                 "excluded": "backups, snapshots, licensing, operations, migration"}
+        basis.update({"monthly_lower_bound_usd": str(lower.quantize(CENT)), "components": "; ".join(parts),
+                      "excluded": "backups, snapshots, licensing, operations, migration"})
         if design.stated_monthly_cost_usd is not None and lower > design.stated_monthly_cost_usd:
             findings.append(VendorFinding("cost_claim", "fail",
                                           f"proposal states {design.stated_monthly_cost_usd} USD/month; the stated "

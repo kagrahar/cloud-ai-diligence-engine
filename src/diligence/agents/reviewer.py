@@ -111,6 +111,10 @@ class IndependentReviewer:
                                                   "unresolved_measurement_conditions"
                                                   else "no authoritative value is available to verify it"),
                           evidence_ids=(conflict.claim_source,))
+        for claim in run.evidence.unresolved_claims:
+            self._add("conflict_handling", "blocking", "human", False,
+                      f"{claim.claim_source} states {claim.resource} {claim.property} = {claim.claimed_value} "
+                      f"{claim.unit} ({claim.claim_kind}); {claim.reason}", evidence_ids=(claim.claim_source,))
 
     # -- candidates -----------------------------------------------------------------------------
     def _check_capacity(self, candidate: ArchitectureCandidate) -> None:

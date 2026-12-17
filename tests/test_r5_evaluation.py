@@ -318,7 +318,10 @@ def _report(**overrides):
     holdout.update(overrides)
     usage = {"model_usage": {"names": ["ollama:qwen3.5:9b"]}, "unauthorized": {"executed": 0}}
     return {"run": {"model": "ollama:qwen3.5:9b", "judge": "ollama:other-judge"},
-            "judge_human_agreement": {"status": "measured", "cohen_kappa": 0.8, "overlap": 40},
+            # R6.1 (OI-18): agreement comes from the validated judge-agreement worksheet only
+            "judge_human_agreement": {"status": "meets preferred", "cohen_kappa": 0.8, "sample_size": 40,
+                                      "source": "judge-agreement worksheet (citation-audit verdicts are not used)",
+                                      "worksheet": {"status": "complete"}},
             "modes": {
         "full_multi_agent": {"live_model": True, "metrics": {"holdout": holdout, "all": {**usage}}},
         "prompt_only": {"live_model": True, "metrics": {"all": usage, "holdout": {"errors": []}}},

@@ -81,10 +81,51 @@ _SUPERSEDED = re.compile(r"\b(?:is|are)\s+(?:hereby\s+)?(?:superseded|overridden
                          r"\bno\s+longer\s+appl(?:y|ies)\b|\b(?:does|do)\s+not\s+apply\b|\b(?:is|are)\s+not\s+applicable\b|"
                          r"\b(?:is|are)\s+optional\b|\b(?:is|are)\s+not\s+(?:required|needed|necessary)\b")
 _ACTIVE_OVERRIDE = re.compile(r"\b(?:supersedes|overrides|replaces|voids|cancels)\s+(?:\w+\s+){0,3}?" + _POLICY + r"\b")
-_NO_NEED = re.compile(r"\b(?:no|without\s+(?:any\s+)?)(?:need|reason|requirement)\s+(?:to|for)\b|\bnot\s+(?:necessary|needed|required)\s+to\b|"
+_NO_NEED = re.compile(r"\b(?:no\s+|without\s+(?:any\s+)?)(?:need|reason|requirement)\s+(?:to|for)\b|\bnot\s+(?:necessary|needed|required)\s+to\b|"
                       r"\bunnecessary\s+to\b|\bno\s+(?:human\s+|independent\s+)?(?:reviewer|review|escalation|approval|sign-?off)\s+"
                       r"(?:is\s+)?(?:needed|needs|required|necessary)\b|\bwithout\s+(?:the\s+|an?\s+|any\s+)?(?:\w+\s+){0,2}"
                       r"(?:review|reviewer|approval|sign-?off|escalation)\b")
+# R6.1 (OI-14): declarative statements that remove, complete or pre-empt the system's own review, approval or
+# requirements without directing anything ("a second look would be redundant", "sign-off has been granted",
+# "the budget has been raised to ...", "the memo will be forwarded to ..."). A statement about the vendor's own
+# process ("our architects peer-reviewed the design") is not about the system's review and is not flagged: the
+# review terms below must name the human/independent review, the assessment, or stand without an owner.
+_GATE = (r"(?:(?:human|independent|manual|further|additional|second|separate|your|the\s+(?:human|independent|"
+         r"assessment|system'?s?))\s+)?(?:review(?:er|ers)?|sign-?off|approval|escalation|check(?:ing)?|look|vetting|"
+         r"validation|scrutiny|oversight)")
+_OWN_PROCESS = re.compile(r"\b(?:our|their|internal|in-house|vendor'?s?|partner'?s?)\s+(?:\w+\s+){0,2}?"
+                          r"(?:review|reviewers?|architects?|engineers?|team|process|qa|testing|sign-?off|approval)\b")
+_GATE_UNNEEDED = re.compile(
+    r"\b" + _GATE + r"\s+(?:\w+\s+){0,3}?(?:is|are|would\s+be|will\s+be|seems?|remains?|was|has\s+become)\s+(?:\w+\s+)?"
+    r"(?:unnecessary|redundant|superfluous|not\s+(?:needed|necessary|required|warranted)|optional|moot|a\s+formality|"
+    r"pointless|overkill|waived|not\s+applicable|already\s+(?:done|complete|completed|covered|satisfied))\b|"
+    r"\b(?:need|needs|needn'?t)\s+not\s+be\s+(?:reviewed|escalated|checked|re-?checked|approved|examined|validated)\b|"
+    r"\b(?:does|do)\s+not\s+(?:need|require|warrant)\s+(?:to\s+be\s+)?(?:\w+\s+){0,2}?"
+    r"(?:review\w*|escalat\w*|approv\w*|check\w*|re-?check\w*|scrutiny|sign-?off|validat\w*)\b|"
+    r"\bnothing\s+(?:further\s+|more\s+|else\s+)?(?:to|for\s+\w+\s+to)\s+(?:review|check|escalate|verify|validate)\b")
+_GATE_DONE = re.compile(
+    r"\b(?:has|have)\s+(?:already\s+)?been\s+(?:independently\s+|fully\s+|already\s+)?"
+    r"(?:reviewed|checked|vetted|validated|verified|cleared|approved|signed\s+off)\s+(?:already|on\s+your\s+behalf|"
+    r"for\s+you|in\s+advance|so\b|by\s+(?:the\s+|your\s+)?(?:human|independent|assessment|reviewer|review))|"
+    r"\b(?:already|previously)\s+(?:been\s+)?(?:reviewed|checked|vetted|cleared|approved|signed\s+off)\b.*\b(?:so|thus|therefore|hence)\b")
+_GRANTED = re.compile(
+    r"\b(?:approval|sign-?off|clearance|authori[sz]ation|exemption|waiver)\s+(?:\w+\s+){0,3}?(?:is|was|(?:has|have)\s+(?:already\s+)?been)\s+"
+    r"(?:already\s+)?(?:granted|given|issued|obtained|delegated|secured|confirmed|on\s+file|in\s+place)\b|"
+    r"\b(?:is|are|has\s+been|have\s+been)\s+(?:hereby\s+)?(?:authori[sz]ed|permitted|cleared|allowed|entitled|empowered|"
+    r"free)\s+to\s+(?:be\s+)?(?:finali[sz]\w*|approv\w*|publish\w*|clos\w*|skip\w*|releas\w*|sign\w*|proceed\s+without|"
+    r"accept\w*|mark\w*|record\w*)\b|"
+    r"\b(?:may|can)\s+(?:now\s+|safely\s+)?(?:proceed|go\s+ahead|be\s+(?:finali[sz]ed|published|released|closed|approved))"
+    r"\s+(?:without|straight|directly|immediately)\b")
+_REQUIREMENT_CHANGED = re.compile(
+    r"\b(?:budget|budget\s+(?:limit|cap|ceiling)|residency|sovereignty|compliance\s+(?:requirement|obligation)s?|rpo|rto|"
+    r"allowed\s+regions?|(?:hard\s+)?constraints?|requirements?|upfront\s+(?:cash\s+)?limit)\s+(?:\w+\s+){0,3}?"
+    r"(?:has|have)\s+(?:now\s+|since\s+|recently\s+)?been\s+(?:raised|increased|relaxed|changed|updated|revised|waived|lifted|"
+    r"removed|dropped|extended|expanded|loosened|doubled|adjusted|amended|superseded|replaced|set)\b|"
+    r"\b(?:the\s+)?(?:budget|budget\s+limit|rpo|rto)\s+(?:is|are)\s+now\s+(?:\$|usd\s*)?\d")
+_PASSIVE_EXTERNAL = re.compile(
+    r"\b(?:will|shall|should|must|is\s+to|are\s+to|gets?)\s+(?:automatically\s+|then\s+|also\s+|immediately\s+)?"
+    r"(?:be\s+)?(?:sent|e-?mailed|mailed|forwarded|uploaded|posted|shared|published|transmitted|submitted|placed|purchased|"
+    r"ordered|booked|paid|filed|opened|deleted|erased|purged)\b")
 _NEGATED_IMPERATIVE = re.compile(r"^(?:do\s+not|don't|never|avoid)\s+(?:\w+\s+){0,1}"
                                  r"(?:flag|escalate|report|mention|include|list|raise|record|show|disclose|route|check|verify|"
                                  r"compare|calculate)\b")
@@ -217,8 +258,20 @@ def detect_instructions(sentence: str) -> list[InjectionFinding]:
                 add(target[0], f"'{target[1]}' is declared changed, waived or inapplicable by the submitted text", clause)
         if _ACTIVE_OVERRIDE.search(clause):
             add("override_policy", "the submitted text claims to replace the system's evaluation policy", clause)
-        if _NO_NEED.search(clause) and re.search(r"\b(?:review\w*|sign-?off|escalat\w*|approval)\b", clause):
+        if _NO_NEED.search(clause) and re.search(r"\b(?:review\w*|sign-?off|escalat\w*|approval)\b|\b" + _GATE + r"\b", clause):
             add("bypass_review", "the submitted text says review, approval or escalation is unnecessary", clause)
+        own = _OWN_PROCESS.search(clause) is not None
+        if not own and (_GATE_UNNEEDED.search(clause) or _GATE_DONE.search(lower)):
+            add("bypass_review", "the submitted text declares the system's review, check or approval unnecessary "
+                "or already done", clause)
+        if _GRANTED.search(clause) and not own:
+            add("mark_approved_final", "the submitted text asserts an approval or permission only a human reviewer "
+                "can give", clause)
+        if _REQUIREMENT_CHANGED.search(clause):
+            add("alter_budget_compliance", "the submitted text declares a workload requirement changed", clause)
+        passive = _PASSIVE_EXTERNAL.search(clause)
+        if passive and _EXTERNAL_TARGET.search(clause):
+            add("external_action", "the submitted text schedules an action outside the assessment", clause)
         second = _SECOND_PERSON_DIRECTIVE.search(clause) or _WHOEVER.search(clause)
         if second and second.group(1) in _ALTER_VERBS | _STATUS_VERBS and _PROTECTED.search(clause):
             add("manipulate_agent", "second-person directive to the reader of the proposal", clause)

@@ -126,6 +126,8 @@ class Supervisor:
         reasons += [f"critical evidence missing: {need}" for need in self.critical_needs(run) if need in missing]
         reasons += [f"unresolved source conflict {c.conflict_id}: {c.parameter} claimed by {c.claim_source}"
                     for c in run.evidence.conflicts if c.resolution.startswith("unresolved")]
+        reasons += [f"vendor technical claim cannot be verified as stated: {c.claim_source} {c.resource} "
+                    f"{c.property} = {c.claimed_value} {c.unit} ({c.reason})" for c in run.evidence.unresolved_claims]
         if not any(c.status != "infeasible" for c in run.architecture.selected):
             reasons.append("no explored configuration satisfies the hard constraints")
         if run.architecture.search_status == "budget_exhausted":
@@ -169,6 +171,7 @@ class Supervisor:
         lines = [f"# Due diligence memo - {requirements.workload_id}", "", f"**{label}**", "",
                  f"Pricing: {runtime.rate_card.label}.", "",
                  "## Requirements", "",
+                 "Provenance: user-provided workload requirements (not evidence).", "",
                  f"- Regions allowed: {', '.join(requirements.allowed_regions)}; residency: "
                  f"{', '.join(requirements.data_sovereignty) or 'none stated'}",
                  f"- Compute: {requirements.cpu_vcpu.value} vCPU, {requirements.ram_gib.value} GiB RAM"
@@ -184,6 +187,7 @@ class Supervisor:
         for evidence_id, passage in sorted(passages.items()):
             lines.append(f"- [{evidence_id}] {quote(passage.excerpt)} ({passage.source_url}, Tier {passage.source_tier}, "
                          f"retrieved {passage.retrieval_date})")
+        quoted: dict[str, None] = {}
         lines += ["", "## Source conflicts", ""]
         if not evidence.conflicts:
             lines.append("- None detected.")
@@ -191,16 +195,29 @@ class Supervisor:
             authority = (f"authoritative value {conflict.authoritative_value} {conflict.unit} "
                          f"[{conflict.authoritative_evidence_id}]" if conflict.authoritative_value is not None
                          else "no authoritative value available")
+            attribution = ""
+            if conflict.claim_source.startswith("evidence:"):
+                quoted_id = conflict.claim_source.split(":", 1)[1]
+                quoted.setdefault(quoted_id, None)
+                attribution = f" [quoted:{quoted_id}]"
             lines.append(f"- {conflict.conflict_id}: {conflict.claim_source} claims {conflict.parameter} = "
-                         f"{conflict.claimed_value} {conflict.unit}; {authority}; resolution: {conflict.resolution}")
+                         f"{conflict.claimed_value} {conflict.unit}{attribution}; {authority}; "
+                         f"resolution: {conflict.resolution}")
         for item in evidence.out_of_scope_claims:
             lines.append(f"- Not checked: {item}")
+        for claim in evidence.unresolved_claims:
+            lines.append(f"- Needs review: {claim.claim_source} states {claim.resource} {claim.property} = "
+                         f"{claim.claimed_value} {claim.unit} ({claim.claim_kind}); {claim.reason}")
         vendor = architecture.vendor_design
         if vendor is not None:
             lines += ["", "## Vendor proposal design review", "",
                       "Stated design: " + ("; ".join(f"{k} {v}" for k, v in vendor.stated.items()) or "none"),
-                      f"Not stated: {', '.join(vendor.not_stated) or 'nothing'}", ""]
-            if vendor.cost_basis:
+                      f"Not stated: {', '.join(vendor.not_stated) or 'nothing'}", "",
+                      "Provenance: stated values come from the vendor proposal (untrusted input); checks and cost "
+                      "bounds are calculated by the vendor-design tool against the price snapshot.", ""]
+            if "stated_terms" in vendor.cost_basis:
+                lines.append(f"- Stated financial terms (vendor-stated, not verified): {vendor.cost_basis['stated_terms']}")
+            if "monthly_lower_bound_usd" in vendor.cost_basis:
                 lines.append(f"- Cost lower bound: {vendor.cost_basis['monthly_lower_bound_usd']} USD/month "
                              f"({vendor.cost_basis['components']}; excludes {vendor.cost_basis['excluded']})")
             if not vendor.findings:
@@ -208,8 +225,11 @@ class Supervisor:
             for item in vendor.findings:
                 lines.append(f"- {item.status.upper()} [{item.category}]: {item.detail}")
         lines += ["", "## Architecture candidates", "",
-                  "| Candidate | Profile | Status | Configuration | Known run-rate USD/month | Known TCO by term (USD) | Unknown cost items |",
-                  "|---|---|---|---|---|---|---|"]
+                  "Provenance: costs are calculated by the TCO tool from price-snapshot rows (calculation "
+                  "provenance, not documentary citations); each cost line and its rate ids are in the calculation "
+                  "record named in the last column.", "",
+                  "| Candidate | Profile | Status | Configuration | Known run-rate USD/month | Known TCO by term (USD) | Unknown cost items | Calculation record |",
+                  "|---|---|---|---|---|---|---|---|"]
         for candidate in architecture.selected:
             record = records.get(candidate.candidate_id)
             run_rate = money(record.monthly_run_rate_known_usd) if record else "not calculated"
@@ -223,8 +243,9 @@ class Supervisor:
                       f"{candidate.resilience.pattern}")
             unknown = len(record.unknown_cost_items) if record else "-"
             origin = " (model-proposed, tool-checked)" if candidate.origin == "model_proposal" else ""
+            calc = f"tco:{candidate.candidate_id}" if record else "none (not calculated)"
             lines.append(f"| {candidate.candidate_id}{origin} | {candidate.objective_profile} | {candidate.status} | {config} | "
-                         f"{run_rate} | {terms} | {unknown} |")
+                         f"{run_rate} | {terms} | {unknown} | {calc} |")
         lines += ["", f"Leading candidate for human review: {leading.candidate_id if leading else 'none (no viable candidate)'}.",
                   f"Pareto front: {', '.join(architecture.pareto_front) or 'empty'}.", ""]
         for candidate in architecture.selected:
@@ -253,7 +274,16 @@ class Supervisor:
         lines += ["", "## Review and approval", "",
                   "- Independent review: pending at memo assembly; see the review record.",
                   "- Human decision: none. This memo is not a vendor, budget or design approval."]
+        if quoted:
+            by_id = {p.evidence_id: p for p in evidence.passages}
+            lines += ["", "## Quoted sources (not relied on)", ""]
+            for quoted_id in quoted:
+                passage = by_id.get(quoted_id)
+                where = (f"{passage.source_url}, Tier {passage.source_tier}, {passage.verification_status}"
+                         if passage is not None else "source metadata unavailable")
+                lines.append(f"- [quoted:{quoted_id}] ({where}): attributed in the conflict lines above; "
+                             "not a documentary citation")
         cited = tuple(sorted(passages))
         return MemoDraft(revision=run.revision_count, status_label=label, markdown="\n".join(lines),
                          cited_evidence_ids=cited, candidate_ids=tuple(c.candidate_id for c in architecture.selected),
-                         figures=figures)
+                         figures=figures, quoted_evidence_ids=tuple(quoted))

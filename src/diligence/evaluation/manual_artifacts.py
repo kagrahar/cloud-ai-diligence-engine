@@ -508,6 +508,15 @@ JUDGE_AGREEMENT_INSTRUCTIONS = [
 ]
 
 
+def registration_digest(rows: Iterable[dict]) -> str:
+    """Content digest of a judge-agreement sample (R6.1, OI-18): SHA-256 over the sorted (row_id, row_hash) pairs.
+
+    It depends only on the generated columns, so it is the same for the blank worksheet registered before the judge
+    runs and for the completed worksheet a reviewer returns (unlike the file hash, which changes on completion)."""
+    lines = sorted(f"{row.get('row_id')}|{row.get('row_hash')}" for row in rows)
+    return hashlib.sha256("\n".join(lines).encode("utf-8")).hexdigest()
+
+
 def build_judge_agreement(path: str | Path, predictions: Iterable[dict], run_label: str,
                           size: int = JUDGE_AGREEMENT_SIZE, seed: str = JUDGE_AGREEMENT_SEED) -> int:
     path = Path(path)
@@ -525,12 +534,19 @@ def build_judge_agreement(path: str | Path, predictions: Iterable[dict], run_lab
                     {"kind": "judge_agreement", "run": run_label, "rows": len(rows), "seed": seed, "size": size,
                      "min_per_mode": JUDGE_AGREEMENT_MIN_PER_MODE,
                      "context_sha256": {row["row_id"]: row["context_sha256"] for row in rows},
+                     "registration_sha256": registration_digest(rows),
                      "generated": datetime.now().isoformat(timespec="seconds")},
                     choices={"human_verdict": JUDGE_VERDICTS})
     return len(rows)
 
 
-def validate_judge_agreement(path: str | Path | None) -> ArtifactSummary:
+def validate_judge_agreement(path: str | Path | None, registered_sha256: str | None = None) -> ArtifactSummary:
+    """Validate a completed judge-agreement worksheet (R6.1, OI-18).
+
+    Checks: worksheet identity (manifest kind); the registered input digest (``registration_digest`` of the rows,
+    compared with the manifest and, when given, with the digest registered before the judge ran); unedited
+    generated columns (row_hash); unique claim and row identifiers with no conflicting duplicates; valid verdict
+    values with a rationale where required; completeness; and the reviewer's independence declaration."""
     summary = ArtifactSummary(kind="judge_agreement", status="missing")
     if not path or not Path(path).exists():
         summary.problems.append("no completed judge-agreement worksheet supplied")
@@ -539,6 +555,25 @@ def validate_judge_agreement(path: str | Path | None) -> ArtifactSummary:
     problems = summary.problems
     if manifest.get("kind") != "judge_agreement":
         problems.append("not a judge-agreement worksheet (manifest kind)")
+    digest = registration_digest(rows)
+    if manifest.get("registration_sha256") and manifest["registration_sha256"] != digest:
+        problems.append("rows differ from the sample registered in the manifest (registration digest mismatch: edited)")
+    if registered_sha256 is not None and registered_sha256 != digest:
+        problems.append("rows differ from the sample registered before the judge ran (registration digest mismatch: "
+                        "edited)")
+    summary.metrics["registration_sha256"] = digest
+    seen_rows: set[str] = set()
+    seen_claims: dict[str, str] = {}
+    for row in rows:
+        row_id, cid = str(row.get("row_id")), str(row.get("claim_id"))
+        if row_id in seen_rows:
+            problems.append(f"{row_id}: duplicate row_id")
+        seen_rows.add(row_id)
+        verdict = str(row.get("human_verdict") or "").strip().lower()
+        if cid in seen_claims:
+            kind = "conflicting" if seen_claims[cid] != verdict else "duplicate"
+            problems.append(f"{row_id}: {kind} row for claim {cid}")
+        seen_claims[cid] = verdict
     hashes = json.loads(manifest.get("context_sha256") or "{}")
     summary.rows = len(rows)
     counts = {verdict: 0 for verdict in JUDGE_VERDICTS}
@@ -569,10 +604,10 @@ def validate_judge_agreement(path: str | Path | None) -> ArtifactSummary:
                         for key, value in reviewer.items()}
     if summary.completed_rows < summary.rows:
         problems.append(f"{summary.rows - summary.completed_rows} of {summary.rows} rows have no valid verdict")
-    summary.metrics = {"verdict_counts": counts}
+    summary.metrics["verdict_counts"] = counts
     if problems:
         summary.status = "invalid" if any("edited" in p or "names a system" in p or "not a judge" in p
-                                          for p in problems) else "incomplete"
+                                          or "duplicate" in p or "conflicting" in p for p in problems) else "incomplete"
     else:
         summary.status = "complete"
     return summary

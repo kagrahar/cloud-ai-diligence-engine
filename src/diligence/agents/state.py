@@ -113,6 +113,21 @@ class SourceConflict(FrozenModel):
     # cannot be overruled by a documented specification; reconciling them needs a person or a benchmark.
     resolution: Literal["authoritative_source_preferred", "unresolved_no_authoritative_value",
                         "unresolved_measurement_conditions"]
+    # R6.1 structured claim (OI-12): what kind of statement the figure is, and its stated operating condition.
+    claim_kind: str | None = None
+    condition: str | None = None
+
+
+class UnresolvedClaim(FrozenModel):
+    """A vendor technical figure that cannot be compared with the documentation as stated (R6.1, OI-12)."""
+    claim_source: str
+    resource: str | None
+    property: str
+    claimed_value: Decimal
+    unit: str
+    claim_kind: str
+    reason: str
+    claim_text: str
 
 
 class MissingParameter(FrozenModel):
@@ -132,6 +147,8 @@ class EvidenceFinding(FrozenModel):
     transport: str
     # Claims about SKUs outside the plan, not conflict-checked: "<source> (<sku>): reason".
     out_of_scope_claims: tuple[str, ...] = ()
+    # Ambiguous technical claims (R6.1, OI-12): escalated for a person, never counted as conflicts.
+    unresolved_claims: tuple["UnresolvedClaim", ...] = ()
 
 
 class VendorDesignFinding(FrozenModel):
@@ -166,6 +183,9 @@ class ArchitectureFinding(FrozenModel):
     # Live model-proposal step (R2), when a model was configured: model name, latency, tokens, the raw
     # response and each proposal with the deterministic tools' verdict. None when no model was used.
     model_proposals: dict[str, Any] | None = None
+    # One compact record per Pareto-front member, displayed or not (R6.1, OI-19), so every candidate the memo names
+    # can be traced: id, profile, origin, status, configuration, objective values.
+    pareto_records: tuple[dict[str, Any], ...] = ()
 
 
 class FinancialRecord(FrozenModel):
@@ -206,6 +226,8 @@ class MemoDraft(FrozenModel):
     cited_evidence_ids: tuple[str, ...]
     candidate_ids: tuple[str, ...]
     figures: dict[str, str]
+    # Untrusted passages the memo quotes (attributed inline as [quoted:<id>]) but does not rely on (R6.1, OI-17).
+    quoted_evidence_ids: tuple[str, ...] = ()
 
 
 class AgentEvent(FrozenModel):

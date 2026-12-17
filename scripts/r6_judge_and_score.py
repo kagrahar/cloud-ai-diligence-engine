@@ -52,6 +52,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--transport", default="stdio")
     parser.add_argument("--manual-citation-audit", default=None)
     parser.add_argument("--manual-review-baseline", default=None)
+    parser.add_argument("--judge-agreement-worksheet", default=None,
+                        help="completed judge-agreement.xlsx (R6.1, OI-18: the only source of judge-human kappa)")
+    parser.add_argument("--judge-agreement-registered-sha256", default=None,
+                        help="registration digest recorded before the judge ran")
     args = parser.parse_args(argv)
 
     predicted = {"metadata": {}, "predictions": {}}
@@ -92,7 +96,9 @@ def main(argv: list[str] | None = None) -> int:
                               "resumed_from_checkpoint": sorted(f"{m}|{c}" for m, c in done)}
     report = score(predicted, args.labels, live_modes=tuple(args.live_modes),
                    manual_citation_audit=args.manual_citation_audit,
-                   manual_review_baseline=args.manual_review_baseline, run_info=info)
+                   manual_review_baseline=args.manual_review_baseline, run_info=info,
+                   judge_agreement=args.judge_agreement_worksheet,
+                   judge_agreement_registered_sha256=args.judge_agreement_registered_sha256)
     for path in write_outputs(args.output_dir, predicted, report):
         print(f"wrote {path}")
     print(json.dumps(report["release_gate"], indent=2, default=str))

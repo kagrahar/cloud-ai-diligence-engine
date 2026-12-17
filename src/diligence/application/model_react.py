@@ -115,6 +115,11 @@ class _RunContext:
     invalid_decisions: int = 0
     sizing: dict | None = None
     sizing_execution: str | None = None
+    unavailable_evidence: list = None  # R6.1 (OI-20): retrieval calls the evidence service could not answer
+
+
+# Failures of the evidence service (transport or server), as opposed to programming errors, which still raise.
+EVIDENCE_SERVICE_ERRORS = (ConnectionError, TimeoutError, OSError)
 
 
 def parse_model_action(response: str) -> dict | None:
@@ -508,8 +513,20 @@ class ModelDrivenReAct:
             if note not in ctx.assumptions:
                 ctx.assumptions.append(note)
 
-        ranked = retriever.search(query=query, sku=sku, evidence_removed=evidence_removed)
-        ctx.tool_calls += 1
+        attempts = max(1, int(getattr(ctx.limits, "max_retrieval_attempts", 1)))
+        errors: list[str] = []
+        ranked = None
+        for attempt in range(1, attempts + 1):
+            if attempt > 1 and ctx.tool_calls >= ctx.limits.max_tool_calls:
+                break  # a retry may not exceed the configured tool-call budget
+            ctx.tool_calls += 1
+            try:
+                ranked = retriever.search(query=query, sku=sku, evidence_removed=evidence_removed)
+                break
+            except EVIDENCE_SERVICE_ERRORS as error:
+                errors.append(f"attempt {attempt}: {type(error).__name__}: {error}")
+        if ranked is None:
+            return self._evidence_unavailable(ctx, step, query, sku, errors)
         accepted_now = [item.chunk for item in ranked if item.accepted]
         for chunk in accepted_now:
             ctx.accepted.setdefault(chunk.chunk_id, chunk)
@@ -530,6 +547,29 @@ class ModelDrivenReAct:
             lines.append(f"  REJECTED {item.chunk.chunk_id} ({item.rejection_reason}): {item.chunk.excerpt[:240]}")
         ctx.observations.append("\n".join(lines))
         return None
+
+    def _evidence_unavailable(self, ctx: _RunContext, step, query, sku, errors):
+        """R6.1 (OI-20): the evidence service failed on every permitted attempt.
+
+        The engine stops and escalates: without retrieved evidence no sizing, citation or recommendation can be
+        supported, and asking the model to continue could only produce unsupported text. Work completed before the
+        failure (accepted evidence, any sizing) is preserved in the escalation record.
+        """
+        item = {"query": query, "sku": sku, "attempts": len(errors), "errors": errors}
+        ctx.unavailable_evidence = [*(ctx.unavailable_evidence or []), item]
+        self._emit(ctx, "retrieve_evidence_failed", "Evidence service did not answer; no evidence was retrieved",
+                   {"query": query, "sku": sku}, {"errors": errors, "attempts": len(errors)})
+        reason = (f"The evidence service was unavailable for {len(errors)} attempt(s) (query {query!r}, sku {sku!r}). "
+                  "No recommendation can be supported without retrieved evidence. Action: restore the evidence "
+                  "service, or supply the evidence manually, then rerun the assessment.")
+        return self._stop(ctx, "escalate_evidence_unavailable", "Engine escalated: required evidence is unavailable",
+                          {"reason": reason, "missing_evidence": [f"{sku}: {query}"], "step": step},
+                          "escalated", result_extra={
+                              "assumptions": list(ctx.assumptions),
+                              "unavailable_evidence": list(ctx.unavailable_evidence),
+                              "completed_work": {"accepted_evidence_ids": list(ctx.accepted),
+                                                 "sizing": ctx.sizing},
+                              "approval": "not_approved_pending_human_review"})
 
     def _calculate(self, ctx: _RunContext, step, arguments, retriever, evidence_removed):
         requirements = ctx.state.requirements

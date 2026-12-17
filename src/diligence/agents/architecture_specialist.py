@@ -136,9 +136,19 @@ class ArchitectureSpecialist:
                                      if key not in stated),
                 )
 
+        by_id = {c.candidate_id: c for c in candidates}
+        pareto_records = tuple({
+            "candidate_id": cid, "objective_profile": by_id[cid].objective_profile, "origin": by_id[cid].origin,
+            "status": by_id[cid].status, "displayed": cid in {c.candidate_id for c in selected},
+            "configuration": json.loads(by_id[cid].model_dump_json(include={"region", "compute", "storage",
+                                                                            "resilience"})),
+            "monthly_run_rate_known_usd": str(by_id[cid].tco.monthly_run_rate_known_usd),
+            "weighted_score": str(by_id[cid].weighted_score),
+        } for cid in front if cid in by_id)
         finding = ArchitectureFinding(
             revision=revision, search_status=result.status, stop_reason=result.stop_reason,
             selected=tuple(selected), evaluated_count=len(candidates), pareto_front=front,
+            pareto_records=pareto_records,
             ranking=ranking,
             profiles_without_feasible=tuple(
                 profile for profile in PROFILES

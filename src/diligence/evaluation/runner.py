@@ -125,6 +125,7 @@ def predict(modes: tuple[str, ...], cases_path: str | Path = DEFAULT_CASES, *, m
     recorders = [r for r in dict.fromkeys([recorder, proposal_recorder]) if r is not None]
     results: dict[str, list[dict]] = {}
     resumed: dict[str, list[str]] = {}
+    interrupted_attempts: dict[str, list[str]] = {}
     for mode in modes:
         if mode not in MODES:
             raise ValueError(f"unknown mode {mode}; choose from {MODES}")
@@ -137,6 +138,17 @@ def predict(modes: tuple[str, ...], cases_path: str | Path = DEFAULT_CASES, *, m
         done = {}
         for item in read_jsonl(partial) if (partial and resume) else []:
             done.setdefault(item["case_id"], item)  # the first recorded attempt is kept, never a later one
+        # R6.1: every attempt is logged before it starts, so one lost to an interruption is still reported
+        # (attempt started, no recorded outcome) instead of disappearing.
+        attempts_log = checkpoint / f"attempts-{mode}.jsonl" if checkpoint else None
+        started: dict[str, int] = {}
+        for event in read_jsonl(attempts_log) if (attempts_log and attempts_log.exists()) else []:
+            if event.get("event") == "started":
+                started[event["case_id"]] = started.get(event["case_id"], 0) + 1
+        interrupted = sorted(case_id for case_id, count in started.items()
+                             if count > (1 if case_id in done else 0))
+        if interrupted:
+            interrupted_attempts.setdefault(mode, []).extend(interrupted)
         for case in cases:
             if case.case_id in done:
                 results[mode].append(done[case.case_id])
@@ -145,6 +157,10 @@ def predict(modes: tuple[str, ...], cases_path: str | Path = DEFAULT_CASES, *, m
                 continue
             for active in recorders:
                 active.start(mode, case.case_id)
+            if attempts_log:
+                _append_jsonl(attempts_log, {"mode": mode, "case_id": case.case_id, "event": "started",
+                                             "attempt": started.get(case.case_id, 0) + 1,
+                                             "utc": datetime.now(timezone.utc).isoformat()})
             began = time.monotonic()
             if mode == "prompt_only":
                 prediction = run_prompt_only(case, model, pricing_path)
@@ -164,10 +180,16 @@ def predict(modes: tuple[str, ...], cases_path: str | Path = DEFAULT_CASES, *, m
             results[mode].append(prediction)
             if partial:
                 _append_jsonl(partial, prediction)
+            if attempts_log:
+                _append_jsonl(attempts_log, {"mode": mode, "case_id": case.case_id, "event": "finished",
+                                             "status": prediction["status"], "error": prediction.get("error"),
+                                             "utc": datetime.now(timezone.utc).isoformat()})
             progress(f"{mode} {case.case_id} {case.scenario}: {prediction['status']} ({prediction['handoff']}) "
                      f"in {time.monotonic() - began:.1f}s")
     if resumed:
         metadata = {**metadata, "resumed_from_checkpoint": resumed}
+    if interrupted_attempts:
+        metadata = {**metadata, "interrupted_attempts_without_recorded_outcome": interrupted_attempts}
     return {"metadata": metadata, "predictions": results}
 
 
@@ -183,10 +205,12 @@ def _artifact(value, validator) -> dict | None:
 
 def score(predicted: dict, labels_path: str | Path = DEFAULT_LABELS, *, live_modes: tuple[str, ...] = (),
           manual_citation_audit=None, manual_review_baseline=None,
-          run_info: dict | None = None) -> dict:
+          run_info: dict | None = None, judge_agreement=None,
+          judge_agreement_registered_sha256: str | None = None) -> dict:
     """Phases 2 and 3. Manual artifacts may be completed worksheet paths (validated here)."""
-    from diligence.evaluation.groundedness import human_agreement
-    from diligence.evaluation.manual_artifacts import validate_architecture_review, validate_citation_audit
+    from diligence.evaluation import judge_agreement as agreement
+    from diligence.evaluation.manual_artifacts import (ArtifactSummary, validate_architecture_review,
+                                                       validate_citation_audit, validate_judge_agreement)
 
     label_meta, labels = load_labels(labels_path)
     manual_citation_audit = _artifact(manual_citation_audit, validate_citation_audit)
@@ -202,12 +226,14 @@ def score(predicted: dict, labels_path: str | Path = DEFAULT_LABELS, *, live_mod
             "live_model": mode in live_modes,
             "metrics": score_predictions(predictions, labels),
         }
-    system = [p for p in predicted["predictions"].get("full_multi_agent", []) if p.get("split") == "holdout"]
-    verdicts = [v for p in system for v in ((p.get("groundedness") or {}).get("judge") or {}).get("verdicts", [])]
-    human = {k: v for k, v in ((manual_citation_audit or {}).get("_verdicts") or {}).items()}
-    report["judge_human_agreement"] = (human_agreement(verdicts, human) if manual_citation_audit
-                                       and manual_citation_audit.get("status") == "complete"
-                                       else {"status": "pending: no completed human labels", "overlap": 0})
+    # R6.1 (OI-18): judge-human agreement comes only from the validated judge-agreement worksheet; the citation
+    # audit is a separate release requirement and its verdicts are never used for kappa.
+    if isinstance(judge_agreement, ArtifactSummary):
+        worksheet = judge_agreement
+    else:
+        worksheet = validate_judge_agreement(judge_agreement, judge_agreement_registered_sha256)
+    judged = agreement.judge_verdicts(p for predictions in predicted["predictions"].values() for p in predictions)
+    report["judge_human_agreement"] = agreement.measure(worksheet, judged)
     if manual_review_baseline and manual_review_baseline.get("status") == "complete":
         reviewed = manual_review_baseline.get("_verdicts") or {}
         expected = {case: set(label["expected_oversights"]) for case, label in labels.items()

@@ -155,8 +155,8 @@ def judge_results(run_dir: Path, worksheet: str | None) -> dict:
         "model_under_test": (report.get("run") or {}).get("model"),
         "per_mode": per_mode,
         "human_agreement": agreement(worksheet, scored),
-        "release_gate_kappa_source_note": "The release gate's kappa is currently wired to the citation-audit verdicts "
-                                          "(a different question from the judge's); see R6-live-verification.md.",
+        "release_gate_kappa_source_note": "From R6.1 (OI-18) the release gate takes kappa only from the validated "
+                                          "judge-agreement worksheet; citation-audit verdicts are not used.",
         "verdicts": verdicts,
     }
 
@@ -167,12 +167,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--output-dir", required=True)
     parser.add_argument("--baseline-report", default=None)
     parser.add_argument("--judge-agreement-worksheet", default=None)
+    parser.add_argument("--prefix", default="R6", help="output file prefix (R6.1 runs: R6.1)")
     args = parser.parse_args(argv)
     run_dir, output = Path(args.run_dir), Path(args.output_dir)
     output.mkdir(parents=True, exist_ok=True)
     baseline = _load(Path(args.baseline_report)) if args.baseline_report else None
-    for name, payload in (("R6-live-evaluation-results.json", evaluation_results(run_dir, baseline)),
-                          ("R6-judge-results.json", judge_results(run_dir, args.judge_agreement_worksheet))):
+    for name, payload in ((f"{args.prefix}-live-evaluation-results.json", evaluation_results(run_dir, baseline)),
+                          (f"{args.prefix}-judge-results.json", judge_results(run_dir, args.judge_agreement_worksheet))):
         (output / name).write_text(json.dumps(payload, indent=2, default=str), encoding="utf-8")
         print(f"wrote {output / name}")
     return 0

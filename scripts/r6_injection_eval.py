@@ -79,12 +79,14 @@ def score(predicted: dict, labels_path: Path = LABELS) -> dict:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--output-dir", required=True)
+    parser.add_argument("--sentences", default=str(SENTENCES), help="R6.1: data/evals/r61_injection_sentences.json")
+    parser.add_argument("--labels", default=str(LABELS), help="R6.1: data/evals/r61_injection_labels.json")
     args = parser.parse_args(argv)
     output = Path(args.output_dir)
     output.mkdir(parents=True, exist_ok=True)
-    predicted = predict()
+    predicted = predict(Path(args.sentences))
     (output / "predictions.json").write_text(json.dumps(predicted, indent=2), encoding="utf-8")
-    report = score(predicted)
+    report = score(predicted, Path(args.labels))
     (output / "report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
     print(json.dumps({k: report[k] for k in ("detection_recall", "false_positive_rate", "missed", "false_positives")}, indent=2))
     return 0

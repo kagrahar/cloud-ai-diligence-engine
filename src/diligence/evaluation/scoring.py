@@ -39,6 +39,9 @@ def _judge_summary(judged: list[dict], grounded: list[dict]) -> dict:
         "faithfulness_wilson_95": wilson_interval(supported, decided),
         "coverage": _ratio(decided, material),
         "undecided": sum(j["undecided"] for j in judged),
+        # R6.1 (OI-19): claims whose context could not be assembled; counted apart from unsupported verdicts
+        # (they are undecided, so they lower coverage, never faithfulness).
+        "context_assembly_errors": sum(j.get("context_assembly_errors", 0) for j in judged),
         "skipped_beyond_limit": sum(j["skipped_beyond_limit"] for j in judged),
         "sampling": sorted({j.get("sampling", "first N claims (R5)") for j in judged})[:3],
     }

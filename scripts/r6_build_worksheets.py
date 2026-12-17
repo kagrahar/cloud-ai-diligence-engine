@@ -39,6 +39,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--output-dir", default="docs/remediation")
     parser.add_argument("--modes", nargs="+", default=["full_multi_agent", "single_agent_react_rag"])
     parser.add_argument("--label-review", action="store_true", help="Also build label-review.xlsx")
+    parser.add_argument("--cases", default=str(CASES), help="holdout inputs (R6.1: data/evals/r61_holdout_cases.json)")
+    parser.add_argument("--labels", default=str(LABELS), help="holdout labels (label review only)")
     parser.add_argument("--judge-agreement", nargs="*", default=None, metavar="PREDICTIONS_DIR",
                         help="Build only judge-agreement.xlsx from these prediction folders (all modes)")
     args = parser.parse_args(argv)
@@ -47,16 +49,19 @@ def main(argv: list[str] | None = None) -> int:
         for directory in args.judge_agreement:
             for path in sorted(Path(directory).glob("predictions-*.json")):
                 predictions += json.loads(path.read_text(encoding="utf-8"))["predictions"]
-        rows = build_judge_agreement(Path(args.output_dir) / "judge-agreement.xlsx", predictions,
-                                     args.run_label or " ".join(args.judge_agreement))
+        target = Path(args.output_dir) / "judge-agreement.xlsx"
+        rows = build_judge_agreement(target, predictions, args.run_label or " ".join(args.judge_agreement))
+        from diligence.evaluation.manual_artifacts import validate_judge_agreement
+        digest = validate_judge_agreement(target).metrics.get("registration_sha256")
         print(f"judge-agreement.xlsx: {rows} claims sampled from {len(predictions)} predictions (before judging)")
+        print(f"registration_sha256: {digest}")  # R6.1 (OI-18): record before the judge runs
         return 0
     output = Path(args.output_dir)
-    metadata, cases = load_cases(CASES, ROOT)
+    metadata, cases = load_cases(Path(args.cases), ROOT)
     count = build_architecture_review(output / "manual-architecture-review.xlsx", cases, metadata["dataset_version"])
     print(f"manual-architecture-review.xlsx: {count} cases")
     if args.label_review:
-        labels = json.loads(LABELS.read_text(encoding="utf-8"))
+        labels = json.loads(Path(args.labels).read_text(encoding="utf-8"))
         count = build_label_review(output / "label-review.xlsx", cases, labels, metadata["dataset_version"])
         print(f"label-review.xlsx: {count} cases")
     if args.predictions_dir:

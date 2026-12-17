@@ -346,7 +346,10 @@ def vendor_design_rows(run: AssessmentRun) -> list[dict[str, str]]:
     if review is None:
         return []
     rows = [{"Status": f.status, "Category": f.category, "Finding": f.detail} for f in review.findings]
-    if review.cost_basis:
+    if "stated_terms" in review.cost_basis:
+        rows.append({"Status": "info", "Category": "stated financial terms",
+                     "Finding": review.cost_basis["stated_terms"] + " (vendor-stated, not verified)"})
+    if "monthly_lower_bound_usd" in review.cost_basis:
         rows.append({"Status": "info", "Category": "cost lower bound",
                      "Finding": f"{review.cost_basis['monthly_lower_bound_usd']} USD/month "
                                 f"({review.cost_basis['components']}; excludes {review.cost_basis['excluded']})"})

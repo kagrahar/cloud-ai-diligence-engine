@@ -79,8 +79,11 @@ def evaluate_release(report: dict, manual_citation_audit: dict | None = None,
             problems.append(f"judge {run['judge']} is the model under test")
         if judge["coverage"] is None or judge["coverage"] < 0.95:
             problems.append(f"judge coverage {judge['coverage']} < 0.95 of material claims")
-        if human.get("status") != "measured":
-            problems.append("agreement with human claim labels not measured")
+        measured = (human.get("cohen_kappa") is not None and human.get("status") not in (None, "UNVERIFIED")
+                    and str(human.get("source", "")).startswith("judge-agreement worksheet"))
+        if not measured:
+            problems.append("agreement with human claim labels not measured (judge-agreement worksheet "
+                            f"{(human.get('worksheet') or {}).get('status', 'missing')})")
         elif human.get("cohen_kappa") is None or human["cohen_kappa"] < 0.6:
             problems.append(f"judge-human agreement kappa {human.get('cohen_kappa')} < 0.6")
         detail = f"judged faithfulness {judge['faithfulness']} (95% CI {judge.get('faithfulness_wilson_95')})"

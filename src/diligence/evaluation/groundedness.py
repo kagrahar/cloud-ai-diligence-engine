@@ -75,6 +75,8 @@ def numbers_in(text: str) -> set[Decimal]:
 
 _BANNER = re.compile(r"^\**\s*DRAFT\b|machine-generated, not approved|^DRAFT for human review", re.IGNORECASE)
 _CITATION_ENTRY = re.compile(r"^\[[\w.\-:]+\]\s.*\((?:https?://\S+),\s*Tier\s*\d+,\s*retrieved\s+[\d-]+\)\s*$")
+_QUOTED = re.compile(r"\[quoted:([\w.\-]+)\]")
+_QUOTED_ENTRY = re.compile(r"^\[quoted:[\w.\-]+\]\s\(.*\):\s*attributed in the conflict lines above")
 _CITATION_ONLY = re.compile(r"^(?:\[[\w.\-:]+\][\s,;]*)+$")
 _SECTION_TITLE = re.compile(r"^[A-Z][\w /&()-]{0,60}:$")
 
@@ -92,8 +94,10 @@ def _non_claim_reason(raw_line: str, previous_line: str, next_line: str) -> str 
     if line.startswith("|") and _TABLE_SEPARATOR.match(next_line.strip()) and not previous_line.strip().startswith("|"):
         return "table_header"
     body = re.sub(r"^[>*\-\s]+", "", line).replace("**", "").strip()
-    if _CITATION_ENTRY.match(body) or _CITATION_ONLY.match(body):
+    if _CITATION_ENTRY.match(body) or _CITATION_ONLY.match(body) or _QUOTED_ENTRY.match(body):
         return "citation_metadata"
+    if body.startswith("Provenance:"):
+        return "provenance_note"  # R6.1: says where a section's values come from; states no fact of its own
     if _SECTION_TITLE.match(body):
         return "section_heading"
     return None
@@ -317,6 +321,76 @@ def judge_context(claim: str, context: dict[str, str], budget_chars: int = 16000
     return entries, omitted
 
 
+_CANDIDATE_REF = re.compile(r"\b(?:cost|performance|balanced-resilience|model-r\d+|vendor)-\d+(?:\.\d+)*\b")
+# Evidence ids are hyphenated and numbered (aws-gp3-iops-1); bracketed finding categories ([instance_bandwidth],
+# [budget]) and other labels are not references to records.
+_EVIDENCE_REF = re.compile(r"\[(?!quoted:|candidate:)([a-z0-9][a-z0-9.]*(?:-[a-z0-9.]+)*-\d+)\]")
+
+
+def claim_references(claim: str) -> tuple[set[str], set[str]]:
+    """(candidate ids, evidence ids) a claim names, e.g. "Pareto front: cost-1.1.1, model-r1-2" or "[aws-gp3-iops-1]"."""
+    return set(_CANDIDATE_REF.findall(claim)), set(_EVIDENCE_REF.findall(claim))
+
+
+def _compact(text: str) -> str:
+    """The same record without empty values or whitespace (a smaller rendering, nothing material removed)."""
+    try:
+        value = json.loads(text)
+    except ValueError:
+        return text
+
+    def strip(item):
+        if isinstance(item, dict):
+            return {k: strip(v) for k, v in item.items() if v not in (None, "", [], {}, ())}
+        if isinstance(item, list):
+            return [strip(v) for v in item]
+        return item
+    return json.dumps(strip(value), separators=(",", ":"), default=str)
+
+
+def claim_context(claim: str, context: dict[str, str], max_chars: int | None = None,
+                  overhead_chars: int = 2000) -> tuple[list[tuple[str, str]], list[str], str | None]:
+    """Claim-specific judge context (R6.1, OI-19): (entries, omitted keys, context-assembly error or None).
+
+    Material, always complete: the workload, the vendor proposal, the evidence passages, every candidate and
+    calculation record the claim names (and the Pareto record when it names the front), and the reviewer findings
+    when it refers to a review. Every referenced id must resolve to an entry, otherwise the claim cannot be judged
+    and the error is returned (recorded separately from unsupported verdicts). When the material context does not
+    fit ``max_chars``, a smaller complete context is built: only the evidence the claim names or whose numbers it
+    uses, and compact renderings of the referenced records. Material text is never cut.
+    """
+    candidates, evidence_ids = claim_references(claim)
+    missing = sorted({f"candidate:{c}" for c in candidates if f"candidate:{c}" not in context}
+                     | {f"evidence:{e}" for e in evidence_ids if f"evidence:{e}" not in context and
+                        any(k.startswith("evidence:") for k in context)})
+    if missing:
+        return [], [], "referenced records not in the run context: " + ", ".join(missing)
+    lowered = claim.lower()
+    extra = [key for key in ("pareto_front",) if "pareto" in lowered and key in context]
+    extra += [key for key in ("review_findings",) if re.search(r"\breview|\bfinding", lowered) and key in context]
+    entries, omitted = judge_context(claim, context)
+    keys = [key for key, _ in entries]
+    for key in extra:
+        if key not in keys:
+            entries.append((key, context[key]))
+    if max_chars is None or sum(len(text) for _, text in entries) + len(claim) + overhead_chars <= max_chars:
+        return entries, omitted, None
+    # Smaller complete context: material entries only, compacted.
+    numbers = numbers_in(claim)
+    material = ["workload", VENDOR_KEY]
+    material += [key for key in context if key.startswith("evidence:")
+                 and (key.split(":", 1)[1] in evidence_ids or numbers & numbers_in(context[key]))]
+    material += [key for key in context if ":" in key and not key.startswith("evidence:")
+                 and key.split(":", 1)[1] in claim]
+    material += [f"financial:{c}" for c in candidates if f"financial:{c}" in context]
+    material += extra
+    small = [(key, _compact(context[key])) for key in dict.fromkeys(material) if key in context]
+    if sum(len(text) for _, text in small) + len(claim) + overhead_chars > max_chars:
+        return [], [], (f"claim-specific context needs {sum(len(text) for _, text in small)} characters, more than "
+                        f"the judge accepts ({max_chars}); not judged")
+    return small, sorted(set(context) - {key for key, _ in small}), None
+
+
 def _relevant_context(claim: str, context: dict[str, str], limit: int = 3, chars: int = 2500) -> list[tuple[str, str]]:
     """R5 selection (top-3 entries, 2500 characters each); kept only for reproducing the Dec-14 run."""
     claim_numbers = numbers_in(claim)
@@ -378,8 +452,15 @@ def cohen_kappa(pairs: list[tuple[bool, bool]]) -> float | None:
 def judge_claims(claims: list[str], context: dict[str, str], judge, max_claims: int | None = None) -> list[dict]:
     """Ragas-style faithfulness with a judge model (``judge.complete(prompt, response_schema)``)."""
     results = []
+    window = getattr(judge, "context_window", None)
+    max_chars = window * getattr(judge, "MIN_CHARS_PER_TOKEN", 2) if window else None
     for claim in claims if max_claims is None else claims[:max_claims]:
-        entries, omitted = judge_context(claim, context)
+        entries, omitted, assembly_error = claim_context(claim, context, max_chars)
+        if assembly_error is not None:
+            results.append({"claim": claim, "supported": None, "reason": "context assembly error",
+                            "context_assembly_error": assembly_error, "context_keys": [], "omitted_context": [],
+                            "truncated_context": [], "prompt_chars": None, "judge_call": None})
+            continue
         prompt = "\n".join([
             "You are a strict fact checker. Decide whether the CLAIM is fully supported by the CONTEXT alone.",
             "A claim is supported only if every fact and number in it is stated in or directly calculable from "
@@ -396,7 +477,7 @@ def judge_claims(claims: list[str], context: dict[str, str], judge, max_claims: 
             'Reply with JSON: {"verdict": "supported" or "not_supported", "reason": "<short>"}',
         ])
         execution = judge.complete(prompt, response_schema=JUDGE_SCHEMA)
-        truncated = [key for key, text in entries if len(text) < len(context[key])]
+        truncated = [key for key, text in entries if len(text) < len(_compact(context[key]))]
         verdict, reason = None, ""
         if execution.status == "success":
             try:
@@ -438,7 +519,13 @@ def citation_check(answer_claims: Iterable[str], cited_ids: list[str], accepted_
         from_evidence = numbers_in(claim) & evidence_numbers
         if from_evidence:
             needing.append(claim)
-            if from_evidence <= cited_numbers:
+            # R6.1 (OI-17): a value attributed inline to an untrusted passage it quotes ("[quoted:<id>]") is covered
+            # by that attribution in the same claim; quoted passages are not citations, so correctness is unchanged.
+            quoted_numbers: set[Decimal] = set()
+            for qid in _QUOTED.findall(claim):
+                if qid in corpus:
+                    quoted_numbers |= numbers_in(corpus[qid].get("excerpt", ""))
+            if from_evidence <= cited_numbers | quoted_numbers:
                 covered.append(claim)
     return {
         "cited": cited,
@@ -486,6 +573,7 @@ def evaluate_prediction(prediction: dict, corpus: dict[str, dict], judge=None, m
         for record in judged:
             record["claim_id"] = claim_id(str(prediction.get("case_id")), str(prediction.get("mode")), record["claim"])
         decided = [r for r in judged if r["supported"] is not None]
+        assembly_errors = [r for r in judged if r.get("context_assembly_error")]
         result["judge"] = {
             "judge_model": judge_name,
             "material_claims": len(detailed),
@@ -493,10 +581,14 @@ def evaluate_prediction(prediction: dict, corpus: dict[str, dict], judge=None, m
             "judged": len(decided),
             "supported": sum(1 for r in decided if r["supported"]),
             "undecided": len(judged) - len(decided),
+            "context_assembly_errors": len(assembly_errors),
+            "context_assembly_error_examples": [{"claim": r["claim"], "error": r["context_assembly_error"]}
+                                                for r in assembly_errors][:5],
             "skipped_beyond_limit": len(skipped),
             "sampling": "all material claims" if not skipped else f"stratified by claim kind, seed {seed!r}, cap {max_judged_claims}",
             "verdicts": [{"claim_id": r["claim_id"], "claim": r["claim"], "supported": r["supported"],
                           "reason": r["reason"], "omitted_context": r["omitted_context"],
+                          "context_assembly_error": r.get("context_assembly_error"),
                           "truncated_context": r.get("truncated_context", []), "context_keys": r.get("context_keys", []),
                           "prompt_chars": r.get("prompt_chars"), "judge_call": r.get("judge_call")} for r in judged],
             "not_supported_examples": [r for r in decided if not r["supported"]][:5],
