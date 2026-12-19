@@ -1,6 +1,8 @@
 # Architecture
 
-> Current architecture after remediation R1–R6. The original M1 section is kept unchanged below for history.
+> Current architecture after remediation R1–R6.1 (R6.1 changed detection and extraction rules, not the structure).
+> Ten implementation-backed diagrams are in [academic/architecture-diagrams.md](academic/architecture-diagrams.md).
+> The original M1 section is kept unchanged below for history.
 
 ## A hybrid agentic system
 

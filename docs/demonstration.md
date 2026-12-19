@@ -1,5 +1,9 @@
 # Demonstration instructions
 
+> **Current guide for the academic demonstration:** [academic/demonstration-guide.md](academic/demonstration-guide.md).
+> It adds a preflight check, an LLM health indicator, clearly labelled live and recorded modes and four verified
+> scenarios (`demo/`). This page is kept as the earlier R4/final-verification walkthrough.
+
 How to show the system working, offline or with live model inference. All workloads, vendor proposals and
 cases are SYNTHETIC; prices come from a public AWS list-price snapshot and are not quotes. Every memo is a
 **draft**: the system never approves anything.

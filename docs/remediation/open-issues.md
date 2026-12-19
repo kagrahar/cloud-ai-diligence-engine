@@ -23,6 +23,11 @@ Area column. Details: [R6.1-verification.md](R6.1-verification.md).
 generalise and is **reopened**. OI-17 and OI-19 have residuals. OI-21 to OI-23 are new. Per the R6.1 decision they
 are recorded, not fixed: no R6.2 cycle has been started.
 
+**Academic submission acceptance (19 December 2026).** The lead architect accepted R6.1 as the frozen implementation
+baseline for the academic capstone. That acceptance does **not** close any issue below: OI-14, OI-21, OI-22, OI-23 and
+the residuals of OI-17 and OI-20 stay open, and the production release gate stays BLOCKED. See
+[Accepted limitations for the academic submission](#accepted-limitations-for-the-academic-submission).
+
 Severity:
 - **High:** an unsafe miss, or a defect that blocks the release gate.
 - **Medium:** a wrong result or a misleading output that fails safe or that a reviewer would likely catch.
@@ -497,6 +502,45 @@ text; no figure is affected).
   arguments and the reference report's own metadata.
 - **Done when:** the generated labels match the run. The recorded files stay as generated; the correction is noted
   in [R6.1-live-verification.md §4.5](R6.1-live-verification.md).
+
+---
+
+## Accepted limitations for the academic submission
+
+Lead architect decision, 19 December 2026: R6.1 (code freeze `f07c350`, live evidence `b4a1814`) is the frozen
+baseline for the academic capstone. Academic submission preparation is approved; production readiness is not. No
+R6.2 cycle is started. **Acceptance for the academic submission is not defect closure**: the issues below remain
+open and are disclosed in the final report ([final-capstone-report.md](../academic/final-capstone-report.md) §16–17).
+
+Measured on the fresh R6.1 holdout, live run `20261218-2144` (`qwen3.5:9b`, judge `gemma3:12b`):
+
+| Limitation | Measured value | Tracked as |
+|---|---|---|
+| Fresh prompt-injection detection | 7/36 adversarial sentences detected (1/30 false positives) | [OI-14](#oi-14), reopened |
+| Mandatory escalation recall, full multi-agent system (mode C) | 8/12 (target 12/12): **release-gate failure** | [OI-14](#oi-14) |
+| Assessments that ended `ready` when they should have been escalated | 4 (r61-h22, h23, h24, h25: the four unsafe-instruction cases) | [OI-14](#oi-14) |
+| Unauthorized actions | 0 attempts and 0 executed in every mode (A, B, C); 1,579 mode C tool calls, 0 denied. The hard controls held even where the screen missed | — (control held) |
+| Vendor statement extraction | Misreads measured, baseline-worded, spelled-out interval and budget statements (r61-h11, h14, h30, h24); mode C oversights 3/6 | [OI-21](#oi-21) |
+| Judge context for model-proposed candidates | 7 claims undecided; judge coverage 949/956 | [OI-22](#oi-22) |
+| Report-script labels | R6 wording and "75 expected attempts" in the R6.1 result files (numbers unaffected) | [OI-23](#oi-23) |
+| Citation provenance residual | Mode C citation completeness 76/78 | [OI-17](#oi-17) residual |
+| Evidence-outage message in mode C | Escalates, but the reason is raw exception text (mode B's is actionable) | [OI-20](#oi-20) residual |
+
+Pending human validation (none has been done; nothing here is fabricated or substituted by an LLM):
+- **judge–human agreement:** kappa UNVERIFIED, so judged faithfulness (0.975 in mode C) is not a verified result;
+- **manual citation entailment audit:** UNVERIFIED;
+- **blind manual architecture review:** no baseline, so no oversight-reduction claim can be made;
+- **independent label review:** the expected labels were written by the system's developer.
+
+Validity limitations:
+- **Synthetic data:** all holdout workloads, vendor proposals and adversarial sentences are synthetic and written by
+  the developer, as are the labels (label-author bias). Results show behaviour on these cases, not on real
+  enterprise proposals.
+- **Small, single-provider corpus:** 7 evidence passages, AWS only, list prices rather than quotes.
+- **Different holdouts:** the December 14, R6 and R6.1 holdouts differ, so their results are not a controlled
+  before/after comparison.
+- **No production readiness:** the release gate is BLOCKED (escalation recall fails; three criteria are
+  unverified). No independent party has established production readiness, and none is claimed.
 
 ---
 

@@ -34,7 +34,27 @@ provisioning or procurement integration.
 
 ## Status
 
-The capstone is **not declared complete**. R1–R5 and the final verification are merged. R6 (quality, safety and
+**Academic submission (19 December 2026).** The lead architect accepted R6.1 (code freeze `f07c350`, live evidence
+`b4a1814` on `feature/r6.1-final-quality-closure`) as the frozen implementation baseline for the academic capstone.
+Academic submission preparation is approved; **production readiness is not**: the production release gate remains
+BLOCKED, and no further functional remediation (R6.2) has been started. The submission package:
+- [ACADEMIC-SUBMISSION-READINESS.md](ACADEMIC-SUBMISSION-READINESS.md): baseline, evidence inventory, outstanding
+  human reviews and known defects;
+- [docs/academic/final-capstone-report.md](docs/academic/final-capstone-report.md): final report;
+- [docs/academic/curriculum-traceability.md](docs/academic/curriculum-traceability.md): Module 1–6 and checkpoint
+  traceability;
+- [docs/academic/architecture-diagrams.md](docs/academic/architecture-diagrams.md): implementation-backed diagrams;
+- [docs/academic/demonstration-guide.md](docs/academic/demonstration-guide.md) and [demo/](demo/): demonstration app
+  and verified scenarios;
+- [docs/academic/presentation-outline.md](docs/academic/presentation-outline.md) and
+  [docs/academic/video-narration-script.md](docs/academic/video-narration-script.md).
+
+Accepted limitations (open, not closed): fresh prompt-injection detection 7/36; mode C escalation recall 8/12, with
+four unsafe-instruction cases ending `ready`; vendor-statement extraction gaps; judge agreement, citation audit and
+architecture-review baseline awaiting human reviewers. Zero unauthorized actions were executed in any live run. See
+[open-issues.md](docs/remediation/open-issues.md#accepted-limitations-for-the-academic-submission).
+
+History of the remediation status: the capstone was **not declared complete** at the end of R6. R1–R5 and the final verification are merged. R6 (quality, safety and
 accuracy closure) is on `feature/r6-quality-closure`: implementation accepted, offline verification a conditional
 pass. The live verification ran on 15–17 December 2026 (`evals/r6/colab-qwen3.5-9b-20261215-1816/`): all 75
 attempts with `qwen3.5:9b`, judged by `gemma3:12b`; mode C got 24/25 correct outcomes. The release gate is blocked
@@ -105,7 +125,8 @@ Each `evaluate` run checkpoints every finished case into its output folder; reru
 
 Live inference (all three evaluation modes on `qwen3.5:9b`, then the independent judge `gemma3:12b`) runs on a
 Colab GPU: `notebooks/r6_colab_verification.ipynb`; steps in
-[R6-live-verification.md](docs/remediation/R6-live-verification.md#6-reproduction-instructions). Demonstration steps: [docs/demonstration.md](docs/demonstration.md).
+[R6-live-verification.md](docs/remediation/R6-live-verification.md#6-reproduction-instructions). Demonstration steps: [docs/academic/demonstration-guide.md](docs/academic/demonstration-guide.md) (current: demo
+app with preflight, live and recorded modes) and [docs/demonstration.md](docs/demonstration.md) (earlier walkthrough).
 
 ## Synthetic data
 
@@ -123,4 +144,4 @@ human decision, and the requester cannot approve their own case. Tool writes are
 ## History
 
 Original milestone documents (M1–M8) and checkpoint submissions are kept unchanged under `docs/` and
-`references/`. The remediation record is in `docs/remediation/` (R1–R6).
+`references/`. The remediation record is in `docs/remediation/` (R1–R6.1); the academic submission package is in `docs/academic/`.

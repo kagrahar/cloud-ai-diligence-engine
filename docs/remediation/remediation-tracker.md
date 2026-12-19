@@ -109,3 +109,15 @@
   - *Passed:* conflicts, relation check, TCO, unauthorized actions, execution.
   (`R6.1-live-verification.md` section 5.)
 - Stop: no R6.2 started. OI-14 (reopened) and OI-21 to OI-23 are recorded for the lead architect.
+
+## Academic submission (19 December 2026)
+
+Lead architect decision: R6.1 is accepted as the frozen implementation baseline for the academic capstone; the
+production release gate remains BLOCKED; no R6.2 and no further functional remediation without approval.
+- Baseline preserved and pushed: `feature/r6.1-final-quality-closure` at `b4a1814` (not merged to `main`).
+- Accepted limitations recorded without closing any issue: `open-issues.md`, "Accepted limitations for the academic
+  submission".
+- Submission package on `feature/academic-submission`: curriculum traceability, final report, architecture
+  diagrams, demonstration app (`demo/`) with four verified scenarios and one recorded known failure, presentation
+  outline, narration script, `ACADEMIC-SUBMISSION-READINESS.md`. No application code under `src/` changed.
+- Still pending: the four human reviews; recording the video; the decision on merging to `main`.
