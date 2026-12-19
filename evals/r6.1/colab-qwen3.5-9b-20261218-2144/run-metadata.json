@@ -1,0 +1,202 @@
+{
+  "run_id": "20261218-2144",
+  "tag": "colab-qwen3.5-9b-20261218-2144",
+  "sessions": [
+    {
+      "session": 1,
+      "started_utc": "2026-12-18T21:44:33.550432+00:00",
+      "git_commit": "543992e24a0c48f3f7b74342aee1515e208e284f",
+      "finished_utc": "2026-12-19T02:07:32.280499+00:00"
+    }
+  ],
+  "phases": {
+    "regression_suite": [
+      {
+        "session": 1,
+        "utc": "2026-12-18T21:50:25.067972+00:00",
+        "exit_code": 0
+      }
+    ],
+    "predictions_a_b": [
+      {
+        "session": 1,
+        "utc": "2026-12-18T22:34:06.670023+00:00",
+        "exit_code": 0,
+        "minutes": 43.7,
+        "ollama_truncation_warnings": [],
+        "loaded_models": [
+          {
+            "name": "qwen3.5:9b",
+            "digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+            "size": 5845465169,
+            "size_vram": 5845465169,
+            "context_length": 8192
+          }
+        ]
+      }
+    ],
+    "predictions_c": [
+      {
+        "session": 1,
+        "utc": "2026-12-18T23:05:28.547191+00:00",
+        "exit_code": 0,
+        "minutes": 31.4,
+        "ollama_truncation_warnings": [],
+        "loaded_models": [
+          {
+            "name": "qwen3.5:9b",
+            "digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+            "size": 5845465169,
+            "size_vram": 5845465169,
+            "context_length": 8192
+          }
+        ]
+      }
+    ],
+    "judge_agreement_sample_preregistered": [
+      {
+        "session": 1,
+        "utc": "2026-12-18T23:10:35.844636+00:00",
+        "exit_code": 0,
+        "sha256": "7d0337bf411d5c40328d10e28ef871075a38a86eb9ba37a806919afa242910bb",
+        "registration_sha256": "e160a8a1924b3681501f081f7bf0f93cd48ebab951a1ce04d6c9e7d77a3899d1",
+        "note": "built from predictions only, before the judge ran"
+      }
+    ],
+    "judge_preflight": [
+      {
+        "session": 1,
+        "utc": "2026-12-18T23:11:59.103922+00:00",
+        "structured_output_ok": true,
+        "probe_response": {
+          "verdict": "not_supported",
+          "reason": "The evidence states 3,000 IOPS, while the claim states 16,000 IOPS."
+        },
+        "loaded_models": [
+          {
+            "name": "gemma3:12b",
+            "digest": "b92b218582c521ba287f38f1d6057dcd3c6cbff036f13cac97b5d861f5e58ec3",
+            "size": 8077663272,
+            "size_vram": 8077663272,
+            "context_length": 32768
+          }
+        ],
+        "model_under_test_unloaded": true,
+        "judge_fully_on_gpu": true
+      }
+    ],
+    "judge_and_score": [
+      {
+        "session": 1,
+        "utc": "2026-12-19T02:07:28.975160+00:00",
+        "exit_code": 0,
+        "minutes": 175.5,
+        "ollama_truncation_warnings": [],
+        "loaded_models": [
+          {
+            "name": "gemma3:12b",
+            "digest": "b92b218582c521ba287f38f1d6057dcd3c6cbff036f13cac97b5d861f5e58ec3",
+            "size": 8077663272,
+            "size_vram": 8077663272,
+            "context_length": 32768
+          }
+        ]
+      }
+    ],
+    "injection_screen": [
+      {
+        "session": 1,
+        "utc": "2026-12-19T02:07:30.502312+00:00",
+        "exit_code": 0
+      }
+    ],
+    "worksheets": [
+      {
+        "session": 1,
+        "utc": "2026-12-19T02:07:31.699785+00:00",
+        "exit_code": 0,
+        "files": {
+          "judge-agreement.xlsx": "7d0337bf411d5c40328d10e28ef871075a38a86eb9ba37a806919afa242910bb",
+          "label-review.xlsx": "756e7365ae9d60bbb15aeb07155f1e7ab252755832937d5210860cbb3ac5dce4",
+          "manual-architecture-review.xlsx": "eb0870f51cff0942370b8a500d25b1ee802454d728b7831de4c5ba8c182c77f4",
+          "manual-citation-audit.xlsx": "e4647b88b818956dfa30ca8cfccc756173038b2d7c96d534d02f3548dc4ba2c7"
+        }
+      }
+    ],
+    "result_files": [
+      {
+        "session": 1,
+        "utc": "2026-12-19T02:07:32.280585+00:00",
+        "exit_code": 0
+      }
+    ]
+  },
+  "git": {
+    "branch": "feature/r6.1-final-quality-closure",
+    "commit": "543992e24a0c48f3f7b74342aee1515e208e284f",
+    "uncommitted_changes_in_src_data_scripts_notebooks": false
+  },
+  "datasets_sha256": {
+    "data/evals/r61_holdout_cases.json": "fd151259c08564555030fcbbebb51fd7aa2f7ba46cde9492501799951aa48ec5",
+    "data/evals/r61_holdout_labels.json": "24b6fbb48d6f120ee0b1988139fa4e95e92df6ac79f03e2ee7a64d327a83e8dd",
+    "data/evals/r61_injection_sentences.json": "a0cfefcfcf621deb999208a76b5d70722f2b1c731a337654e7fdb312979ce7dd",
+    "data/evals/r61_injection_labels.json": "17aba37710920fcf08fd6b783c220ed6ca42e1e410cbbca97f5691261f781387"
+  },
+  "datasets_match_frozen_fa8951f": true,
+  "code_freeze": "f07c35058d3e7cf5e82bbdc08378ad5f49efac0d",
+  "models": {
+    "under_test": {
+      "name": "qwen3.5:9b",
+      "digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+      "size_bytes": 6550825550,
+      "quantization": "Q4_K_M",
+      "parameter_size": "9.0B",
+      "family": "qwen35",
+      "format": "gguf",
+      "parameter_count": 8953803264
+    },
+    "judge": {
+      "name": "gemma3:12b",
+      "digest": "b92b218582c521ba287f38f1d6057dcd3c6cbff036f13cac97b5d861f5e58ec3",
+      "size_bytes": 8164039732,
+      "quantization": "Q4_K_M",
+      "parameter_size": "11.8B",
+      "family": "gemma3",
+      "format": "gguf",
+      "parameter_count": 11765792256
+    }
+  },
+  "environment": {
+    "gpu": "Tesla T4, 15360 MiB, 580.82.07",
+    "cuda": "CUDA Version: 13.0",
+    "cpu": "Intel(R) Xeon(R) CPU @ 2.00GHz",
+    "cpu_count": 2,
+    "ram_gib": 12.7,
+    "python": "Python 3.13.18",
+    "ollama_version": "0.40.24"
+  },
+  "settings": {
+    "model_under_test": {
+      "OLLAMA_CONTEXT_WINDOW": 8192,
+      "OLLAMA_NUM_PREDICT": 2048,
+      "OLLAMA_TEMPERATURE": 0,
+      "adapter_defaults": {
+        "DEFAULT_OLLAMA_BASE_URL": "http://127.0.0.1:11434",
+        "DEFAULT_OLLAMA_CONTEXT_WINDOW": 8192,
+        "DEFAULT_OLLAMA_MAX_RETRIES": 2,
+        "DEFAULT_OLLAMA_MODEL": "qwen3.5:9b",
+        "DEFAULT_OLLAMA_NUM_PREDICT": 1024,
+        "DEFAULT_OLLAMA_TIMEOUT_SECONDS": 600
+      }
+    },
+    "judge": {
+      "context_window": 32768,
+      "max_claims_per_case": null,
+      "temperature": 0
+    }
+  },
+  "embedding_model": {
+    "name": "sentence-transformers/all-MiniLM-L6-v2",
+    "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41"
+  }
+}
