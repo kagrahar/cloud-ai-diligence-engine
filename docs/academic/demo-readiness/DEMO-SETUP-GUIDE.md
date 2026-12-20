@@ -7,7 +7,9 @@ LLM services or a Colab session. Everything shown runs from the frozen R6.1 code
 ## 1. One-time setup (needs internet once)
 
 ```powershell
-cd C:\Projects\cmu\capstone-ka\capstone
+git clone https://github.com/kagrahar/cloud-ai-diligence-engine.git   # skip on the development laptop
+cd cloud-ai-diligence-engine                              # or your existing clone
+git checkout feature/academic-submission
 py -3.11 -m venv .venv                                   # skip if .venv exists; Python 3.11+ (tested on 3.14.7)
 & .\.venv\Scripts\python.exe -m pip install -e ".[dev]"
 & .\.venv\Scripts\python.exe -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('sentence-transformers/all-MiniLM-L6-v2')"
