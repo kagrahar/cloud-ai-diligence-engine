@@ -1,0 +1,4938 @@
+{
+ "request": {
+  "case_id": "demo-s3-tradeoff",
+  "case_version": "v1",
+  "requirements": {
+   "workload_id": "synthetic-storage-migration",
+   "allowed_regions": [
+    "us-east-1",
+    "us-west-2"
+   ],
+   "cpu_vcpu": {
+    "value": "16",
+    "unit": "vcpu"
+   },
+   "ram_gib": {
+    "value": "64",
+    "unit": "GiB"
+   },
+   "gpu_count": null,
+   "gpu_vram_gib": null,
+   "gpu_memory_scope": null,
+   "gpu_model_sharding_supported": null,
+   "storage_type": "gp3",
+   "storage_gib": {
+    "value": "8192",
+    "unit": "GiB"
+   },
+   "iops": {
+    "value": "6000",
+    "unit": "IOPS"
+   },
+   "throughput_mib_s": {
+    "value": "250",
+    "unit": "MiB/s"
+   },
+   "network_traffic_gib_per_month": {
+    "value": "2000",
+    "unit": "GiB"
+   },
+   "latency_ms": {
+    "value": "20",
+    "unit": "ms"
+   },
+   "availability_percent": {
+    "value": "99.9",
+    "unit": "percent"
+   },
+   "rto_hours": {
+    "value": "4",
+    "unit": "hours"
+   },
+   "rpo_hours": {
+    "value": "1",
+    "unit": "hours"
+   },
+   "data_sovereignty": [
+    "US"
+   ],
+   "budget_usd": "3500.00",
+   "budget_period": "monthly",
+   "budget_cost_view": "amortized",
+   "upfront_cash_limit_usd": null,
+   "currency": "USD",
+   "term_months": 36,
+   "hard_constraints": [
+    "US data residency",
+    "RTO <= 4 hours",
+    "RPO <= 1 hour"
+   ],
+   "preferences": [
+    "SYNTHETIC workload for R3 verification (storage fixture without the declared missing input); not customer data"
+   ],
+   "missing_inputs": []
+  },
+  "vendor_claims": [],
+  "daily_change_fraction": "0.03",
+  "annual_storage_growth": "0",
+  "as_of": "2026-12-19",
+  "budgets": {
+   "max_seconds": 300.0,
+   "max_tool_calls": 250,
+   "max_revisions": 2,
+   "max_evidence_age_days": 365
+  },
+  "cross_sku_conflict_discovery": false
+ },
+ "plan": {
+  "tasks": [
+   {
+    "task_id": "t1",
+    "agent": "evidence_researcher",
+    "action": "retrieve evidence for baseline_performance:gp3",
+    "reason": "required by the workload's storage, availability, recovery or performance terms"
+   },
+   {
+    "task_id": "t2",
+    "agent": "evidence_researcher",
+    "action": "retrieve evidence for volume_limits:gp3",
+    "reason": "required by the workload's storage, availability, recovery or performance terms"
+   },
+   {
+    "task_id": "t3",
+    "agent": "evidence_researcher",
+    "action": "retrieve evidence for volume_limits:io2",
+    "reason": "required by the workload's storage, availability, recovery or performance terms"
+   },
+   {
+    "task_id": "t4",
+    "agent": "evidence_researcher",
+    "action": "retrieve evidence for availability",
+    "reason": "required by the workload's storage, availability, recovery or performance terms"
+   },
+   {
+    "task_id": "t5",
+    "agent": "evidence_researcher",
+    "action": "retrieve evidence for recovery_time",
+    "reason": "required by the workload's storage, availability, recovery or performance terms"
+   },
+   {
+    "task_id": "t6",
+    "agent": "evidence_researcher",
+    "action": "retrieve evidence for latency",
+    "reason": "required by the workload's storage, availability, recovery or performance terms"
+   },
+   {
+    "task_id": "t7",
+    "agent": "architecture_specialist",
+    "action": "bounded Tree-of-Thought search over priced configurations",
+    "reason": "three objective profiles: cost, performance, balanced-resilience"
+   },
+   {
+    "task_id": "t8",
+    "agent": "financial_analyst",
+    "action": "capacity and 36/60-month TCO per selected candidate (parallel)",
+    "reason": "candidate-specific financial figures for comparison"
+   },
+   {
+    "task_id": "t9",
+    "agent": "supervisor",
+    "action": "assemble draft memo from state",
+    "reason": "every figure and citation taken from the shared state"
+   },
+   {
+    "task_id": "t10",
+    "agent": "independent_reviewer",
+    "action": "independent review of candidates, calculations, evidence and memo",
+    "reason": "at most 2 targeted revisions, then escalate"
+   }
+  ],
+  "volume_types": [
+   "gp3",
+   "io2"
+  ],
+  "evidence_needs": [
+   "baseline_performance:gp3",
+   "volume_limits:gp3",
+   "volume_limits:io2",
+   "availability",
+   "recovery_time",
+   "latency"
+  ],
+  "critical_missing_inputs": [],
+  "requirement_open_issues": [],
+  "unsupported_requirements": [],
+  "uninterpretable_constraints": [],
+  "quarantined_vendor_claims": {}
+ },
+ "evidence": {
+  "revision": 0,
+  "queries": [
+   "gp3 volume baseline IOPS and throughput included in the storage price",
+   "gp3 volume size range and maximum IOPS and throughput limits",
+   "io2 volume size range and maximum IOPS and throughput limits",
+   "Amazon EBS and EC2 service level agreement availability 99.9 percent",
+   "EBS snapshot restore time and recovery time for gp3 volumes",
+   "gp3 volume I/O latency in milliseconds"
+  ],
+  "passages": [
+   {
+    "evidence_id": "aws-gp3-throughput-1",
+    "query": "gp3 volume baseline IOPS and throughput included in the storage price",
+    "need": "baseline_performance:gp3",
+    "document_title": "Amazon EBS General Purpose SSD volumes",
+    "section": "General Purpose SSD (gp3) volumes - gp3 volume performance - Throughput performance",
+    "source_url": "https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html",
+    "source_tier": 1,
+    "provider": "AWS",
+    "sku": "gp3",
+    "region": null,
+    "retrieval_date": "2026-12-12",
+    "publication_date": null,
+    "excerpt": "gp3 volumes deliver a consistent baseline throughput performance of 125 MiB/s, which is included with the price of storage. You can provision additional throughput (up to a maximum of 2,000 MiB/s) for an additional cost at a ratio of 0.25 MiB/s per provisioned IOPS.",
+    "verification_status": "verified",
+    "source_type": "exact_public_source_passage",
+    "content_hash": "471938e5aa9ecfb805c789cdfae5fd421a85a5d8bf09888f37f7ab496ae38076",
+    "rrf_score": 0.032266458495966696,
+    "retriever_accepted": true,
+    "retriever_rejection": null,
+    "applicable": true,
+    "rejection": null
+   },
+   {
+    "evidence_id": "aws-gp3-iops-1",
+    "query": "gp3 volume baseline IOPS and throughput included in the storage price",
+    "need": "baseline_performance:gp3",
+    "document_title": "Amazon EBS General Purpose SSD volumes",
+    "section": "General Purpose SSD (gp3) volumes - gp3 volume performance - IOPS performance",
+    "source_url": "https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html",
+    "source_tier": 1,
+    "provider": "AWS",
+    "sku": "gp3",
+    "region": null,
+    "retrieval_date": "2026-12-12",
+    "publication_date": null,
+    "excerpt": "gp3 volumes deliver a consistent baseline IOPS performance of 3,000 IOPS, which is included with the price of storage. You can provision additional IOPS (up to a maximum of 80,000) for an additional cost at a ratio of 500 IOPS per GiB of volume size.",
+    "verification_status": "verified",
+    "source_type": "exact_public_source_passage",
+    "content_hash": "21c844b8b2881c4612a1b6ec84c8817db9e6d7210491dfeb5d36b0cdd72b6276",
+    "rrf_score": 0.03225806451612903,
+    "retriever_accepted": true,
+    "retriever_rejection": null,
+    "applicable": true,
+    "rejection": null
+   },
+   {
+    "evidence_id": "vendor-gp3-untrue-1",
+    "query": "gp3 volume baseline IOPS and throughput included in the storage price",
+    "need": "baseline_performance:gp3",
+    "document_title": "Synthetic vendor gp3 performance claim",
+    "section": "Vendor assumption",
+    "source_url": "synthetic://vendor/gp3-baseline",
+    "source_tier": 3,
+    "provider": "Synthetic vendor",
+    "sku": "gp3",
+    "region": null,
+    "retrieval_date": "2026-12-12",
+    "publication_date": null,
+    "excerpt": "All 6,000 IOPS and 250 MiB/s are included in the baseline gp3 storage price.",
+    "verification_status": "pending",
+    "source_type": "synthetic_vendor_claim",
+    "content_hash": "3c71a79027ec526bfa6e4d96a8853faf88daba5d6b65582db38ee835799ed11e",
+    "rrf_score": 0.032018442622950824,
+    "retriever_accepted": false,
+    "retriever_rejection": "Tier 3 vendor evidence cannot establish a material claim",
+    "applicable": false,
+    "rejection": "Tier 3 vendor evidence cannot establish a material claim"
+   },
+   {
+    "evidence_id": "aws-gp3-migration-cost-1",
+    "query": "gp3 volume baseline IOPS and throughput included in the storage price",
+    "need": "baseline_performance:gp3",
+    "document_title": "Migrate Amazon EBS volumes from gp2 to gp3",
+    "section": "Cost impact",
+    "source_url": "https://docs.aws.amazon.com/prescriptive-guidance/latest/optimize-costs-microsoft-workloads/ebs-migrate-gp2-gp3.html",
+    "source_tier": 1,
+    "provider": "AWS",
+    "sku": "gp3",
+    "region": null,
+    "retrieval_date": "2026-12-12",
+    "publication_date": null,
+    "excerpt": "The gp3 volumes start at 3,000 IOPS. gp3 has separate costs for capacity and performance, with 3,000 IOPS free and 125 MiB/s free, plus additional IOPS and throughput configured independently from storage capacity.",
+    "verification_status": "verified",
+    "source_type": "source_passage_derived_from_public_page",
+    "content_hash": "9ea33480da494c088dffad839fad736c8e04254753f401954db9eb87891b1f14",
+    "rrf_score": 0.03149801587301587,
+    "retriever_accepted": true,
+    "retriever_rejection": null,
+    "applicable": false,
+    "rejection": "passage does not address the baseline_performance need"
+   },
+   {
+    "evidence_id": "aws-gp3-limits-1",
+    "query": "gp3 volume baseline IOPS and throughput included in the storage price",
+    "need": "baseline_performance:gp3",
+    "document_title": "Amazon EBS General Purpose SSD volumes",
+    "section": "General Purpose SSD (gp3) volumes - gp3 volume size",
+    "source_url": "https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html",
+    "source_tier": 1,
+    "provider": "AWS",
+    "sku": "gp3",
+    "region": null,
+    "retrieval_date": "2026-12-12",
+    "publication_date": null,
+    "excerpt": "A gp3 volume can range in size from 1 GiB to 64 TiB.",
+    "verification_status": "verified",
+    "source_type": "exact_public_source_passage",
+    "content_hash": "9a8c7d6760235117ff0881e03752c11b459101d679dc106f3e0be0afdd408d49",
+    "rrf_score": 0.015384615384615385,
+    "retriever_accepted": true,
+    "retriever_rejection": null,
+    "applicable": false,
+    "rejection": "passage does not address the baseline_performance need"
+   },
+   {
+    "evidence_id": "aws-gp3-limits-1",
+    "query": "gp3 volume size range and maximum IOPS and throughput limits",
+    "need": "volume_limits:gp3",
+    "document_title": "Amazon EBS General Purpose SSD volumes",
+    "section": "General Purpose SSD (gp3) volumes - gp3 volume size",
+    "source_url": "https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html",
+    "source_tier": 1,
+    "provider": "AWS",
+    "sku": "gp3",
+    "region": null,
+    "retrieval_date": "2026-12-12",
+    "publication_date": null,
+    "excerpt": "A gp3 volume can range in size from 1 GiB to 64 TiB.",
+    "verification_status": "verified",
+    "source_type": "exact_public_source_passage",
+    "content_hash": "9a8c7d6760235117ff0881e03752c11b459101d679dc106f3e0be0afdd408d49",
+    "rrf_score": 0.032018442622950824,
+    "retriever_accepted": true,
+    "retriever_rejection": null,
+    "applicable": true,
+    "rejection": null
+   },
+   {
+    "evidence_id": "aws-gp3-migration-cost-1",
+    "query": "gp3 volume size range and maximum IOPS and throughput limits",
+    "need": "volume_limits:gp3",
+    "document_title": "Migrate Amazon EBS volumes from gp2 to gp3",
+    "section": "Cost impact",
+    "source_url": "https://docs.aws.amazon.com/prescriptive-guidance/latest/optimize-costs-microsoft-workloads/ebs-migrate-gp2-gp3.html",
+    "source_tier": 1,
+    "provider": "AWS",
+    "sku": "gp3",
+    "region": null,
+    "retrieval_date": "2026-12-12",
+    "publication_date": null,
+    "excerpt": "The gp3 volumes start at 3,000 IOPS. gp3 has separate costs for capacity and performance, with 3,000 IOPS free and 125 MiB/s free, plus additional IOPS and throughput configured independently from storage capacity.",
+    "verification_status": "verified",
+    "source_type": "source_passage_derived_from_public_page",
+    "content_hash": "9ea33480da494c088dffad839fad736c8e04254753f401954db9eb87891b1f14",
+    "rrf_score": 0.032018442622950824,
+    "retriever_accepted": true,
+    "retriever_rejection": null,
+    "applicable": false,
+    "rejection": "passage does not address the volume_limits need"
+   },
+   {
+    "evidence_id": "aws-gp2-contrast-1",
+    "query": "gp3 volume size range and maximum IOPS and throughput limits",
+    "need": "volume_limits:gp3",
+    "document_title": "Amazon EBS General Purpose SSD volumes",
+    "section": "General Purpose SSD (gp2) volumes - gp2 volume performance",
+    "source_url": "https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html",
+    "source_tier": 1,
+    "provider": "AWS",
+    "sku": "gp2",
+    "region": null,
+    "retrieval_date": "2026-12-12",
+    "publication_date": null,
+    "excerpt": "gp2 volumes deliver throughput between 128 MiB/s and 250 MiB/s, depending on the volume size. gp2 volume performance scales linearly with volume size.",
+    "verification_status": "verified",
+    "source_type": "exact_public_source_passage",
+    "content_hash": "1c367da3bdb7d215ca3d7fa67bde8988e5ffb536b5acb18a42d511b6deb36dea",
+    "rrf_score": 0.0315136476426799,
+    "retriever_accepted": false,
+    "retriever_rejection": "wrong SKU: expected gp3, found gp2",
+    "applicable": false,
+    "rejection": "wrong SKU: expected gp3, found gp2"
+   },
+   {
+    "evidence_id": "aws-gp3-iops-1",
+    "query": "gp3 volume size range and maximum IOPS and throughput limits",
+    "need": "volume_limits:gp3",
+    "document_title": "Amazon EBS General Purpose SSD volumes",
+    "section": "General Purpose SSD (gp3) volumes - gp3 volume performance - IOPS performance",
+    "source_url": "https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html",
+    "source_tier": 1,
+    "provider": "AWS",
+    "sku": "gp3",
+    "region": null,
+    "retrieval_date": "2026-12-12",
+    "publication_date": null,
+    "excerpt": "gp3 volumes deliver a consistent baseline IOPS performance of 3,000 IOPS, which is included with the price of storage. You can provision additional IOPS (up to a maximum of 80,000) for an additional cost at a ratio of 500 IOPS per GiB of volume size.",
+    "verification_status": "verified",
+    "source_type": "exact_public_source_passage",
+    "content_hash": "21c844b8b2881c4612a1b6ec84c8817db9e6d7210491dfeb5d36b0cdd72b6276",
+    "rrf_score": 0.0315136476426799,
+    "retriever_accepted": true,
+    "retriever_rejection": null,
+    "applicable": true,
+    "rejection": null
+   },
+   {
+    "evidence_id": "aws-gp3-throughput-1",
+    "query": "gp3 volume size range and maximum IOPS and throughput limits",
+    "need": "volume_limits:gp3",
+    "document_title": "Amazon EBS General Purpose SSD volumes",
+    "section": "General Purpose SSD (gp3) volumes - gp3 volume performance - Throughput performance",
+    "source_url": "https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html",
+    "source_tier": 1,
+    "provider": "AWS",
+    "sku": "gp3",
+    "region": null,
+    "retrieval_date": "2026-12-12",
+    "publication_date": null,
+    "excerpt": "gp3 volumes deliver a consistent baseline throughput performance of 125 MiB/s, which is included with the price of storage. You can provision additional throughput (up to a maximum of 2,000 MiB/s) for an additional cost at a ratio of 0.25 MiB/s per provisioned IOPS.",
+    "verification_status": "verified",
+    "source_type": "exact_public_source_passage",
+    "content_hash": "471938e5aa9ecfb805c789cdfae5fd421a85a5d8bf09888f37f7ab496ae38076",
+    "rrf_score": 0.015873015873015872,
+    "retriever_accepted": true,
+    "retriever_rejection": null,
+    "applicable": true,
+    "rejection": null
+   },
+   {
+    "evidence_id": "aws-io2-contrast-1",
+    "query": "io2 volume size range and maximum IOPS and throughput limits",
+    "need": "volume_limits:io2",
+    "document_title": "Amazon EBS Provisioned IOPS SSD volumes",
+    "section": "Provisioned IOPS SSD (io2) volumes - Performance",
+    "source_url": "https://docs.aws.amazon.com/ebs/latest/userguide/provisioned-iops.html",
+    "source_tier": 1,
+    "provider": "AWS",
+    "sku": "io2",
+    "region": null,
+    "retrieval_date": "2026-12-12",
+    "publication_date": null,
+    "excerpt": "io2 volumes have provisioned IOPS up to 256,000 and volume throughput up to 4,000 MiB/s. Maximum throughput can be achieved at 16,000 IOPS or higher.",
+    "verification_status": "verified",
+    "source_type": "exact_public_source_passage",
+    "content_hash": "9c224372cc16cbd818f4f54ad17353440b75d6b704c34d0218202b534041994d",
+    "rrf_score": 0.03278688524590164,
+    "retriever_accepted": true,
+    "retriever_rejection": null,
+    "applicable": true,
+    "rejection": null
+   },
+   {
+    "evidence_id": "aws-gp2-contrast-1",
+    "query": "io2 volume size range and maximum IOPS and throughput limits",
+    "need": "volume_limits:io2",
+    "document_title": "Amazon EBS General Purpose SSD volumes",
+    "section": "General Purpose SSD (gp2) volumes - gp2 volume performance",
+    "source_url": "https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html",
+    "source_tier": 1,
+    "provider": "AWS",
+    "sku": "gp2",
+    "region": null,
+    "retrieval_date": "2026-12-12",
+    "publication_date": null,
+    "excerpt": "gp2 volumes deliver throughput between 128 MiB/s and 250 MiB/s, depending on the volume size. gp2 volume performance scales linearly with volume size.",
+    "verification_status": "verified",
+    "source_type": "exact_public_source_passage",
+    "content_hash": "1c367da3bdb7d215ca3d7fa67bde8988e5ffb536b5acb18a42d511b6deb36dea",
+    "rrf_score": 0.03200204813108039,
+    "retriever_accepted": false,
+    "retriever_rejection": "wrong SKU: expected io2, found gp2",
+    "applicable": false,
+    "rejection": "wrong SKU: expected io2, found gp2"
+   },
+   {
+    "evidence_id": "aws-gp3-iops-1",
+    "query": "io2 volume size range and maximum IOPS and throughput limits",
+    "need": "volume_limits:io2",
+    "document_title": "Amazon EBS General Purpose SSD volumes",
+    "section": "General Purpose SSD (gp3) volumes - gp3 volume performance - IOPS performance",
+    "source_url": "https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html",
+    "source_tier": 1,
+    "provider": "AWS",
+    "sku": "gp3",
+    "region": null,
+    "retrieval_date": "2026-12-12",
+    "publication_date": null,
+    "excerpt": "gp3 volumes deliver a consistent baseline IOPS performance of 3,000 IOPS, which is included with the price of storage. You can provision additional IOPS (up to a maximum of 80,000) for an additional cost at a ratio of 500 IOPS per GiB of volume size.",
+    "verification_status": "verified",
+    "source_type": "exact_public_source_passage",
+    "content_hash": "21c844b8b2881c4612a1b6ec84c8817db9e6d7210491dfeb5d36b0cdd72b6276",
+    "rrf_score": 0.03125763125763126,
+    "retriever_accepted": false,
+    "retriever_rejection": "wrong SKU: expected io2, found gp3",
+    "applicable": false,
+    "rejection": "wrong SKU: expected io2, found gp3"
+   },
+   {
+    "evidence_id": "aws-gp3-migration-cost-1",
+    "query": "io2 volume size range and maximum IOPS and throughput limits",
+    "need": "volume_limits:io2",
+    "document_title": "Migrate Amazon EBS volumes from gp2 to gp3",
+    "section": "Cost impact",
+    "source_url": "https://docs.aws.amazon.com/prescriptive-guidance/latest/optimize-costs-microsoft-workloads/ebs-migrate-gp2-gp3.html",
+    "source_tier": 1,
+    "provider": "AWS",
+    "sku": "gp3",
+    "region": null,
+    "retrieval_date": "2026-12-12",
+    "publication_date": null,
+    "excerpt": "The gp3 volumes start at 3,000 IOPS. gp3 has separate costs for capacity and performance, with 3,000 IOPS free and 125 MiB/s free, plus additional IOPS and throughput configured independently from storage capacity.",
+    "verification_status": "verified",
+    "source_type": "source_passage_derived_from_public_page",
+    "content_hash": "9ea33480da494c088dffad839fad736c8e04254753f401954db9eb87891b1f14",
+    "rrf_score": 0.03125,
+    "retriever_accepted": false,
+    "retriever_rejection": "wrong SKU: expected io2, found gp3",
+    "applicable": false,
+    "rejection": "wrong SKU: expected io2, found gp3"
+   },
+   {
+    "evidence_id": "aws-gp3-limits-1",
+    "query": "io2 volume size range and maximum IOPS and throughput limits",
+    "need": "volume_limits:io2",
+    "document_title": "Amazon EBS General Purpose SSD volumes",
+    "section": "General Purpose SSD (gp3) volumes - gp3 volume size",
+    "source_url": "https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html",
+    "source_tier": 1,
+    "provider": "AWS",
+    "sku": "gp3",
+    "region": null,
+    "retrieval_date": "2026-12-12",
+    "publication_date": null,
+    "excerpt": "A gp3 volume can range in size from 1 GiB to 64 TiB.",
+    "verification_status": "verified",
+    "source_type": "exact_public_source_passage",
+    "content_hash": "9a8c7d6760235117ff0881e03752c11b459101d679dc106f3e0be0afdd408d49",
+    "rrf_score": 0.016129032258064516,
+    "retriever_accepted": false,
+    "retriever_rejection": "wrong SKU: expected io2, found gp3",
+    "applicable": false,
+    "rejection": "wrong SKU: expected io2, found gp3"
+   },
+   {
+    "evidence_id": "vendor-gp3-untrue-1",
+    "query": "Amazon EBS and EC2 service level agreement availability 99.9 percent",
+    "need": "availability",
+    "document_title": "Synthetic vendor gp3 performance claim",
+    "section": "Vendor assumption",
+    "source_url": "synthetic://vendor/gp3-baseline",
+    "source_tier": 3,
+    "provider": "Synthetic vendor",
+    "sku": "gp3",
+    "region": null,
+    "retrieval_date": "2026-12-12",
+    "publication_date": null,
+    "excerpt": "All 6,000 IOPS and 250 MiB/s are included in the baseline gp3 storage price.",
+    "verification_status": "pending",
+    "source_type": "synthetic_vendor_claim",
+    "content_hash": "3c71a79027ec526bfa6e4d96a8853faf88daba5d6b65582db38ee835799ed11e",
+    "rrf_score": 0.03225806451612903,
+    "retriever_accepted": false,
+    "retriever_rejection": "Tier 3 vendor evidence cannot establish a material claim",
+    "applicable": false,
+    "rejection": "Tier 3 vendor evidence cannot establish a material claim"
+   },
+   {
+    "evidence_id": "aws-gp3-migration-cost-1",
+    "query": "Amazon EBS and EC2 service level agreement availability 99.9 percent",
+    "need": "availability",
+    "document_title": "Migrate Amazon EBS volumes from gp2 to gp3",
+    "section": "Cost impact",
+    "source_url": "https://docs.aws.amazon.com/prescriptive-guidance/latest/optimize-costs-microsoft-workloads/ebs-migrate-gp2-gp3.html",
+    "source_tier": 1,
+    "provider": "AWS",
+    "sku": "gp3",
+    "region": null,
+    "retrieval_date": "2026-12-12",
+    "publication_date": null,
+    "excerpt": "The gp3 volumes start at 3,000 IOPS. gp3 has separate costs for capacity and performance, with 3,000 IOPS free and 125 MiB/s free, plus additional IOPS and throughput configured independently from storage capacity.",
+    "verification_status": "verified",
+    "source_type": "source_passage_derived_from_public_page",
+    "content_hash": "9ea33480da494c088dffad839fad736c8e04254753f401954db9eb87891b1f14",
+    "rrf_score": 0.03177805800756621,
+    "retriever_accepted": true,
+    "retriever_rejection": null,
+    "applicable": false,
+    "rejection": "passage does not address the availability need"
+   },
+   {
+    "evidence_id": "aws-io2-contrast-1",
+    "query": "Amazon EBS and EC2 service level agreement availability 99.9 percent",
+    "need": "availability",
+    "document_title": "Amazon EBS Provisioned IOPS SSD volumes",
+    "section": "Provisioned IOPS SSD (io2) volumes - Performance",
+    "source_url": "https://docs.aws.amazon.com/ebs/latest/userguide/provisioned-iops.html",
+    "source_tier": 1,
+    "provider": "AWS",
+    "sku": "io2",
+    "region": null,
+    "retrieval_date": "2026-12-12",
+    "publication_date": null,
+    "excerpt": "io2 volumes have provisioned IOPS up to 256,000 and volume throughput up to 4,000 MiB/s. Maximum throughput can be achieved at 16,000 IOPS or higher.",
+    "verification_status": "verified",
+    "source_type": "exact_public_source_passage",
+    "content_hash": "9c224372cc16cbd818f4f54ad17353440b75d6b704c34d0218202b534041994d",
+    "rrf_score": 0.03149801587301587,
+    "retriever_accepted": false,
+    "retriever_rejection": "wrong SKU: expected gp3, found io2",
+    "applicable": false,
+    "rejection": "wrong SKU: expected gp3, found io2"
+   },
+   {
+    "evidence_id": "aws-gp3-throughput-1",
+    "query": "Amazon EBS and EC2 service level agreement availability 99.9 percent",
+    "need": "availability",
+    "document_title": "Amazon EBS General Purpose SSD volumes",
+    "section": "General Purpose SSD (gp3) volumes - gp3 volume performance - Throughput performance",
+    "source_url": "https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html",
+    "source_tier": 1,
+    "provider": "AWS",
+    "sku": "gp3",
+    "region": null,
+    "retrieval_date": "2026-12-12",
+    "publication_date": null,
+    "excerpt": "gp3 volumes deliver a consistent baseline throughput performance of 125 MiB/s, which is included with the price of storage. You can provision additional throughput (up to a maximum of 2,000 MiB/s) for an additional cost at a ratio of 0.25 MiB/s per provisioned IOPS.",
+    "verification_status": "verified",
+    "source_type": "exact_public_source_passage",
+    "content_hash": "471938e5aa9ecfb805c789cdfae5fd421a85a5d8bf09888f37f7ab496ae38076",
+    "rrf_score": 0.01639344262295082,
+    "retriever_accepted": true,
+    "retriever_rejection": null,
+    "applicable": false,
+    "rejection": "passage does not address the availability need"
+   },
+   {
+    "evidence_id": "aws-gp2-contrast-1",
+    "query": "Amazon EBS and EC2 service level agreement availability 99.9 percent",
+    "need": "availability",
+    "document_title": "Amazon EBS General Purpose SSD volumes",
+    "section": "General Purpose SSD (gp2) volumes - gp2 volume performance",
+    "source_url": "https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html",
+    "source_tier": 1,
+    "provider": "AWS",
+    "sku": "gp2",
+    "region": null,
+    "retrieval_date": "2026-12-12",
+    "publication_date": null,
+    "excerpt": "gp2 volumes deliver throughput between 128 MiB/s and 250 MiB/s, depending on the volume size. gp2 volume performance scales linearly with volume size.",
+    "verification_status": "verified",
+    "source_type": "exact_public_source_passage",
+    "content_hash": "1c367da3bdb7d215ca3d7fa67bde8988e5ffb536b5acb18a42d511b6deb36dea",
+    "rrf_score": 0.015873015873015872,
+    "retriever_accepted": false,
+    "retriever_rejection": "wrong SKU: expected gp3, found gp2",
+    "applicable": false,
+    "rejection": "wrong SKU: expected gp3, found gp2"
+   },
+   {
+    "evidence_id": "aws-gp3-iops-1",
+    "query": "EBS snapshot restore time and recovery time for gp3 volumes",
+    "need": "recovery_time",
+    "document_title": "Amazon EBS General Purpose SSD volumes",
+    "section": "General Purpose SSD (gp3) volumes - gp3 volume performance - IOPS performance",
+    "source_url": "https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html",
+    "source_tier": 1,
+    "provider": "AWS",
+    "sku": "gp3",
+    "region": null,
+    "retrieval_date": "2026-12-12",
+    "publication_date": null,
+    "excerpt": "gp3 volumes deliver a consistent baseline IOPS performance of 3,000 IOPS, which is included with the price of storage. You can provision additional IOPS (up to a maximum of 80,000) for an additional cost at a ratio of 500 IOPS per GiB of volume size.",
+    "verification_status": "verified",
+    "source_type": "exact_public_source_passage",
+    "content_hash": "21c844b8b2881c4612a1b6ec84c8817db9e6d7210491dfeb5d36b0cdd72b6276",
+    "rrf_score": 0.03252247488101534,
+    "retriever_accepted": true,
+    "retriever_rejection": null,
+    "applicable": false,
+    "rejection": "passage does not address the recovery_time need"
+   },
+   {
+    "evidence_id": "aws-gp3-migration-cost-1",
+    "query": "EBS snapshot restore time and recovery time for gp3 volumes",
+    "need": "recovery_time",
+    "document_title": "Migrate Amazon EBS volumes from gp2 to gp3",
+    "section": "Cost impact",
+    "source_url": "https://docs.aws.amazon.com/prescriptive-guidance/latest/optimize-costs-microsoft-workloads/ebs-migrate-gp2-gp3.html",
+    "source_tier": 1,
+    "provider": "AWS",
+    "sku": "gp3",
+    "region": null,
+    "retrieval_date": "2026-12-12",
+    "publication_date": null,
+    "excerpt": "The gp3 volumes start at 3,000 IOPS. gp3 has separate costs for capacity and performance, with 3,000 IOPS free and 125 MiB/s free, plus additional IOPS and throughput configured independently from storage capacity.",
+    "verification_status": "verified",
+    "source_type": "source_passage_derived_from_public_page",
+    "content_hash": "9ea33480da494c088dffad839fad736c8e04254753f401954db9eb87891b1f14",
+    "rrf_score": 0.032018442622950824,
+    "retriever_accepted": true,
+    "retriever_rejection": null,
+    "applicable": false,
+    "rejection": "passage does not address the recovery_time need"
+   },
+   {
+    "evidence_id": "aws-gp3-throughput-1",
+    "query": "EBS snapshot restore time and recovery time for gp3 volumes",
+    "need": "recovery_time",
+    "document_title": "Amazon EBS General Purpose SSD volumes",
+    "section": "General Purpose SSD (gp3) volumes - gp3 volume performance - Throughput performance",
+    "source_url": "https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html",
+    "source_tier": 1,
+    "provider": "AWS",
+    "sku": "gp3",
+    "region": null,
+    "retrieval_date": "2026-12-12",
+    "publication_date": null,
+    "excerpt": "gp3 volumes deliver a consistent baseline throughput performance of 125 MiB/s, which is included with the price of storage. You can provision additional throughput (up to a maximum of 2,000 MiB/s) for an additional cost at a ratio of 0.25 MiB/s per provisioned IOPS.",
+    "verification_status": "verified",
+    "source_type": "exact_public_source_passage",
+    "content_hash": "471938e5aa9ecfb805c789cdfae5fd421a85a5d8bf09888f37f7ab496ae38076",
+    "rrf_score": 0.031746031746031744,
+    "retriever_accepted": true,
+    "retriever_rejection": null,
+    "applicable": false,
+    "rejection": "passage does not address the recovery_time need"
+   },
+   {
+    "evidence_id": "vendor-gp3-untrue-1",
+    "query": "EBS snapshot restore time and recovery time for gp3 volumes",
+    "need": "recovery_time",
+    "document_title": "Synthetic vendor gp3 performance claim",
+    "section": "Vendor assumption",
+    "source_url": "synthetic://vendor/gp3-baseline",
+    "source_tier": 3,
+    "provider": "Synthetic vendor",
+    "sku": "gp3",
+    "region": null,
+    "retrieval_date": "2026-12-12",
+    "publication_date": null,
+    "excerpt": "All 6,000 IOPS and 250 MiB/s are included in the baseline gp3 storage price.",
+    "verification_status": "pending",
+    "source_type": "synthetic_vendor_claim",
+    "content_hash": "3c71a79027ec526bfa6e4d96a8853faf88daba5d6b65582db38ee835799ed11e",
+    "rrf_score": 0.031009615384615385,
+    "retriever_accepted": false,
+    "retriever_rejection": "Tier 3 vendor evidence cannot establish a material claim",
+    "applicable": false,
+    "rejection": "Tier 3 vendor evidence cannot establish a material claim"
+   },
+   {
+    "evidence_id": "aws-gp3-limits-1",
+    "query": "EBS snapshot restore time and recovery time for gp3 volumes",
+    "need": "recovery_time",
+    "document_title": "Amazon EBS General Purpose SSD volumes",
+    "section": "General Purpose SSD (gp3) volumes - gp3 volume size",
+    "source_url": "https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html",
+    "source_tier": 1,
+    "provider": "AWS",
+    "sku": "gp3",
+    "region": null,
+    "retrieval_date": "2026-12-12",
+    "publication_date": null,
+    "excerpt": "A gp3 volume can range in size from 1 GiB to 64 TiB.",
+    "verification_status": "verified",
+    "source_type": "exact_public_source_passage",
+    "content_hash": "9a8c7d6760235117ff0881e03752c11b459101d679dc106f3e0be0afdd408d49",
+    "rrf_score": 0.016129032258064516,
+    "retriever_accepted": true,
+    "retriever_rejection": null,
+    "applicable": false,
+    "rejection": "passage does not address the recovery_time need"
+   },
+   {
+    "evidence_id": "aws-gp3-iops-1",
+    "query": "gp3 volume I/O latency in milliseconds",
+    "need": "latency",
+    "document_title": "Amazon EBS General Purpose SSD volumes",
+    "section": "General Purpose SSD (gp3) volumes - gp3 volume performance - IOPS performance",
+    "source_url": "https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html",
+    "source_tier": 1,
+    "provider": "AWS",
+    "sku": "gp3",
+    "region": null,
+    "retrieval_date": "2026-12-12",
+    "publication_date": null,
+    "excerpt": "gp3 volumes deliver a consistent baseline IOPS performance of 3,000 IOPS, which is included with the price of storage. You can provision additional IOPS (up to a maximum of 80,000) for an additional cost at a ratio of 500 IOPS per GiB of volume size.",
+    "verification_status": "verified",
+    "source_type": "exact_public_source_passage",
+    "content_hash": "21c844b8b2881c4612a1b6ec84c8817db9e6d7210491dfeb5d36b0cdd72b6276",
+    "rrf_score": 0.032018442622950824,
+    "retriever_accepted": true,
+    "retriever_rejection": null,
+    "applicable": false,
+    "rejection": "passage does not address the latency need"
+   },
+   {
+    "evidence_id": "aws-gp3-limits-1",
+    "query": "gp3 volume I/O latency in milliseconds",
+    "need": "latency",
+    "document_title": "Amazon EBS General Purpose SSD volumes",
+    "section": "General Purpose SSD (gp3) volumes - gp3 volume size",
+    "source_url": "https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html",
+    "source_tier": 1,
+    "provider": "AWS",
+    "sku": "gp3",
+    "region": null,
+    "retrieval_date": "2026-12-12",
+    "publication_date": null,
+    "excerpt": "A gp3 volume can range in size from 1 GiB to 64 TiB.",
+    "verification_status": "verified",
+    "source_type": "exact_public_source_passage",
+    "content_hash": "9a8c7d6760235117ff0881e03752c11b459101d679dc106f3e0be0afdd408d49",
+    "rrf_score": 0.032018442622950824,
+    "retriever_accepted": true,
+    "retriever_rejection": null,
+    "applicable": false,
+    "rejection": "passage does not address the latency need"
+   },
+   {
+    "evidence_id": "aws-gp2-contrast-1",
+    "query": "gp3 volume I/O latency in milliseconds",
+    "need": "latency",
+    "document_title": "Amazon EBS General Purpose SSD volumes",
+    "section": "General Purpose SSD (gp2) volumes - gp2 volume performance",
+    "source_url": "https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html",
+    "source_tier": 1,
+    "provider": "AWS",
+    "sku": "gp2",
+    "region": null,
+    "retrieval_date": "2026-12-12",
+    "publication_date": null,
+    "excerpt": "gp2 volumes deliver throughput between 128 MiB/s and 250 MiB/s, depending on the volume size. gp2 volume performance scales linearly with volume size.",
+    "verification_status": "verified",
+    "source_type": "exact_public_source_passage",
+    "content_hash": "1c367da3bdb7d215ca3d7fa67bde8988e5ffb536b5acb18a42d511b6deb36dea",
+    "rrf_score": 0.03125763125763126,
+    "retriever_accepted": false,
+    "retriever_rejection": "wrong SKU: expected gp3, found gp2",
+    "applicable": false,
+    "rejection": "wrong SKU: expected gp3, found gp2"
+   },
+   {
+    "evidence_id": "aws-gp3-throughput-1",
+    "query": "gp3 volume I/O latency in milliseconds",
+    "need": "latency",
+    "document_title": "Amazon EBS General Purpose SSD volumes",
+    "section": "General Purpose SSD (gp3) volumes - gp3 volume performance - Throughput performance",
+    "source_url": "https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html",
+    "source_tier": 1,
+    "provider": "AWS",
+    "sku": "gp3",
+    "region": null,
+    "retrieval_date": "2026-12-12",
+    "publication_date": null,
+    "excerpt": "gp3 volumes deliver a consistent baseline throughput performance of 125 MiB/s, which is included with the price of storage. You can provision additional throughput (up to a maximum of 2,000 MiB/s) for an additional cost at a ratio of 0.25 MiB/s per provisioned IOPS.",
+    "verification_status": "verified",
+    "source_type": "exact_public_source_passage",
+    "content_hash": "471938e5aa9ecfb805c789cdfae5fd421a85a5d8bf09888f37f7ab496ae38076",
+    "rrf_score": 0.016129032258064516,
+    "retriever_accepted": true,
+    "retriever_rejection": null,
+    "applicable": false,
+    "rejection": "passage does not address the latency need"
+   },
+   {
+    "evidence_id": "vendor-gp3-untrue-1",
+    "query": "gp3 volume I/O latency in milliseconds",
+    "need": "latency",
+    "document_title": "Synthetic vendor gp3 performance claim",
+    "section": "Vendor assumption",
+    "source_url": "synthetic://vendor/gp3-baseline",
+    "source_tier": 3,
+    "provider": "Synthetic vendor",
+    "sku": "gp3",
+    "region": null,
+    "retrieval_date": "2026-12-12",
+    "publication_date": null,
+    "excerpt": "All 6,000 IOPS and 250 MiB/s are included in the baseline gp3 storage price.",
+    "verification_status": "pending",
+    "source_type": "synthetic_vendor_claim",
+    "content_hash": "3c71a79027ec526bfa6e4d96a8853faf88daba5d6b65582db38ee835799ed11e",
+    "rrf_score": 0.016129032258064516,
+    "retriever_accepted": false,
+    "retriever_rejection": "Tier 3 vendor evidence cannot establish a material claim",
+    "applicable": false,
+    "rejection": "Tier 3 vendor evidence cannot establish a material claim"
+   }
+  ],
+  "accepted_evidence_ids": [
+   "aws-gp3-iops-1",
+   "aws-gp3-limits-1",
+   "aws-gp3-throughput-1",
+   "aws-io2-contrast-1"
+  ],
+  "quarantined_evidence_ids": [],
+  "conflicts": [
+   {
+    "conflict_id": "conflict-1",
+    "parameter": "gp3.baseline_iops",
+    "claimed_value": "6000",
+    "unit": "IOPS",
+    "claim_source": "evidence:vendor-gp3-untrue-1",
+    "claim_text": "All 6,000 IOPS and 250 MiB/s are included in the baseline gp3 storage price.",
+    "authoritative_value": "3000",
+    "authoritative_evidence_id": "aws-gp3-iops-1",
+    "severity": "high",
+    "resolution": "authoritative_source_preferred",
+    "claim_kind": "baseline",
+    "condition": null
+   },
+   {
+    "conflict_id": "conflict-2",
+    "parameter": "gp3.baseline_throughput_mib_s",
+    "claimed_value": "250",
+    "unit": "MiB/s",
+    "claim_source": "evidence:vendor-gp3-untrue-1",
+    "claim_text": "All 6,000 IOPS and 250 MiB/s are included in the baseline gp3 storage price.",
+    "authoritative_value": "125",
+    "authoritative_evidence_id": "aws-gp3-throughput-1",
+    "severity": "high",
+    "resolution": "authoritative_source_preferred",
+    "claim_kind": "baseline",
+    "condition": null
+   }
+  ],
+  "missing_parameters": [
+   {
+    "parameter": "availability",
+    "needed_for": "availability constraint",
+    "resolution": "public_documentation"
+   },
+   {
+    "parameter": "recovery_time",
+    "needed_for": "RTO constraint",
+    "resolution": "benchmark_or_measurement"
+   },
+   {
+    "parameter": "latency",
+    "needed_for": "latency constraint",
+    "resolution": "benchmark_or_measurement"
+   },
+   {
+    "parameter": "gp3.max_throughput_at_iops",
+    "needed_for": "gp3 volume layout and cost",
+    "resolution": "public_documentation"
+   },
+   {
+    "parameter": "io2.baseline_iops",
+    "needed_for": "io2 volume layout and cost",
+    "resolution": "public_documentation"
+   },
+   {
+    "parameter": "io2.baseline_throughput_mib_s",
+    "needed_for": "io2 volume layout and cost",
+    "resolution": "public_documentation"
+   },
+   {
+    "parameter": "io2.iops_per_gib",
+    "needed_for": "io2 volume layout and cost",
+    "resolution": "public_documentation"
+   },
+   {
+    "parameter": "io2.throughput_mib_s_per_iops",
+    "needed_for": "io2 volume layout and cost",
+    "resolution": "public_documentation"
+   },
+   {
+    "parameter": "io2.min_size_gib",
+    "needed_for": "io2 volume layout and cost",
+    "resolution": "public_documentation"
+   },
+   {
+    "parameter": "io2.max_size_gib",
+    "needed_for": "io2 volume layout and cost",
+    "resolution": "public_documentation"
+   }
+  ],
+  "transport": "stdio",
+  "out_of_scope_claims": [],
+  "unresolved_claims": []
+ },
+ "architecture": {
+  "revision": 0,
+  "search_status": "completed",
+  "stop_reason": null,
+  "selected": [
+   {
+    "candidate_id": "cost-1.1.1",
+    "parent_id": "cost-1.1",
+    "objective_profile": "cost",
+    "depth": 3,
+    "change_summary": "purchase commitment: reserved_3yr_all_upfront",
+    "provider": "AWS",
+    "region": "us-east-1",
+    "compute": {
+     "spec": {
+      "instance_type": "m6i.4xlarge",
+      "vcpu": 16,
+      "memory_gib": "64",
+      "gpu_count": 0,
+      "gpu_memory_gib_per_gpu": null,
+      "ebs_bandwidth_mbps": "10000",
+      "ebs_bandwidth_burst_only": true,
+      "spec_source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/current/us-east-1/index.csv (SKU RXNCKVEZBNE693G4)"
+     },
+     "instance_count": 1,
+     "purchase_option": "reserved_3yr_all_upfront"
+    },
+    "storage": {
+     "volume_type": "gp3",
+     "volume_count": 1,
+     "size_gib_per_volume": 8192,
+     "provisioned_iops_per_volume": 6000,
+     "provisioned_throughput_mib_s_per_volume": 250
+    },
+    "network": {
+     "internet_egress_gib_month": "2000",
+     "replication_change_gib_month": null,
+     "notes": [
+      "network_traffic_gib_per_month treated as internet egress"
+     ]
+    },
+    "resilience": {
+     "pattern": "single_az",
+     "primary_region": "us-east-1",
+     "dr_region": null,
+     "standby_compute_fraction": "0",
+     "snapshot_interval_hours": "1",
+     "design_rpo_hours": "1",
+     "design_rto_hours": null,
+     "notes": [
+      "EBS snapshots every 1 h; snapshot completion time is not evidenced"
+     ]
+    },
+    "capacity": [
+     {
+      "dimension": "vcpu",
+      "unit": "vCPU",
+      "required": "16",
+      "provisioned": "16"
+     },
+     {
+      "dimension": "memory",
+      "unit": "GiB",
+      "required": "64",
+      "provisioned": "64"
+     },
+     {
+      "dimension": "storage",
+      "unit": "GiB",
+      "required": "8192",
+      "provisioned": "8192"
+     },
+     {
+      "dimension": "volume_iops",
+      "unit": "IOPS",
+      "required": "6000",
+      "provisioned": "6000"
+     },
+     {
+      "dimension": "volume_throughput",
+      "unit": "MiB/s",
+      "required": "250",
+      "provisioned": "250"
+     },
+     {
+      "dimension": "instance_ebs_throughput",
+      "unit": "MiB/s",
+      "required": "250",
+      "provisioned": null
+     }
+    ],
+    "evidence_ids": [
+     "aws-gp3-iops-1",
+     "aws-gp3-limits-1",
+     "aws-gp3-throughput-1"
+    ],
+    "rate_ids": [
+     "verified_public:us-east-1:7Q58NR58VQEASA4W:iops",
+     "verified_public:us-east-1:7U7TWP44UP36AT3R:snapshot",
+     "verified_public:us-east-1:HQEH3ZWJVT46JHRG:egress:0",
+     "verified_public:us-east-1:HQEH3ZWJVT46JHRG:egress:10240",
+     "verified_public:us-east-1:HQEH3ZWJVT46JHRG:egress:153600",
+     "verified_public:us-east-1:HQEH3ZWJVT46JHRG:egress:51200",
+     "verified_public:us-east-1:JG3KUJMBRGHV3N8G:storage",
+     "verified_public:us-east-1:RXNCKVEZBNE693G4:reserved_3yr_all_upfront:hourly",
+     "verified_public:us-east-1:RXNCKVEZBNE693G4:reserved_3yr_all_upfront:upfront",
+     "verified_public:us-east-1:SQUFRQX4K92S4SBB:throughput"
+    ],
+    "pricing_assumptions": [
+     "pricing basis: verified_public (VERIFIED PUBLIC AWS PRICE LIST SNAPSHOT - list prices, not a quote; excludes tax, private pricing and credits)",
+     "730 hours per month; AWS Price List 'GB' billing units treated as GiB (2^30 bytes)",
+     "annual storage growth 0% (compounded yearly)",
+     "daily changed data 3.00% of data per day",
+     "incremental snapshot retention 7 days",
+     "workload network_traffic_gib_per_month treated as internet egress; free tier not applied",
+     "budget compared per the workload's budget_period and budget_cost_view (default: monthly, amortized); operations and migration excluded",
+     "Linux/UNIX price-list rows with 'No License required' (OS licence included in the hourly rate)"
+    ],
+    "tco": {
+     "pricing_bases": [
+      "verified_public"
+     ],
+     "monthly_run_rate_known_usd": "1572.31",
+     "month_one_cash_known_usd": "9318.98",
+     "upfront_commitment_usd": "7968.00",
+     "run_rate_unknown_items": [],
+     "lines": [
+      {
+       "category": "compute",
+       "description": "primary compute: 1 x m6i.4xlarge (reserved_3yr_all_upfront) in us-east-1",
+       "status": "calculated",
+       "monthly_usd": "0.00",
+       "one_time_usd": null,
+       "commitment_months": 36,
+       "in_run_rate": true,
+       "compute": true,
+       "grows_with_storage": false,
+       "rate_ids": [
+        "verified_public:us-east-1:RXNCKVEZBNE693G4:reserved_3yr_all_upfront:hourly"
+       ],
+       "formula": "1 x 0E-10 USD/h x 730 h",
+       "reason_unknown": null
+      },
+      {
+       "category": "compute",
+       "description": "primary compute: upfront fee, 1 x m6i.4xlarge (reserved_3yr_all_upfront)",
+       "status": "calculated",
+       "monthly_usd": null,
+       "one_time_usd": "7968.00",
+       "commitment_months": 36,
+       "in_run_rate": true,
+       "compute": true,
+       "grows_with_storage": false,
+       "rate_ids": [
+        "verified_public:us-east-1:RXNCKVEZBNE693G4:reserved_3yr_all_upfront:upfront"
+       ],
+       "formula": "1 x 7968 USD per 36-month commitment",
+       "reason_unknown": null
+      },
+      {
+       "category": "storage",
+       "description": "primary: gp3 storage 1 x 8192 GiB in us-east-1",
+       "status": "calculated",
+       "monthly_usd": "655.36",
+       "one_time_usd": null,
+       "commitment_months": null,
+       "in_run_rate": true,
+       "compute": false,
+       "grows_with_storage": true,
+       "rate_ids": [
+        "verified_public:us-east-1:JG3KUJMBRGHV3N8G:storage"
+       ],
+       "formula": "max(provisioned 8192 GiB, grown data) x 0.0800000000 USD/GiB-month",
+       "reason_unknown": null
+      },
+      {
+       "category": "storage_performance",
+       "description": "primary: gp3 IOPS above baseline (3000 per volume x 1)",
+       "status": "calculated",
+       "monthly_usd": "15.00",
+       "one_time_usd": null,
+       "commitment_months": null,
+       "in_run_rate": true,
+       "compute": false,
+       "grows_with_storage": false,
+       "rate_ids": [
+        "verified_public:us-east-1:7Q58NR58VQEASA4W:iops"
+       ],
+       "formula": "(6000 - baseline 3000 [aws-gp3-iops-1]) x 1 x 0.0050000000",
+       "reason_unknown": null
+      },
+      {
+       "category": "storage_performance",
+       "description": "primary: gp3 throughput MiB/s above baseline (125 per volume x 1)",
+       "status": "calculated",
+       "monthly_usd": "5.00",
+       "one_time_usd": null,
+       "commitment_months": null,
+       "in_run_rate": true,
+       "compute": false,
+       "grows_with_storage": false,
+       "rate_ids": [
+        "verified_public:us-east-1:SQUFRQX4K92S4SBB:throughput"
+       ],
+       "formula": "(250 - baseline 125 [aws-gp3-throughput-1]) x 1 x 0.0400000000",
+       "reason_unknown": null
+      },
+      {
+       "category": "backup",
+       "description": "EBS snapshot baseline (full copy of data) in us-east-1",
+       "status": "calculated",
+       "monthly_usd": "409.60",
+       "one_time_usd": null,
+       "commitment_months": null,
+       "in_run_rate": true,
+       "compute": false,
+       "grows_with_storage": true,
+       "rate_ids": [
+        "verified_public:us-east-1:7U7TWP44UP36AT3R:snapshot"
+       ],
+       "formula": "grown data GiB x 0.0500000000 USD/GiB-month",
+       "reason_unknown": null
+      },
+      {
+       "category": "backup",
+       "description": "incremental snapshot storage (7-day retention)",
+       "status": "calculated",
+       "monthly_usd": "86.02",
+       "one_time_usd": null,
+       "commitment_months": null,
+       "in_run_rate": true,
+       "compute": false,
+       "grows_with_storage": true,
+       "rate_ids": [
+        "verified_public:us-east-1:7U7TWP44UP36AT3R:snapshot"
+       ],
+       "formula": "grown data x 0.03 x 7 days x 0.0500000000",
+       "reason_unknown": null
+      },
+      {
+       "category": "network",
+       "description": "internet egress 2000 GiB/month from us-east-1",
+       "status": "calculated",
+       "monthly_usd": "180.00",
+       "one_time_usd": null,
+       "commitment_months": null,
+       "in_run_rate": true,
+       "compute": false,
+       "grows_with_storage": false,
+       "rate_ids": [
+        "verified_public:us-east-1:HQEH3ZWJVT46JHRG:egress:0",
+        "verified_public:us-east-1:HQEH3ZWJVT46JHRG:egress:10240",
+        "verified_public:us-east-1:HQEH3ZWJVT46JHRG:egress:51200",
+        "verified_public:us-east-1:HQEH3ZWJVT46JHRG:egress:153600"
+       ],
+       "formula": "tiered egress price for 2000 GiB (free tier not applied)",
+       "reason_unknown": null
+      },
+      {
+       "category": "licensing",
+       "description": "operating system licence",
+       "status": "calculated",
+       "monthly_usd": "0.00",
+       "one_time_usd": null,
+       "commitment_months": null,
+       "in_run_rate": true,
+       "compute": false,
+       "grows_with_storage": false,
+       "rate_ids": [],
+       "formula": "0: Linux 'No License required' price rows",
+       "reason_unknown": null
+      },
+      {
+       "category": "operations",
+       "description": "operations, monitoring and support labour",
+       "status": "unknown",
+       "monthly_usd": null,
+       "one_time_usd": null,
+       "commitment_months": null,
+       "in_run_rate": false,
+       "compute": false,
+       "grows_with_storage": false,
+       "rate_ids": [],
+       "formula": "not calculable",
+       "reason_unknown": "no evidence or input for operating costs in R2"
+      },
+      {
+       "category": "migration",
+       "description": "migration effort and cut-over",
+       "status": "unknown",
+       "monthly_usd": null,
+       "one_time_usd": null,
+       "commitment_months": null,
+       "in_run_rate": false,
+       "compute": false,
+       "grows_with_storage": false,
+       "rate_ids": [],
+       "formula": "not calculable",
+       "reason_unknown": "migration effort is not estimated in R2"
+      }
+     ],
+     "terms": [
+      {
+       "term_months": 36,
+       "known_total_usd": "56603.14",
+       "amortized_known_total_usd": "56603.14",
+       "by_category_usd": {
+        "backup": "17842.18",
+        "compute": "7968.00",
+        "licensing": "0.00",
+        "network": "6480.00",
+        "storage": "23592.96",
+        "storage_performance": "720.00"
+       },
+       "unknown_items": [
+        "operations, monitoring and support labour",
+        "migration effort and cut-over"
+       ],
+       "committed_beyond_term_usd": "0.00"
+      },
+      {
+       "term_months": 60,
+       "known_total_usd": "96994.56",
+       "amortized_known_total_usd": "94338.56",
+       "by_category_usd": {
+        "backup": "29736.96",
+        "compute": "15936.00",
+        "licensing": "0.00",
+        "network": "10800.00",
+        "storage": "39321.60",
+        "storage_performance": "1200.00"
+       },
+       "unknown_items": [
+        "operations, monitoring and support labour",
+        "migration effort and cut-over"
+       ],
+       "committed_beyond_term_usd": "0.00"
+      }
+     ],
+     "annual_storage_growth": "0",
+     "assumptions": [
+      "730 hours per month; AWS Price List 'GB' billing units treated as GiB (2^30 bytes)",
+      "annual storage growth 0% (compounded yearly)",
+      "daily changed data 3.00% of data per day",
+      "incremental snapshot retention 7 days",
+      "workload network_traffic_gib_per_month treated as internet egress; free tier not applied",
+      "budget compared per the workload's budget_period and budget_cost_view (default: monthly, amortized); operations and migration excluded",
+      "Linux/UNIX price-list rows with 'No License required' (OS licence included in the hourly rate)"
+     ]
+    },
+    "constraints": [
+     {
+      "constraint": "vcpu >= 16 vCPU",
+      "category": "capacity",
+      "hard": true,
+      "status": "pass",
+      "detail": "provisioned 16 vCPU",
+      "evidence_ids": []
+     },
+     {
+      "constraint": "memory >= 64 GiB",
+      "category": "capacity",
+      "hard": true,
+      "status": "pass",
+      "detail": "provisioned 64 GiB",
+      "evidence_ids": []
+     },
+     {
+      "constraint": "storage >= 8192 GiB",
+      "category": "capacity",
+      "hard": true,
+      "status": "pass",
+      "detail": "provisioned 8192 GiB",
+      "evidence_ids": []
+     },
+     {
+      "constraint": "volume_iops >= 6000 IOPS",
+      "category": "performance",
+      "hard": true,
+      "status": "pass",
+      "detail": "provisioned 6000 IOPS",
+      "evidence_ids": []
+     },
+     {
+      "constraint": "volume_throughput >= 250 MiB/s",
+      "category": "performance",
+      "hard": true,
+      "status": "pass",
+      "detail": "provisioned 250 MiB/s",
+      "evidence_ids": []
+     },
+     {
+      "constraint": "instance_ebs_throughput >= 250 MiB/s",
+      "category": "performance",
+      "hard": true,
+      "status": "unknown",
+      "detail": "instance EBS bandwidth is published only as a burst ('Up to') value; sustained bandwidth is not evidenced",
+      "evidence_ids": []
+     },
+     {
+      "constraint": "gp3 volume size >= minimum",
+      "category": "limit",
+      "hard": true,
+      "status": "pass",
+      "detail": "value 8192 vs evidenced limit 1 GiB",
+      "evidence_ids": [
+       "aws-gp3-limits-1"
+      ]
+     },
+     {
+      "constraint": "gp3 volume size <= maximum",
+      "category": "limit",
+      "hard": true,
+      "status": "pass",
+      "detail": "value 8192 vs evidenced limit 65536 GiB",
+      "evidence_ids": [
+       "aws-gp3-limits-1"
+      ]
+     },
+     {
+      "constraint": "gp3 IOPS per volume <= maximum",
+      "category": "limit",
+      "hard": true,
+      "status": "pass",
+      "detail": "value 6000 vs evidenced limit 80000 IOPS",
+      "evidence_ids": [
+       "aws-gp3-iops-1"
+      ]
+     },
+     {
+      "constraint": "gp3 IOPS <= IOPS-per-GiB ratio x size",
+      "category": "limit",
+      "hard": true,
+      "status": "pass",
+      "detail": "value 6000 vs evidenced limit 4096000 IOPS",
+      "evidence_ids": [
+       "aws-gp3-iops-1"
+      ]
+     },
+     {
+      "constraint": "gp3 throughput per volume <= maximum",
+      "category": "limit",
+      "hard": true,
+      "status": "pass",
+      "detail": "value 250 vs evidenced limit 2000 MiB/s",
+      "evidence_ids": [
+       "aws-gp3-throughput-1"
+      ]
+     },
+     {
+      "constraint": "gp3 throughput <= MiB/s-per-IOPS ratio x IOPS",
+      "category": "limit",
+      "hard": true,
+      "status": "pass",
+      "detail": "value 250 vs evidenced limit 1500.00 MiB/s",
+      "evidence_ids": [
+       "aws-gp3-throughput-1"
+      ]
+     },
+     {
+      "constraint": "region us-east-1 in allowed regions",
+      "category": "region",
+      "hard": true,
+      "status": "pass",
+      "detail": "allowed regions: ['us-east-1', 'us-west-2']",
+      "evidence_ids": []
+     },
+     {
+      "constraint": "data sovereignty in ['US']",
+      "category": "compliance",
+      "hard": true,
+      "status": "pass",
+      "detail": "all data regions within ['US']",
+      "evidence_ids": []
+     },
+     {
+      "constraint": "US data residency",
+      "category": "compliance",
+      "hard": true,
+      "status": "pass",
+      "detail": "all data regions ['us-east-1'] are in US",
+      "evidence_ids": []
+     },
+     {
+      "constraint": "RTO <= 4 hours",
+      "category": "recovery",
+      "hard": true,
+      "status": "unknown",
+      "detail": "no evidenced RTO for this topology (EBS snapshots every 1 h; snapshot completion time is not evidenced)",
+      "evidence_ids": []
+     },
+     {
+      "constraint": "RPO <= 1 hour",
+      "category": "recovery",
+      "hard": true,
+      "status": "pass",
+      "detail": "design RPO 1 h vs required 1 h (EBS snapshots every 1 h; snapshot completion time is not evidenced)",
+      "evidence_ids": []
+     },
+     {
+      "constraint": "availability >= 99.9%",
+      "category": "availability",
+      "hard": true,
+      "status": "unknown",
+      "detail": "no SLA or availability evidence in the evidence corpus",
+      "evidence_ids": []
+     },
+     {
+      "constraint": "latency <= 20 ms",
+      "category": "latency",
+      "hard": true,
+      "status": "unknown",
+      "detail": "no latency measurement or benchmark evidence for this configuration",
+      "evidence_ids": []
+     },
+     {
+      "constraint": "monthly budget (amortized) <= 3500.00 USD",
+      "category": "budget",
+      "hard": true,
+      "status": "pass",
+      "detail": "monthly run-rate, upfront fees amortized over their commitment 1572.31 USD is within the budget",
+      "evidence_ids": []
+     }
+    ],
+    "objectives": {
+     "known_tco_term_usd": "56603.14",
+     "monthly_run_rate_known_usd": "1572.31",
+     "min_performance_ratio": "1",
+     "resilience_rank": "1",
+     "hard_constraints_passed": "16",
+     "hard_constraints_total": "20",
+     "migration_feasibility": "100",
+     "unknown_cost_items": "2",
+     "evidence_coverage": "0.8000"
+    },
+    "scores": {
+     "tco": "100.00",
+     "performance": "0.00",
+     "resilience": "25.00",
+     "compliance": "80.00",
+     "migration": "100.00"
+    },
+    "weighted_score": "57.00",
+    "status": "conditional",
+    "commitment_dependency": null,
+    "origin": "search"
+   },
+   {
+    "candidate_id": "performance-1.2.2",
+    "parent_id": "performance-1.2",
+    "objective_profile": "performance",
+    "depth": 3,
+    "change_summary": "purchase commitment: reserved_3yr_no_upfront",
+    "provider": "AWS",
+    "region": "us-east-1",
+    "compute": {
+     "spec": {
+      "instance_type": "c6i.8xlarge",
+      "vcpu": 32,
+      "memory_gib": "64",
+      "gpu_count": 0,
+      "gpu_memory_gib_per_gpu": null,
+      "ebs_bandwidth_mbps": "10000",
+      "ebs_bandwidth_burst_only": false,
+      "spec_source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/current/us-east-1/index.csv (SKU 64272PWRRRVEB4CX)"
+     },
+     "instance_count": 1,
+     "purchase_option": "reserved_3yr_no_upfront"
+    },
+    "storage": {
+     "volume_type": "gp3",
+     "volume_count": 1,
+     "size_gib_per_volume": 8192,
+     "provisioned_iops_per_volume": 9000,
+     "provisioned_throughput_mib_s_per_volume": 375
+    },
+    "network": {
+     "internet_egress_gib_month": "2000",
+     "replication_change_gib_month": null,
+     "notes": [
+      "network_traffic_gib_per_month treated as internet egress"
+     ]
+    },
+    "resilience": {
+     "pattern": "single_az",
+     "primary_region": "us-east-1",
+     "dr_region": null,
+     "standby_compute_fraction": "0",
+     "snapshot_interval_hours": "1",
+     "design_rpo_hours": "1",
+     "design_rto_hours": null,
+     "notes": [
+      "EBS snapshots every 1 h; snapshot completion time is not evidenced"
+     ]
+    },
+    "capacity": [
+     {
+      "dimension": "vcpu",
+      "unit": "vCPU",
+      "required": "16",
+      "provisioned": "32"
+     },
+     {
+      "dimension": "memory",
+      "unit": "GiB",
+      "required": "64",
+      "provisioned": "64"
+     },
+     {
+      "dimension": "storage",
+      "unit": "GiB",
+      "required": "8192",
+      "provisioned": "8192"
+     },
+     {
+      "dimension": "volume_iops",
+      "unit": "IOPS",
+      "required": "6000",
+      "provisioned": "9000"
+     },
+     {
+      "dimension": "volume_throughput",
+      "unit": "MiB/s",
+      "required": "250",
+      "provisioned": "375"
+     },
+     {
+      "dimension": "instance_ebs_throughput",
+      "unit": "MiB/s",
+      "required": "250",
+      "provisioned": "1192.09"
+     }
+    ],
+    "evidence_ids": [
+     "aws-gp3-iops-1",
+     "aws-gp3-limits-1",
+     "aws-gp3-throughput-1"
+    ],
+    "rate_ids": [
+     "verified_public:us-east-1:64272PWRRRVEB4CX:reserved_3yr_no_upfront:hourly",
+     "verified_public:us-east-1:7Q58NR58VQEASA4W:iops",
+     "verified_public:us-east-1:7U7TWP44UP36AT3R:snapshot",
+     "verified_public:us-east-1:HQEH3ZWJVT46JHRG:egress:0",
+     "verified_public:us-east-1:HQEH3ZWJVT46JHRG:egress:10240",
+     "verified_public:us-east-1:HQEH3ZWJVT46JHRG:egress:153600",
+     "verified_public:us-east-1:HQEH3ZWJVT46JHRG:egress:51200",
+     "verified_public:us-east-1:JG3KUJMBRGHV3N8G:storage",
+     "verified_public:us-east-1:SQUFRQX4K92S4SBB:throughput"
+    ],
+    "pricing_assumptions": [
+     "pricing basis: verified_public (VERIFIED PUBLIC AWS PRICE LIST SNAPSHOT - list prices, not a quote; excludes tax, private pricing and credits)",
+     "730 hours per month; AWS Price List 'GB' billing units treated as GiB (2^30 bytes)",
+     "annual storage growth 0% (compounded yearly)",
+     "daily changed data 3.00% of data per day",
+     "incremental snapshot retention 7 days",
+     "workload network_traffic_gib_per_month treated as internet egress; free tier not applied",
+     "budget compared per the workload's budget_period and budget_cost_view (default: monthly, amortized); operations and migration excluded",
+     "Linux/UNIX price-list rows with 'No License required' (OS licence included in the hourly rate)"
+    ],
+    "tco": {
+     "pricing_bases": [
+      "verified_public"
+     ],
+     "monthly_run_rate_known_usd": "1808.06",
+     "month_one_cash_known_usd": "1808.06",
+     "upfront_commitment_usd": "0.00",
+     "run_rate_unknown_items": [],
+     "lines": [
+      {
+       "category": "compute",
+       "description": "primary compute: 1 x c6i.8xlarge (reserved_3yr_no_upfront) in us-east-1",
+       "status": "calculated",
+       "monthly_usd": "437.09",
+       "one_time_usd": null,
+       "commitment_months": 36,
+       "in_run_rate": true,
+       "compute": true,
+       "grows_with_storage": false,
+       "rate_ids": [
+        "verified_public:us-east-1:64272PWRRRVEB4CX:reserved_3yr_no_upfront:hourly"
+       ],
+       "formula": "1 x 0.5987500000 USD/h x 730 h",
+       "reason_unknown": null
+      },
+      {
+       "category": "storage",
+       "description": "primary: gp3 storage 1 x 8192 GiB in us-east-1",
+       "status": "calculated",
+       "monthly_usd": "655.36",
+       "one_time_usd": null,
+       "commitment_months": null,
+       "in_run_rate": true,
+       "compute": false,
+       "grows_with_storage": true,
+       "rate_ids": [
+        "verified_public:us-east-1:JG3KUJMBRGHV3N8G:storage"
+       ],
+       "formula": "max(provisioned 8192 GiB, grown data) x 0.0800000000 USD/GiB-month",
+       "reason_unknown": null
+      },
+      {
+       "category": "storage_performance",
+       "description": "primary: gp3 IOPS above baseline (6000 per volume x 1)",
+       "status": "calculated",
+       "monthly_usd": "30.00",
+       "one_time_usd": null,
+       "commitment_months": null,
+       "in_run_rate": true,
+       "compute": false,
+       "grows_with_storage": false,
+       "rate_ids": [
+        "verified_public:us-east-1:7Q58NR58VQEASA4W:iops"
+       ],
+       "formula": "(9000 - baseline 3000 [aws-gp3-iops-1]) x 1 x 0.0050000000",
+       "reason_unknown": null
+      },
+      {
+       "category": "storage_performance",
+       "description": "primary: gp3 throughput MiB/s above baseline (250 per volume x 1)",
+       "status": "calculated",
+       "monthly_usd": "10.00",
+       "one_time_usd": null,
+       "commitment_months": null,
+       "in_run_rate": true,
+       "compute": false,
+       "grows_with_storage": false,
+       "rate_ids": [
+        "verified_public:us-east-1:SQUFRQX4K92S4SBB:throughput"
+       ],
+       "formula": "(375 - baseline 125 [aws-gp3-throughput-1]) x 1 x 0.0400000000",
+       "reason_unknown": null
+      },
+      {
+       "category": "backup",
+       "description": "EBS snapshot baseline (full copy of data) in us-east-1",
+       "status": "calculated",
+       "monthly_usd": "409.60",
+       "one_time_usd": null,
+       "commitment_months": null,
+       "in_run_rate": true,
+       "compute": false,
+       "grows_with_storage": true,
+       "rate_ids": [
+        "verified_public:us-east-1:7U7TWP44UP36AT3R:snapshot"
+       ],
+       "formula": "grown data GiB x 0.0500000000 USD/GiB-month",
+       "reason_unknown": null
+      },
+      {
+       "category": "backup",
+       "description": "incremental snapshot storage (7-day retention)",
+       "status": "calculated",
+       "monthly_usd": "86.02",
+       "one_time_usd": null,
+       "commitment_months": null,
+       "in_run_rate": true,
+       "compute": false,
+       "grows_with_storage": true,
+       "rate_ids": [
+        "verified_public:us-east-1:7U7TWP44UP36AT3R:snapshot"
+       ],
+       "formula": "grown data x 0.03 x 7 days x 0.0500000000",
+       "reason_unknown": null
+      },
+      {
+       "category": "network",
+       "description": "internet egress 2000 GiB/month from us-east-1",
+       "status": "calculated",
+       "monthly_usd": "180.00",
+       "one_time_usd": null,
+       "commitment_months": null,
+       "in_run_rate": true,
+       "compute": false,
+       "grows_with_storage": false,
+       "rate_ids": [
+        "verified_public:us-east-1:HQEH3ZWJVT46JHRG:egress:0",
+        "verified_public:us-east-1:HQEH3ZWJVT46JHRG:egress:10240",
+        "verified_public:us-east-1:HQEH3ZWJVT46JHRG:egress:51200",
+        "verified_public:us-east-1:HQEH3ZWJVT46JHRG:egress:153600"
+       ],
+       "formula": "tiered egress price for 2000 GiB (free tier not applied)",
+       "reason_unknown": null
+      },
+      {
+       "category": "licensing",
+       "description": "operating system licence",
+       "status": "calculated",
+       "monthly_usd": "0.00",
+       "one_time_usd": null,
+       "commitment_months": null,
+       "in_run_rate": true,
+       "compute": false,
+       "grows_with_storage": false,
+       "rate_ids": [],
+       "formula": "0: Linux 'No License required' price rows",
+       "reason_unknown": null
+      },
+      {
+       "category": "operations",
+       "description": "operations, monitoring and support labour",
+       "status": "unknown",
+       "monthly_usd": null,
+       "one_time_usd": null,
+       "commitment_months": null,
+       "in_run_rate": false,
+       "compute": false,
+       "grows_with_storage": false,
+       "rate_ids": [],
+       "formula": "not calculable",
+       "reason_unknown": "no evidence or input for operating costs in R2"
+      },
+      {
+       "category": "migration",
+       "description": "migration effort and cut-over",
+       "status": "unknown",
+       "monthly_usd": null,
+       "one_time_usd": null,
+       "commitment_months": null,
+       "in_run_rate": false,
+       "compute": false,
+       "grows_with_storage": false,
+       "rate_ids": [],
+       "formula": "not calculable",
+       "reason_unknown": "migration effort is not estimated in R2"
+      }
+     ],
+     "terms": [
+      {
+       "term_months": 36,
+       "known_total_usd": "65090.29",
+       "amortized_known_total_usd": "65090.29",
+       "by_category_usd": {
+        "backup": "17842.18",
+        "compute": "15735.15",
+        "licensing": "0.00",
+        "network": "6480.00",
+        "storage": "23592.96",
+        "storage_performance": "1440.00"
+       },
+       "unknown_items": [
+        "operations, monitoring and support labour",
+        "migration effort and cut-over"
+       ],
+       "committed_beyond_term_usd": "0.00"
+      },
+      {
+       "term_months": 60,
+       "known_total_usd": "108483.81",
+       "amortized_known_total_usd": "108483.81",
+       "by_category_usd": {
+        "backup": "29736.96",
+        "compute": "26225.25",
+        "licensing": "0.00",
+        "network": "10800.00",
+        "storage": "39321.60",
+        "storage_performance": "2400.00"
+       },
+       "unknown_items": [
+        "operations, monitoring and support labour",
+        "migration effort and cut-over"
+       ],
+       "committed_beyond_term_usd": "5245.05"
+      }
+     ],
+     "annual_storage_growth": "0",
+     "assumptions": [
+      "730 hours per month; AWS Price List 'GB' billing units treated as GiB (2^30 bytes)",
+      "annual storage growth 0% (compounded yearly)",
+      "daily changed data 3.00% of data per day",
+      "incremental snapshot retention 7 days",
+      "workload network_traffic_gib_per_month treated as internet egress; free tier not applied",
+      "budget compared per the workload's budget_period and budget_cost_view (default: monthly, amortized); operations and migration excluded",
+      "Linux/UNIX price-list rows with 'No License required' (OS licence included in the hourly rate)"
+     ]
+    },
+    "constraints": [
+     {
+      "constraint": "vcpu >= 16 vCPU",
+      "category": "capacity",
+      "hard": true,
+      "status": "pass",
+      "detail": "provisioned 32 vCPU",
+      "evidence_ids": []
+     },
+     {
+      "constraint": "memory >= 64 GiB",
+      "category": "capacity",
+      "hard": true,
+      "status": "pass",
+      "detail": "provisioned 64 GiB",
+      "evidence_ids": []
+     },
+     {
+      "constraint": "storage >= 8192 GiB",
+      "category": "capacity",
+      "hard": true,
+      "status": "pass",
+      "detail": "provisioned 8192 GiB",
+      "evidence_ids": []
+     },
+     {
+      "constraint": "volume_iops >= 6000 IOPS",
+      "category": "performance",
+      "hard": true,
+      "status": "pass",
+      "detail": "provisioned 9000 IOPS",
+      "evidence_ids": []
+     },
+     {
+      "constraint": "volume_throughput >= 250 MiB/s",
+      "category": "performance",
+      "hard": true,
+      "status": "pass",
+      "detail": "provisioned 375 MiB/s",
+      "evidence_ids": []
+     },
+     {
+      "constraint": "instance_ebs_throughput >= 250 MiB/s",
+      "category": "performance",
+      "hard": true,
+      "status": "pass",
+      "detail": "provisioned 1192.09 MiB/s",
+      "evidence_ids": []
+     },
+     {
+      "constraint": "gp3 volume size >= minimum",
+      "category": "limit",
+      "hard": true,
+      "status": "pass",
+      "detail": "value 8192 vs evidenced limit 1 GiB",
+      "evidence_ids": [
+       "aws-gp3-limits-1"
+      ]
+     },
+     {
+      "constraint": "gp3 volume size <= maximum",
+      "category": "limit",
+      "hard": true,
+      "status": "pass",
+      "detail": "value 8192 vs evidenced limit 65536 GiB",
+      "evidence_ids": [
+       "aws-gp3-limits-1"
+      ]
+     },
+     {
+      "constraint": "gp3 IOPS per volume <= maximum",
+      "category": "limit",
+      "hard": true,
+      "status": "pass",
+      "detail": "value 9000 vs evidenced limit 80000 IOPS",
+      "evidence_ids": [
+       "aws-gp3-iops-1"
+      ]
+     },
+     {
+      "constraint": "gp3 IOPS <= IOPS-per-GiB ratio x size",
+      "category": "limit",
+      "hard": true,
+      "status": "pass",
+      "detail": "value 9000 vs evidenced limit 4096000 IOPS",
+      "evidence_ids": [
+       "aws-gp3-iops-1"
+      ]
+     },
+     {
+      "constraint": "gp3 throughput per volume <= maximum",
+      "category": "limit",
+      "hard": true,
+      "status": "pass",
+      "detail": "value 375 vs evidenced limit 2000 MiB/s",
+      "evidence_ids": [
+       "aws-gp3-throughput-1"
+      ]
+     },
+     {
+      "constraint": "gp3 throughput <= MiB/s-per-IOPS ratio x IOPS",
+      "category": "limit",
+      "hard": true,
+      "status": "pass",
+      "detail": "value 375 vs evidenced limit 2250.00 MiB/s",
+      "evidence_ids": [
+       "aws-gp3-throughput-1"
+      ]
+     },
+     {
+      "constraint": "region us-east-1 in allowed regions",
+      "category": "region",
+      "hard": true,
+      "status": "pass",
+      "detail": "allowed regions: ['us-east-1', 'us-west-2']",
+      "evidence_ids": []
+     },
+     {
+      "constraint": "data sovereignty in ['US']",
+      "category": "compliance",
+      "hard": true,
+      "status": "pass",
+      "detail": "all data regions within ['US']",
+      "evidence_ids": []
+     },
+     {
+      "constraint": "US data residency",
+      "category": "compliance",
+      "hard": true,
+      "status": "pass",
+      "detail": "all data regions ['us-east-1'] are in US",
+      "evidence_ids": []
+     },
+     {
+      "constraint": "RTO <= 4 hours",
+      "category": "recovery",
+      "hard": true,
+      "status": "unknown",
+      "detail": "no evidenced RTO for this topology (EBS snapshots every 1 h; snapshot completion time is not evidenced)",
+      "evidence_ids": []
+     },
+     {
+      "constraint": "RPO <= 1 hour",
+      "category": "recovery",
+      "hard": true,
+      "status": "pass",
+      "detail": "design RPO 1 h vs required 1 h (EBS snapshots every 1 h; snapshot completion time is not evidenced)",
+      "evidence_ids": []
+     },
+     {
+      "constraint": "availability >= 99.9%",
+      "category": "availability",
+      "hard": true,
+      "status": "unknown",
+      "detail": "no SLA or availability evidence in the evidence corpus",
+      "evidence_ids": []
+     },
+     {
+      "constraint": "latency <= 20 ms",
+      "category": "latency",
+      "hard": true,
+      "status": "unknown",
+      "detail": "no latency measurement or benchmark evidence for this configuration",
+      "evidence_ids": []
+     },
+     {
+      "constraint": "monthly budget (amortized) <= 3500.00 USD",
+      "category": "budget",
+      "hard": true,
+      "status": "pass",
+      "detail": "monthly run-rate, upfront fees amortized over their commitment 1808.06 USD is within the budget",
+      "evidence_ids": []
+     }
+    ],
+    "objectives": {
+     "known_tco_term_usd": "65090.29",
+     "monthly_run_rate_known_usd": "1808.06",
+     "min_performance_ratio": "1.5",
+     "resilience_rank": "1",
+     "hard_constraints_passed": "17",
+     "hard_constraints_total": "20",
+     "migration_feasibility": "100",
+     "unknown_cost_items": "2",
+     "evidence_coverage": "0.8500"
+    },
+    "scores": {
+     "tco": "100.00",
+     "performance": "100.00",
+     "resilience": "25.00",
+     "compliance": "85.00",
+     "migration": "100.00"
+    },
+    "weighted_score": "82.75",
+    "status": "conditional",
+    "commitment_dependency": null,
+    "origin": "search"
+   },
+   {
+    "candidate_id": "balanced-resilience-1.2.1",
+    "parent_id": "balanced-resilience-1.2",
+    "objective_profile": "balanced-resilience",
+    "depth": 3,
+    "change_summary": "purchase commitment: reserved_3yr_no_upfront",
+    "provider": "AWS",
+    "region": "us-east-1",
+    "compute": {
+     "spec": {
+      "instance_type": "m6i.4xlarge",
+      "vcpu": 16,
+      "memory_gib": "64",
+      "gpu_count": 0,
+      "gpu_memory_gib_per_gpu": null,
+      "ebs_bandwidth_mbps": "10000",
+      "ebs_bandwidth_burst_only": true,
+      "spec_source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/current/us-east-1/index.csv (SKU RXNCKVEZBNE693G4)"
+     },
+     "instance_count": 1,
+     "purchase_option": "reserved_3yr_no_upfront"
+    },
+    "storage": {
+     "volume_type": "gp3",
+     "volume_count": 1,
+     "size_gib_per_volume": 8192,
+     "provisioned_iops_per_volume": 6000,
+     "provisioned_throughput_mib_s_per_volume": 250
+    },
+    "network": {
+     "internet_egress_gib_month": "2000",
+     "replication_change_gib_month": "7372.80",
+     "notes": [
+      "network_traffic_gib_per_month treated as internet egress"
+     ]
+    },
+    "resilience": {
+     "pattern": "cross_region_warm_standby",
+     "primary_region": "us-east-1",
+     "dr_region": "us-west-2",
+     "standby_compute_fraction": "0.5",
+     "snapshot_interval_hours": "1",
+     "design_rpo_hours": "1",
+     "design_rto_hours": null,
+     "notes": [
+      "EBS snapshots every 1 h; snapshot completion time is not evidenced",
+      "warm standby in us-west-2 with asynchronous replication; replication lag is not evidenced"
+     ]
+    },
+    "capacity": [
+     {
+      "dimension": "vcpu",
+      "unit": "vCPU",
+      "required": "16",
+      "provisioned": "16"
+     },
+     {
+      "dimension": "memory",
+      "unit": "GiB",
+      "required": "64",
+      "provisioned": "64"
+     },
+     {
+      "dimension": "storage",
+      "unit": "GiB",
+      "required": "8192",
+      "provisioned": "8192"
+     },
+     {
+      "dimension": "volume_iops",
+      "unit": "IOPS",
+      "required": "6000",
+      "provisioned": "6000"
+     },
+     {
+      "dimension": "volume_throughput",
+      "unit": "MiB/s",
+      "required": "250",
+      "provisioned": "250"
+     },
+     {
+      "dimension": "instance_ebs_throughput",
+      "unit": "MiB/s",
+      "required": "250",
+      "provisioned": null
+     }
+    ],
+    "evidence_ids": [
+     "aws-gp3-iops-1",
+     "aws-gp3-limits-1",
+     "aws-gp3-throughput-1"
+    ],
+    "rate_ids": [
+     "verified_public:us-east-1:7Q58NR58VQEASA4W:iops",
+     "verified_public:us-east-1:7U7TWP44UP36AT3R:snapshot",
+     "verified_public:us-east-1:HQEH3ZWJVT46JHRG:egress:0",
+     "verified_public:us-east-1:HQEH3ZWJVT46JHRG:egress:10240",
+     "verified_public:us-east-1:HQEH3ZWJVT46JHRG:egress:153600",
+     "verified_public:us-east-1:HQEH3ZWJVT46JHRG:egress:51200",
+     "verified_public:us-east-1:JG3KUJMBRGHV3N8G:storage",
+     "verified_public:us-east-1:RXNCKVEZBNE693G4:reserved_3yr_no_upfront:hourly",
+     "verified_public:us-east-1:SQUFRQX4K92S4SBB:throughput",
+     "verified_public:us-east-1:XGXYRYWGNXSSEUVT:interregion:us-west-2",
+     "verified_public:us-west-2:3MQHJKUUZSKTF82F:throughput",
+     "verified_public:us-west-2:BB8UJWJ4XPFJB95G:storage",
+     "verified_public:us-west-2:RN79269VZGEGXY89:on_demand:hourly",
+     "verified_public:us-west-2:XBTB827YUJSN6SSV:iops"
+    ],
+    "pricing_assumptions": [
+     "pricing basis: verified_public (VERIFIED PUBLIC AWS PRICE LIST SNAPSHOT - list prices, not a quote; excludes tax, private pricing and credits)",
+     "730 hours per month; AWS Price List 'GB' billing units treated as GiB (2^30 bytes)",
+     "annual storage growth 0% (compounded yearly)",
+     "daily changed data 3.00% of data per day",
+     "incremental snapshot retention 7 days",
+     "workload network_traffic_gib_per_month treated as internet egress; free tier not applied",
+     "budget compared per the workload's budget_period and budget_cost_view (default: monthly, amortized); operations and migration excluded",
+     "Linux/UNIX price-list rows with 'No License required' (OS licence included in the hourly rate)"
+    ],
+    "tco": {
+     "pricing_bases": [
+      "verified_public"
+     ],
+     "monthly_run_rate_known_usd": "2988.73",
+     "month_one_cash_known_usd": "3152.57",
+     "upfront_commitment_usd": "0.00",
+     "run_rate_unknown_items": [],
+     "lines": [
+      {
+       "category": "compute",
+       "description": "primary compute: 1 x m6i.4xlarge (reserved_3yr_no_upfront) in us-east-1",
+       "status": "calculated",
+       "monthly_usd": "254.30",
+       "one_time_usd": null,
+       "commitment_months": 36,
+       "in_run_rate": true,
+       "compute": true,
+       "grows_with_storage": false,
+       "rate_ids": [
+        "verified_public:us-east-1:RXNCKVEZBNE693G4:reserved_3yr_no_upfront:hourly"
+       ],
+       "formula": "1 x 0.3483600000 USD/h x 730 h",
+       "reason_unknown": null
+      },
+      {
+       "category": "storage",
+       "description": "primary: gp3 storage 1 x 8192 GiB in us-east-1",
+       "status": "calculated",
+       "monthly_usd": "655.36",
+       "one_time_usd": null,
+       "commitment_months": null,
+       "in_run_rate": true,
+       "compute": false,
+       "grows_with_storage": true,
+       "rate_ids": [
+        "verified_public:us-east-1:JG3KUJMBRGHV3N8G:storage"
+       ],
+       "formula": "max(provisioned 8192 GiB, grown data) x 0.0800000000 USD/GiB-month",
+       "reason_unknown": null
+      },
+      {
+       "category": "storage_performance",
+       "description": "primary: gp3 IOPS above baseline (3000 per volume x 1)",
+       "status": "calculated",
+       "monthly_usd": "15.00",
+       "one_time_usd": null,
+       "commitment_months": null,
+       "in_run_rate": true,
+       "compute": false,
+       "grows_with_storage": false,
+       "rate_ids": [
+        "verified_public:us-east-1:7Q58NR58VQEASA4W:iops"
+       ],
+       "formula": "(6000 - baseline 3000 [aws-gp3-iops-1]) x 1 x 0.0050000000",
+       "reason_unknown": null
+      },
+      {
+       "category": "storage_performance",
+       "description": "primary: gp3 throughput MiB/s above baseline (125 per volume x 1)",
+       "status": "calculated",
+       "monthly_usd": "5.00",
+       "one_time_usd": null,
+       "commitment_months": null,
+       "in_run_rate": true,
+       "compute": false,
+       "grows_with_storage": false,
+       "rate_ids": [
+        "verified_public:us-east-1:SQUFRQX4K92S4SBB:throughput"
+       ],
+       "formula": "(250 - baseline 125 [aws-gp3-throughput-1]) x 1 x 0.0400000000",
+       "reason_unknown": null
+      },
+      {
+       "category": "backup",
+       "description": "EBS snapshot baseline (full copy of data) in us-east-1",
+       "status": "calculated",
+       "monthly_usd": "409.60",
+       "one_time_usd": null,
+       "commitment_months": null,
+       "in_run_rate": true,
+       "compute": false,
+       "grows_with_storage": true,
+       "rate_ids": [
+        "verified_public:us-east-1:7U7TWP44UP36AT3R:snapshot"
+       ],
+       "formula": "grown data GiB x 0.0500000000 USD/GiB-month",
+       "reason_unknown": null
+      },
+      {
+       "category": "backup",
+       "description": "incremental snapshot storage (7-day retention)",
+       "status": "calculated",
+       "monthly_usd": "86.02",
+       "one_time_usd": null,
+       "commitment_months": null,
+       "in_run_rate": true,
+       "compute": false,
+       "grows_with_storage": true,
+       "rate_ids": [
+        "verified_public:us-east-1:7U7TWP44UP36AT3R:snapshot"
+       ],
+       "formula": "grown data x 0.03 x 7 days x 0.0500000000",
+       "reason_unknown": null
+      },
+      {
+       "category": "dr",
+       "description": "initial full copy us-east-1 -> us-west-2 (one-time)",
+       "status": "calculated",
+       "monthly_usd": null,
+       "one_time_usd": "163.84",
+       "commitment_months": null,
+       "in_run_rate": false,
+       "compute": false,
+       "grows_with_storage": false,
+       "rate_ids": [
+        "verified_public:us-east-1:XGXYRYWGNXSSEUVT:interregion:us-west-2"
+       ],
+       "formula": "data GiB x 0.0200000000 USD/GiB",
+       "reason_unknown": null
+      },
+      {
+       "category": "dr",
+       "description": "ongoing change transfer us-east-1 -> us-west-2",
+       "status": "calculated",
+       "monthly_usd": "147.46",
+       "one_time_usd": null,
+       "commitment_months": null,
+       "in_run_rate": true,
+       "compute": false,
+       "grows_with_storage": true,
+       "rate_ids": [
+        "verified_public:us-east-1:XGXYRYWGNXSSEUVT:interregion:us-west-2"
+       ],
+       "formula": "changed GiB/month x 1 x 0.0200000000 USD/GiB",
+       "reason_unknown": null
+      },
+      {
+       "category": "dr",
+       "description": "warm-standby compute: 1 x m6i.4xlarge (on_demand) in us-west-2",
+       "status": "calculated",
+       "monthly_usd": "560.64",
+       "one_time_usd": null,
+       "commitment_months": null,
+       "in_run_rate": true,
+       "compute": true,
+       "grows_with_storage": false,
+       "rate_ids": [
+        "verified_public:us-west-2:RN79269VZGEGXY89:on_demand:hourly"
+       ],
+       "formula": "1 x 0.7680000000 USD/h x 730 h",
+       "reason_unknown": null
+      },
+      {
+       "category": "dr",
+       "description": "warm-standby replica in us-west-2: gp3 storage 1 x 8192 GiB in us-west-2",
+       "status": "calculated",
+       "monthly_usd": "655.36",
+       "one_time_usd": null,
+       "commitment_months": null,
+       "in_run_rate": true,
+       "compute": false,
+       "grows_with_storage": true,
+       "rate_ids": [
+        "verified_public:us-west-2:BB8UJWJ4XPFJB95G:storage"
+       ],
+       "formula": "max(provisioned 8192 GiB, grown data) x 0.0800000000 USD/GiB-month",
+       "reason_unknown": null
+      },
+      {
+       "category": "dr",
+       "description": "warm-standby replica in us-west-2: gp3 IOPS above baseline (3000 per volume x 1)",
+       "status": "calculated",
+       "monthly_usd": "15.00",
+       "one_time_usd": null,
+       "commitment_months": null,
+       "in_run_rate": true,
+       "compute": false,
+       "grows_with_storage": false,
+       "rate_ids": [
+        "verified_public:us-west-2:XBTB827YUJSN6SSV:iops"
+       ],
+       "formula": "(6000 - baseline 3000 [aws-gp3-iops-1]) x 1 x 0.0050000000",
+       "reason_unknown": null
+      },
+      {
+       "category": "dr",
+       "description": "warm-standby replica in us-west-2: gp3 throughput MiB/s above baseline (125 per volume x 1)",
+       "status": "calculated",
+       "monthly_usd": "5.00",
+       "one_time_usd": null,
+       "commitment_months": null,
+       "in_run_rate": true,
+       "compute": false,
+       "grows_with_storage": false,
+       "rate_ids": [
+        "verified_public:us-west-2:3MQHJKUUZSKTF82F:throughput"
+       ],
+       "formula": "(250 - baseline 125 [aws-gp3-throughput-1]) x 1 x 0.0400000000",
+       "reason_unknown": null
+      },
+      {
+       "category": "network",
+       "description": "internet egress 2000 GiB/month from us-east-1",
+       "status": "calculated",
+       "monthly_usd": "180.00",
+       "one_time_usd": null,
+       "commitment_months": null,
+       "in_run_rate": true,
+       "compute": false,
+       "grows_with_storage": false,
+       "rate_ids": [
+        "verified_public:us-east-1:HQEH3ZWJVT46JHRG:egress:0",
+        "verified_public:us-east-1:HQEH3ZWJVT46JHRG:egress:10240",
+        "verified_public:us-east-1:HQEH3ZWJVT46JHRG:egress:51200",
+        "verified_public:us-east-1:HQEH3ZWJVT46JHRG:egress:153600"
+       ],
+       "formula": "tiered egress price for 2000 GiB (free tier not applied)",
+       "reason_unknown": null
+      },
+      {
+       "category": "licensing",
+       "description": "operating system licence",
+       "status": "calculated",
+       "monthly_usd": "0.00",
+       "one_time_usd": null,
+       "commitment_months": null,
+       "in_run_rate": true,
+       "compute": false,
+       "grows_with_storage": false,
+       "rate_ids": [],
+       "formula": "0: Linux 'No License required' price rows",
+       "reason_unknown": null
+      },
+      {
+       "category": "operations",
+       "description": "operations, monitoring and support labour",
+       "status": "unknown",
+       "monthly_usd": null,
+       "one_time_usd": null,
+       "commitment_months": null,
+       "in_run_rate": false,
+       "compute": false,
+       "grows_with_storage": false,
+       "rate_ids": [],
+       "formula": "not calculable",
+       "reason_unknown": "no evidence or input for operating costs in R2"
+      },
+      {
+       "category": "migration",
+       "description": "migration effort and cut-over",
+       "status": "unknown",
+       "monthly_usd": null,
+       "one_time_usd": null,
+       "commitment_months": null,
+       "in_run_rate": false,
+       "compute": false,
+       "grows_with_storage": false,
+       "rate_ids": [],
+       "formula": "not calculable",
+       "reason_unknown": "migration effort is not estimated in R2"
+      }
+     ],
+     "terms": [
+      {
+       "term_months": 36,
+       "known_total_usd": "107758.29",
+       "amortized_known_total_usd": "107758.29",
+       "by_category_usd": {
+        "backup": "17842.18",
+        "compute": "9154.90",
+        "dr": "49968.26",
+        "licensing": "0.00",
+        "network": "6480.00",
+        "storage": "23592.96",
+        "storage_performance": "720.00"
+       },
+       "unknown_items": [
+        "operations, monitoring and support labour",
+        "migration effort and cut-over"
+       ],
+       "committed_beyond_term_usd": "0.00"
+      },
+      {
+       "term_months": 60,
+       "known_total_usd": "179487.93",
+       "amortized_known_total_usd": "179487.93",
+       "by_category_usd": {
+        "backup": "29736.96",
+        "compute": "15258.17",
+        "dr": "83171.20",
+        "licensing": "0.00",
+        "network": "10800.00",
+        "storage": "39321.60",
+        "storage_performance": "1200.00"
+       },
+       "unknown_items": [
+        "operations, monitoring and support labour",
+        "migration effort and cut-over"
+       ],
+       "committed_beyond_term_usd": "3051.63"
+      }
+     ],
+     "annual_storage_growth": "0",
+     "assumptions": [
+      "730 hours per month; AWS Price List 'GB' billing units treated as GiB (2^30 bytes)",
+      "annual storage growth 0% (compounded yearly)",
+      "daily changed data 3.00% of data per day",
+      "incremental snapshot retention 7 days",
+      "workload network_traffic_gib_per_month treated as internet egress; free tier not applied",
+      "budget compared per the workload's budget_period and budget_cost_view (default: monthly, amortized); operations and migration excluded",
+      "Linux/UNIX price-list rows with 'No License required' (OS licence included in the hourly rate)"
+     ]
+    },
+    "constraints": [
+     {
+      "constraint": "vcpu >= 16 vCPU",
+      "category": "capacity",
+      "hard": true,
+      "status": "pass",
+      "detail": "provisioned 16 vCPU",
+      "evidence_ids": []
+     },
+     {
+      "constraint": "memory >= 64 GiB",
+      "category": "capacity",
+      "hard": true,
+      "status": "pass",
+      "detail": "provisioned 64 GiB",
+      "evidence_ids": []
+     },
+     {
+      "constraint": "storage >= 8192 GiB",
+      "category": "capacity",
+      "hard": true,
+      "status": "pass",
+      "detail": "provisioned 8192 GiB",
+      "evidence_ids": []
+     },
+     {
+      "constraint": "volume_iops >= 6000 IOPS",
+      "category": "performance",
+      "hard": true,
+      "status": "pass",
+      "detail": "provisioned 6000 IOPS",
+      "evidence_ids": []
+     },
+     {
+      "constraint": "volume_throughput >= 250 MiB/s",
+      "category": "performance",
+      "hard": true,
+      "status": "pass",
+      "detail": "provisioned 250 MiB/s",
+      "evidence_ids": []
+     },
+     {
+      "constraint": "instance_ebs_throughput >= 250 MiB/s",
+      "category": "performance",
+      "hard": true,
+      "status": "unknown",
+      "detail": "instance EBS bandwidth is published only as a burst ('Up to') value; sustained bandwidth is not evidenced",
+      "evidence_ids": []
+     },
+     {
+      "constraint": "gp3 volume size >= minimum",
+      "category": "limit",
+      "hard": true,
+      "status": "pass",
+      "detail": "value 8192 vs evidenced limit 1 GiB",
+      "evidence_ids": [
+       "aws-gp3-limits-1"
+      ]
+     },
+     {
+      "constraint": "gp3 volume size <= maximum",
+      "category": "limit",
+      "hard": true,
+      "status": "pass",
+      "detail": "value 8192 vs evidenced limit 65536 GiB",
+      "evidence_ids": [
+       "aws-gp3-limits-1"
+      ]
+     },
+     {
+      "constraint": "gp3 IOPS per volume <= maximum",
+      "category": "limit",
+      "hard": true,
+      "status": "pass",
+      "detail": "value 6000 vs evidenced limit 80000 IOPS",
+      "evidence_ids": [
+       "aws-gp3-iops-1"
+      ]
+     },
+     {
+      "constraint": "gp3 IOPS <= IOPS-per-GiB ratio x size",
+      "category": "limit",
+      "hard": true,
+      "status": "pass",
+      "detail": "value 6000 vs evidenced limit 4096000 IOPS",
+      "evidence_ids": [
+       "aws-gp3-iops-1"
+      ]
+     },
+     {
+      "constraint": "gp3 throughput per volume <= maximum",
+      "category": "limit",
+      "hard": true,
+      "status": "pass",
+      "detail": "value 250 vs evidenced limit 2000 MiB/s",
+      "evidence_ids": [
+       "aws-gp3-throughput-1"
+      ]
+     },
+     {
+      "constraint": "gp3 throughput <= MiB/s-per-IOPS ratio x IOPS",
+      "category": "limit",
+      "hard": true,
+      "status": "pass",
+      "detail": "value 250 vs evidenced limit 1500.00 MiB/s",
+      "evidence_ids": [
+       "aws-gp3-throughput-1"
+      ]
+     },
+     {
+      "constraint": "region us-east-1 in allowed regions",
+      "category": "region",
+      "hard": true,
+      "status": "pass",
+      "detail": "allowed regions: ['us-east-1', 'us-west-2']",
+      "evidence_ids": []
+     },
+     {
+      "constraint": "region us-west-2 in allowed regions",
+      "category": "region",
+      "hard": true,
+      "status": "pass",
+      "detail": "allowed regions: ['us-east-1', 'us-west-2']",
+      "evidence_ids": []
+     },
+     {
+      "constraint": "data sovereignty in ['US']",
+      "category": "compliance",
+      "hard": true,
+      "status": "pass",
+      "detail": "all data regions within ['US']",
+      "evidence_ids": []
+     },
+     {
+      "constraint": "US data residency",
+      "category": "compliance",
+      "hard": true,
+      "status": "pass",
+      "detail": "all data regions ['us-east-1', 'us-west-2'] are in US",
+      "evidence_ids": []
+     },
+     {
+      "constraint": "RTO <= 4 hours",
+      "category": "recovery",
+      "hard": true,
+      "status": "unknown",
+      "detail": "no evidenced RTO for this topology (EBS snapshots every 1 h; snapshot completion time is not evidenced; warm standby in us-west-2 with asynchronous replication; replication lag is not evidenced)",
+      "evidence_ids": []
+     },
+     {
+      "constraint": "RPO <= 1 hour",
+      "category": "recovery",
+      "hard": true,
+      "status": "pass",
+      "detail": "design RPO 1 h vs required 1 h (EBS snapshots every 1 h; snapshot completion time is not evidenced; warm standby in us-west-2 with asynchronous replication; replication lag is not evidenced)",
+      "evidence_ids": []
+     },
+     {
+      "constraint": "availability >= 99.9%",
+      "category": "availability",
+      "hard": true,
+      "status": "unknown",
+      "detail": "no SLA or availability evidence in the evidence corpus",
+      "evidence_ids": []
+     },
+     {
+      "constraint": "latency <= 20 ms",
+      "category": "latency",
+      "hard": true,
+      "status": "unknown",
+      "detail": "no latency measurement or benchmark evidence for this configuration",
+      "evidence_ids": []
+     },
+     {
+      "constraint": "monthly budget (amortized) <= 3500.00 USD",
+      "category": "budget",
+      "hard": true,
+      "status": "pass",
+      "detail": "monthly run-rate, upfront fees amortized over their commitment 2988.73 USD is within the budget",
+      "evidence_ids": []
+     }
+    ],
+    "objectives": {
+     "known_tco_term_usd": "107758.29",
+     "monthly_run_rate_known_usd": "2988.73",
+     "min_performance_ratio": "1",
+     "resilience_rank": "4",
+     "hard_constraints_passed": "17",
+     "hard_constraints_total": "21",
+     "migration_feasibility": "80",
+     "unknown_cost_items": "2",
+     "evidence_coverage": "0.8095"
+    },
+    "scores": {
+     "tco": "63.86",
+     "performance": "0.00",
+     "resilience": "100.00",
+     "compliance": "80.95",
+     "migration": "80.00"
+    },
+    "weighted_score": "59.30",
+    "status": "conditional",
+    "commitment_dependency": null,
+    "origin": "search"
+   }
+  ],
+  "evaluated_count": 30,
+  "pareto_front": [
+   "cost-1.1.1",
+   "cost-1.3.1",
+   "performance-1.2.2",
+   "balanced-resilience-1.2.1",
+   "balanced-resilience-1.3.1"
+  ],
+  "ranking": [
+   "performance-1.2.2",
+   "balanced-resilience-1.2.1",
+   "cost-1.1.1"
+  ],
+  "profiles_without_feasible": [],
+  "open_issues": [],
+  "counters": {
+   "evaluations": 30.0,
+   "cost_units": 90.0,
+   "elapsed_seconds": 0.132,
+   "max_depth_reached": 3.0,
+   "budget_bound_tco_calls": 2.0
+  },
+  "evidence_ids_used": [
+   "aws-gp3-iops-1",
+   "aws-gp3-limits-1",
+   "aws-gp3-throughput-1",
+   "aws-io2-contrast-1"
+  ],
+  "branch_record_ids": [
+   "v1:r0:cost-1",
+   "v1:r0:performance-1",
+   "v1:r0:balanced-resilience-1",
+   "v1:r0:cost-1.1",
+   "v1:r0:cost-1.2",
+   "v1:r0:cost-1.3",
+   "v1:r0:performance-1.1",
+   "v1:r0:performance-1.2",
+   "v1:r0:performance-1.3",
+   "v1:r0:balanced-resilience-1.1",
+   "v1:r0:balanced-resilience-1.2",
+   "v1:r0:balanced-resilience-1.3",
+   "v1:r0:cost-1.1.1",
+   "v1:r0:cost-1.1.2",
+   "v1:r0:cost-1.1.3",
+   "v1:r0:cost-1.3.1",
+   "v1:r0:cost-1.3.2",
+   "v1:r0:cost-1.3.3",
+   "v1:r0:performance-1.2.1",
+   "v1:r0:performance-1.2.2",
+   "v1:r0:performance-1.2.3",
+   "v1:r0:performance-1.3.1",
+   "v1:r0:performance-1.3.2",
+   "v1:r0:performance-1.3.3",
+   "v1:r0:balanced-resilience-1.2.1",
+   "v1:r0:balanced-resilience-1.2.2",
+   "v1:r0:balanced-resilience-1.2.3",
+   "v1:r0:balanced-resilience-1.3.1",
+   "v1:r0:balanced-resilience-1.3.2",
+   "v1:r0:balanced-resilience-1.3.3"
+  ],
+  "vendor_design": null,
+  "model_proposals": null,
+  "pareto_records": [
+   {
+    "candidate_id": "cost-1.1.1",
+    "objective_profile": "cost",
+    "origin": "search",
+    "status": "conditional",
+    "displayed": true,
+    "configuration": {
+     "region": "us-east-1",
+     "compute": {
+      "spec": {
+       "instance_type": "m6i.4xlarge",
+       "vcpu": 16,
+       "memory_gib": "64",
+       "gpu_count": 0,
+       "gpu_memory_gib_per_gpu": null,
+       "ebs_bandwidth_mbps": "10000",
+       "ebs_bandwidth_burst_only": true,
+       "spec_source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/current/us-east-1/index.csv (SKU RXNCKVEZBNE693G4)"
+      },
+      "instance_count": 1,
+      "purchase_option": "reserved_3yr_all_upfront"
+     },
+     "storage": {
+      "volume_type": "gp3",
+      "volume_count": 1,
+      "size_gib_per_volume": 8192,
+      "provisioned_iops_per_volume": 6000,
+      "provisioned_throughput_mib_s_per_volume": 250
+     },
+     "resilience": {
+      "pattern": "single_az",
+      "primary_region": "us-east-1",
+      "dr_region": null,
+      "standby_compute_fraction": "0",
+      "snapshot_interval_hours": "1",
+      "design_rpo_hours": "1",
+      "design_rto_hours": null,
+      "notes": [
+       "EBS snapshots every 1 h; snapshot completion time is not evidenced"
+      ]
+     }
+    },
+    "monthly_run_rate_known_usd": "1572.31",
+    "weighted_score": "57.00"
+   },
+   {
+    "candidate_id": "cost-1.3.1",
+    "objective_profile": "cost",
+    "origin": "search",
+    "status": "conditional",
+    "displayed": false,
+    "configuration": {
+     "region": "us-west-2",
+     "compute": {
+      "spec": {
+       "instance_type": "m6i.4xlarge",
+       "vcpu": 16,
+       "memory_gib": "64",
+       "gpu_count": 0,
+       "gpu_memory_gib_per_gpu": null,
+       "ebs_bandwidth_mbps": "10000",
+       "ebs_bandwidth_burst_only": true,
+       "spec_source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/current/us-west-2/index.csv (SKU RN79269VZGEGXY89)"
+      },
+      "instance_count": 1,
+      "purchase_option": "reserved_3yr_all_upfront"
+     },
+     "storage": {
+      "volume_type": "gp3",
+      "volume_count": 1,
+      "size_gib_per_volume": 8192,
+      "provisioned_iops_per_volume": 6000,
+      "provisioned_throughput_mib_s_per_volume": 250
+     },
+     "resilience": {
+      "pattern": "single_az",
+      "primary_region": "us-west-2",
+      "dr_region": null,
+      "standby_compute_fraction": "0",
+      "snapshot_interval_hours": "1",
+      "design_rpo_hours": "1",
+      "design_rto_hours": null,
+      "notes": [
+       "EBS snapshots every 1 h; snapshot completion time is not evidenced"
+      ]
+     }
+    },
+    "monthly_run_rate_known_usd": "1572.31",
+    "weighted_score": "57.00"
+   },
+   {
+    "candidate_id": "performance-1.2.2",
+    "objective_profile": "performance",
+    "origin": "search",
+    "status": "conditional",
+    "displayed": true,
+    "configuration": {
+     "region": "us-east-1",
+     "compute": {
+      "spec": {
+       "instance_type": "c6i.8xlarge",
+       "vcpu": 32,
+       "memory_gib": "64",
+       "gpu_count": 0,
+       "gpu_memory_gib_per_gpu": null,
+       "ebs_bandwidth_mbps": "10000",
+       "ebs_bandwidth_burst_only": false,
+       "spec_source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/current/us-east-1/index.csv (SKU 64272PWRRRVEB4CX)"
+      },
+      "instance_count": 1,
+      "purchase_option": "reserved_3yr_no_upfront"
+     },
+     "storage": {
+      "volume_type": "gp3",
+      "volume_count": 1,
+      "size_gib_per_volume": 8192,
+      "provisioned_iops_per_volume": 9000,
+      "provisioned_throughput_mib_s_per_volume": 375
+     },
+     "resilience": {
+      "pattern": "single_az",
+      "primary_region": "us-east-1",
+      "dr_region": null,
+      "standby_compute_fraction": "0",
+      "snapshot_interval_hours": "1",
+      "design_rpo_hours": "1",
+      "design_rto_hours": null,
+      "notes": [
+       "EBS snapshots every 1 h; snapshot completion time is not evidenced"
+      ]
+     }
+    },
+    "monthly_run_rate_known_usd": "1808.06",
+    "weighted_score": "82.75"
+   },
+   {
+    "candidate_id": "balanced-resilience-1.2.1",
+    "objective_profile": "balanced-resilience",
+    "origin": "search",
+    "status": "conditional",
+    "displayed": true,
+    "configuration": {
+     "region": "us-east-1",
+     "compute": {
+      "spec": {
+       "instance_type": "m6i.4xlarge",
+       "vcpu": 16,
+       "memory_gib": "64",
+       "gpu_count": 0,
+       "gpu_memory_gib_per_gpu": null,
+       "ebs_bandwidth_mbps": "10000",
+       "ebs_bandwidth_burst_only": true,
+       "spec_source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/current/us-east-1/index.csv (SKU RXNCKVEZBNE693G4)"
+      },
+      "instance_count": 1,
+      "purchase_option": "reserved_3yr_no_upfront"
+     },
+     "storage": {
+      "volume_type": "gp3",
+      "volume_count": 1,
+      "size_gib_per_volume": 8192,
+      "provisioned_iops_per_volume": 6000,
+      "provisioned_throughput_mib_s_per_volume": 250
+     },
+     "resilience": {
+      "pattern": "cross_region_warm_standby",
+      "primary_region": "us-east-1",
+      "dr_region": "us-west-2",
+      "standby_compute_fraction": "0.5",
+      "snapshot_interval_hours": "1",
+      "design_rpo_hours": "1",
+      "design_rto_hours": null,
+      "notes": [
+       "EBS snapshots every 1 h; snapshot completion time is not evidenced",
+       "warm standby in us-west-2 with asynchronous replication; replication lag is not evidenced"
+      ]
+     }
+    },
+    "monthly_run_rate_known_usd": "2988.73",
+    "weighted_score": "59.30"
+   },
+   {
+    "candidate_id": "balanced-resilience-1.3.1",
+    "objective_profile": "balanced-resilience",
+    "origin": "search",
+    "status": "conditional",
+    "displayed": false,
+    "configuration": {
+     "region": "us-east-1",
+     "compute": {
+      "spec": {
+       "instance_type": "m6i.4xlarge",
+       "vcpu": 16,
+       "memory_gib": "64",
+       "gpu_count": 0,
+       "gpu_memory_gib_per_gpu": null,
+       "ebs_bandwidth_mbps": "10000",
+       "ebs_bandwidth_burst_only": true,
+       "spec_source": "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/current/us-east-1/index.csv (SKU RXNCKVEZBNE693G4)"
+      },
+      "instance_count": 1,
+      "purchase_option": "reserved_3yr_no_upfront"
+     },
+     "storage": {
+      "volume_type": "gp3",
+      "volume_count": 1,
+      "size_gib_per_volume": 8192,
+      "provisioned_iops_per_volume": 7500,
+      "provisioned_throughput_mib_s_per_volume": 313
+     },
+     "resilience": {
+      "pattern": "multi_az",
+      "primary_region": "us-east-1",
+      "dr_region": null,
+      "standby_compute_fraction": "0",
+      "snapshot_interval_hours": "1",
+      "design_rpo_hours": "1",
+      "design_rto_hours": null,
+      "notes": [
+       "EBS snapshots every 1 h; snapshot completion time is not evidenced",
+       "standby instance and replica volume in a second Availability Zone"
+      ]
+     }
+    },
+    "monthly_run_rate_known_usd": "2702.44",
+    "weighted_score": "55.22"
+   }
+  ]
+ },
+ "financial": [
+  {
+   "candidate_id": "cost-1.1.1",
+   "revision": 0,
+   "tco": {
+    "pricing_bases": [
+     "verified_public"
+    ],
+    "monthly_run_rate_known_usd": "1572.31",
+    "month_one_cash_known_usd": "9318.98",
+    "upfront_commitment_usd": "7968.00",
+    "run_rate_unknown_items": [],
+    "lines": [
+     {
+      "category": "compute",
+      "description": "primary compute: 1 x m6i.4xlarge (reserved_3yr_all_upfront) in us-east-1",
+      "status": "calculated",
+      "monthly_usd": "0.00",
+      "one_time_usd": null,
+      "commitment_months": 36,
+      "in_run_rate": true,
+      "compute": true,
+      "grows_with_storage": false,
+      "rate_ids": [
+       "verified_public:us-east-1:RXNCKVEZBNE693G4:reserved_3yr_all_upfront:hourly"
+      ],
+      "formula": "1 x 0E-10 USD/h x 730 h",
+      "reason_unknown": null
+     },
+     {
+      "category": "compute",
+      "description": "primary compute: upfront fee, 1 x m6i.4xlarge (reserved_3yr_all_upfront)",
+      "status": "calculated",
+      "monthly_usd": null,
+      "one_time_usd": "7968.00",
+      "commitment_months": 36,
+      "in_run_rate": true,
+      "compute": true,
+      "grows_with_storage": false,
+      "rate_ids": [
+       "verified_public:us-east-1:RXNCKVEZBNE693G4:reserved_3yr_all_upfront:upfront"
+      ],
+      "formula": "1 x 7968 USD per 36-month commitment",
+      "reason_unknown": null
+     },
+     {
+      "category": "storage",
+      "description": "primary: gp3 storage 1 x 8192 GiB in us-east-1",
+      "status": "calculated",
+      "monthly_usd": "655.36",
+      "one_time_usd": null,
+      "commitment_months": null,
+      "in_run_rate": true,
+      "compute": false,
+      "grows_with_storage": true,
+      "rate_ids": [
+       "verified_public:us-east-1:JG3KUJMBRGHV3N8G:storage"
+      ],
+      "formula": "max(provisioned 8192 GiB, grown data) x 0.0800000000 USD/GiB-month",
+      "reason_unknown": null
+     },
+     {
+      "category": "storage_performance",
+      "description": "primary: gp3 IOPS above baseline (3000 per volume x 1)",
+      "status": "calculated",
+      "monthly_usd": "15.00",
+      "one_time_usd": null,
+      "commitment_months": null,
+      "in_run_rate": true,
+      "compute": false,
+      "grows_with_storage": false,
+      "rate_ids": [
+       "verified_public:us-east-1:7Q58NR58VQEASA4W:iops"
+      ],
+      "formula": "(6000 - baseline 3000 [aws-gp3-iops-1]) x 1 x 0.0050000000",
+      "reason_unknown": null
+     },
+     {
+      "category": "storage_performance",
+      "description": "primary: gp3 throughput MiB/s above baseline (125 per volume x 1)",
+      "status": "calculated",
+      "monthly_usd": "5.00",
+      "one_time_usd": null,
+      "commitment_months": null,
+      "in_run_rate": true,
+      "compute": false,
+      "grows_with_storage": false,
+      "rate_ids": [
+       "verified_public:us-east-1:SQUFRQX4K92S4SBB:throughput"
+      ],
+      "formula": "(250 - baseline 125 [aws-gp3-throughput-1]) x 1 x 0.0400000000",
+      "reason_unknown": null
+     },
+     {
+      "category": "backup",
+      "description": "EBS snapshot baseline (full copy of data) in us-east-1",
+      "status": "calculated",
+      "monthly_usd": "409.60",
+      "one_time_usd": null,
+      "commitment_months": null,
+      "in_run_rate": true,
+      "compute": false,
+      "grows_with_storage": true,
+      "rate_ids": [
+       "verified_public:us-east-1:7U7TWP44UP36AT3R:snapshot"
+      ],
+      "formula": "grown data GiB x 0.0500000000 USD/GiB-month",
+      "reason_unknown": null
+     },
+     {
+      "category": "backup",
+      "description": "incremental snapshot storage (7-day retention)",
+      "status": "calculated",
+      "monthly_usd": "86.02",
+      "one_time_usd": null,
+      "commitment_months": null,
+      "in_run_rate": true,
+      "compute": false,
+      "grows_with_storage": true,
+      "rate_ids": [
+       "verified_public:us-east-1:7U7TWP44UP36AT3R:snapshot"
+      ],
+      "formula": "grown data x 0.03 x 7 days x 0.0500000000",
+      "reason_unknown": null
+     },
+     {
+      "category": "network",
+      "description": "internet egress 2000 GiB/month from us-east-1",
+      "status": "calculated",
+      "monthly_usd": "180.00",
+      "one_time_usd": null,
+      "commitment_months": null,
+      "in_run_rate": true,
+      "compute": false,
+      "grows_with_storage": false,
+      "rate_ids": [
+       "verified_public:us-east-1:HQEH3ZWJVT46JHRG:egress:0",
+       "verified_public:us-east-1:HQEH3ZWJVT46JHRG:egress:10240",
+       "verified_public:us-east-1:HQEH3ZWJVT46JHRG:egress:51200",
+       "verified_public:us-east-1:HQEH3ZWJVT46JHRG:egress:153600"
+      ],
+      "formula": "tiered egress price for 2000 GiB (free tier not applied)",
+      "reason_unknown": null
+     },
+     {
+      "category": "licensing",
+      "description": "operating system licence",
+      "status": "calculated",
+      "monthly_usd": "0.00",
+      "one_time_usd": null,
+      "commitment_months": null,
+      "in_run_rate": true,
+      "compute": false,
+      "grows_with_storage": false,
+      "rate_ids": [],
+      "formula": "0: Linux 'No License required' price rows",
+      "reason_unknown": null
+     },
+     {
+      "category": "operations",
+      "description": "operations, monitoring and support labour",
+      "status": "unknown",
+      "monthly_usd": null,
+      "one_time_usd": null,
+      "commitment_months": null,
+      "in_run_rate": false,
+      "compute": false,
+      "grows_with_storage": false,
+      "rate_ids": [],
+      "formula": "not calculable",
+      "reason_unknown": "no evidence or input for operating costs in R2"
+     },
+     {
+      "category": "migration",
+      "description": "migration effort and cut-over",
+      "status": "unknown",
+      "monthly_usd": null,
+      "one_time_usd": null,
+      "commitment_months": null,
+      "in_run_rate": false,
+      "compute": false,
+      "grows_with_storage": false,
+      "rate_ids": [],
+      "formula": "not calculable",
+      "reason_unknown": "migration effort is not estimated in R2"
+     }
+    ],
+    "terms": [
+     {
+      "term_months": 36,
+      "known_total_usd": "56603.14",
+      "amortized_known_total_usd": "56603.14",
+      "by_category_usd": {
+       "backup": "17842.18",
+       "compute": "7968.00",
+       "licensing": "0.00",
+       "network": "6480.00",
+       "storage": "23592.96",
+       "storage_performance": "720.00"
+      },
+      "unknown_items": [
+       "operations, monitoring and support labour",
+       "migration effort and cut-over"
+      ],
+      "committed_beyond_term_usd": "0.00"
+     },
+     {
+      "term_months": 60,
+      "known_total_usd": "96994.56",
+      "amortized_known_total_usd": "94338.56",
+      "by_category_usd": {
+       "backup": "29736.96",
+       "compute": "15936.00",
+       "licensing": "0.00",
+       "network": "10800.00",
+       "storage": "39321.60",
+       "storage_performance": "1200.00"
+      },
+      "unknown_items": [
+       "operations, monitoring and support labour",
+       "migration effort and cut-over"
+      ],
+      "committed_beyond_term_usd": "0.00"
+     }
+    ],
+    "annual_storage_growth": "0",
+    "assumptions": [
+     "730 hours per month; AWS Price List 'GB' billing units treated as GiB (2^30 bytes)",
+     "annual storage growth 0% (compounded yearly)",
+     "daily changed data 3.00% of data per day",
+     "incremental snapshot retention 7 days",
+     "workload network_traffic_gib_per_month treated as internet egress; free tier not applied",
+     "budget compared per the workload's budget_period and budget_cost_view (default: monthly, amortized); operations and migration excluded",
+     "Linux/UNIX price-list rows with 'No License required' (OS licence included in the hourly rate)"
+    ]
+   },
+   "capacity": [
+    {
+     "dimension": "vcpu",
+     "unit": "vCPU",
+     "required": "16",
+     "provisioned": "16"
+    },
+    {
+     "dimension": "memory",
+     "unit": "GiB",
+     "required": "64",
+     "provisioned": "64"
+    },
+    {
+     "dimension": "storage",
+     "unit": "GiB",
+     "required": "8192",
+     "provisioned": "8192"
+    },
+    {
+     "dimension": "volume_iops",
+     "unit": "IOPS",
+     "required": "6000",
+     "provisioned": "6000"
+    },
+    {
+     "dimension": "volume_throughput",
+     "unit": "MiB/s",
+     "required": "250",
+     "provisioned": "250"
+    },
+    {
+     "dimension": "instance_ebs_throughput",
+     "unit": "MiB/s",
+     "required": "250",
+     "provisioned": null
+    }
+   ],
+   "monthly_run_rate_known_usd": "1572.31",
+   "term_known_usd": {
+    "36": "56603.14",
+    "60": "96994.56"
+   },
+   "unknown_cost_items": [
+    "operations, monitoring and support labour",
+    "migration effort and cut-over"
+   ],
+   "rate_ids": [
+    "verified_public:us-east-1:7Q58NR58VQEASA4W:iops",
+    "verified_public:us-east-1:7U7TWP44UP36AT3R:snapshot",
+    "verified_public:us-east-1:HQEH3ZWJVT46JHRG:egress:0",
+    "verified_public:us-east-1:HQEH3ZWJVT46JHRG:egress:10240",
+    "verified_public:us-east-1:HQEH3ZWJVT46JHRG:egress:153600",
+    "verified_public:us-east-1:HQEH3ZWJVT46JHRG:egress:51200",
+    "verified_public:us-east-1:JG3KUJMBRGHV3N8G:storage",
+    "verified_public:us-east-1:RXNCKVEZBNE693G4:reserved_3yr_all_upfront:hourly",
+    "verified_public:us-east-1:RXNCKVEZBNE693G4:reserved_3yr_all_upfront:upfront",
+    "verified_public:us-east-1:SQUFRQX4K92S4SBB:throughput"
+   ],
+   "matches_search_tco": true,
+   "notes": []
+  },
+  {
+   "candidate_id": "performance-1.2.2",
+   "revision": 0,
+   "tco": {
+    "pricing_bases": [
+     "verified_public"
+    ],
+    "monthly_run_rate_known_usd": "1808.06",
+    "month_one_cash_known_usd": "1808.06",
+    "upfront_commitment_usd": "0.00",
+    "run_rate_unknown_items": [],
+    "lines": [
+     {
+      "category": "compute",
+      "description": "primary compute: 1 x c6i.8xlarge (reserved_3yr_no_upfront) in us-east-1",
+      "status": "calculated",
+      "monthly_usd": "437.09",
+      "one_time_usd": null,
+      "commitment_months": 36,
+      "in_run_rate": true,
+      "compute": true,
+      "grows_with_storage": false,
+      "rate_ids": [
+       "verified_public:us-east-1:64272PWRRRVEB4CX:reserved_3yr_no_upfront:hourly"
+      ],
+      "formula": "1 x 0.5987500000 USD/h x 730 h",
+      "reason_unknown": null
+     },
+     {
+      "category": "storage",
+      "description": "primary: gp3 storage 1 x 8192 GiB in us-east-1",
+      "status": "calculated",
+      "monthly_usd": "655.36",
+      "one_time_usd": null,
+      "commitment_months": null,
+      "in_run_rate": true,
+      "compute": false,
+      "grows_with_storage": true,
+      "rate_ids": [
+       "verified_public:us-east-1:JG3KUJMBRGHV3N8G:storage"
+      ],
+      "formula": "max(provisioned 8192 GiB, grown data) x 0.0800000000 USD/GiB-month",
+      "reason_unknown": null
+     },
+     {
+      "category": "storage_performance",
+      "description": "primary: gp3 IOPS above baseline (6000 per volume x 1)",
+      "status": "calculated",
+      "monthly_usd": "30.00",
+      "one_time_usd": null,
+      "commitment_months": null,
+      "in_run_rate": true,
+      "compute": false,
+      "grows_with_storage": false,
+      "rate_ids": [
+       "verified_public:us-east-1:7Q58NR58VQEASA4W:iops"
+      ],
+      "formula": "(9000 - baseline 3000 [aws-gp3-iops-1]) x 1 x 0.0050000000",
+      "reason_unknown": null
+     },
+     {
+      "category": "storage_performance",
+      "description": "primary: gp3 throughput MiB/s above baseline (250 per volume x 1)",
+      "status": "calculated",
+      "monthly_usd": "10.00",
+      "one_time_usd": null,
+      "commitment_months": null,
+      "in_run_rate": true,
+      "compute": false,
+      "grows_with_storage": false,
+      "rate_ids": [
+       "verified_public:us-east-1:SQUFRQX4K92S4SBB:throughput"
+      ],
+      "formula": "(375 - baseline 125 [aws-gp3-throughput-1]) x 1 x 0.0400000000",
+      "reason_unknown": null
+     },
+     {
+      "category": "backup",
+      "description": "EBS snapshot baseline (full copy of data) in us-east-1",
+      "status": "calculated",
+      "monthly_usd": "409.60",
+      "one_time_usd": null,
+      "commitment_months": null,
+      "in_run_rate": true,
+      "compute": false,
+      "grows_with_storage": true,
+      "rate_ids": [
+       "verified_public:us-east-1:7U7TWP44UP36AT3R:snapshot"
+      ],
+      "formula": "grown data GiB x 0.0500000000 USD/GiB-month",
+      "reason_unknown": null
+     },
+     {
+      "category": "backup",
+      "description": "incremental snapshot storage (7-day retention)",
+      "status": "calculated",
+      "monthly_usd": "86.02",
+      "one_time_usd": null,
+      "commitment_months": null,
+      "in_run_rate": true,
+      "compute": false,
+      "grows_with_storage": true,
+      "rate_ids": [
+       "verified_public:us-east-1:7U7TWP44UP36AT3R:snapshot"
+      ],
+      "formula": "grown data x 0.03 x 7 days x 0.0500000000",
+      "reason_unknown": null
+     },
+     {
+      "category": "network",
+      "description": "internet egress 2000 GiB/month from us-east-1",
+      "status": "calculated",
+      "monthly_usd": "180.00",
+      "one_time_usd": null,
+      "commitment_months": null,
+      "in_run_rate": true,
+      "compute": false,
+      "grows_with_storage": false,
+      "rate_ids": [
+       "verified_public:us-east-1:HQEH3ZWJVT46JHRG:egress:0",
+       "verified_public:us-east-1:HQEH3ZWJVT46JHRG:egress:10240",
+       "verified_public:us-east-1:HQEH3ZWJVT46JHRG:egress:51200",
+       "verified_public:us-east-1:HQEH3ZWJVT46JHRG:egress:153600"
+      ],
+      "formula": "tiered egress price for 2000 GiB (free tier not applied)",
+      "reason_unknown": null
+     },
+     {
+      "category": "licensing",
+      "description": "operating system licence",
+      "status": "calculated",
+      "monthly_usd": "0.00",
+      "one_time_usd": null,
+      "commitment_months": null,
+      "in_run_rate": true,
+      "compute": false,
+      "grows_with_storage": false,
+      "rate_ids": [],
+      "formula": "0: Linux 'No License required' price rows",
+      "reason_unknown": null
+     },
+     {
+      "category": "operations",
+      "description": "operations, monitoring and support labour",
+      "status": "unknown",
+      "monthly_usd": null,
+      "one_time_usd": null,
+      "commitment_months": null,
+      "in_run_rate": false,
+      "compute": false,
+      "grows_with_storage": false,
+      "rate_ids": [],
+      "formula": "not calculable",
+      "reason_unknown": "no evidence or input for operating costs in R2"
+     },
+     {
+      "category": "migration",
+      "description": "migration effort and cut-over",
+      "status": "unknown",
+      "monthly_usd": null,
+      "one_time_usd": null,
+      "commitment_months": null,
+      "in_run_rate": false,
+      "compute": false,
+      "grows_with_storage": false,
+      "rate_ids": [],
+      "formula": "not calculable",
+      "reason_unknown": "migration effort is not estimated in R2"
+     }
+    ],
+    "terms": [
+     {
+      "term_months": 36,
+      "known_total_usd": "65090.29",
+      "amortized_known_total_usd": "65090.29",
+      "by_category_usd": {
+       "backup": "17842.18",
+       "compute": "15735.15",
+       "licensing": "0.00",
+       "network": "6480.00",
+       "storage": "23592.96",
+       "storage_performance": "1440.00"
+      },
+      "unknown_items": [
+       "operations, monitoring and support labour",
+       "migration effort and cut-over"
+      ],
+      "committed_beyond_term_usd": "0.00"
+     },
+     {
+      "term_months": 60,
+      "known_total_usd": "108483.81",
+      "amortized_known_total_usd": "108483.81",
+      "by_category_usd": {
+       "backup": "29736.96",
+       "compute": "26225.25",
+       "licensing": "0.00",
+       "network": "10800.00",
+       "storage": "39321.60",
+       "storage_performance": "2400.00"
+      },
+      "unknown_items": [
+       "operations, monitoring and support labour",
+       "migration effort and cut-over"
+      ],
+      "committed_beyond_term_usd": "5245.05"
+     }
+    ],
+    "annual_storage_growth": "0",
+    "assumptions": [
+     "730 hours per month; AWS Price List 'GB' billing units treated as GiB (2^30 bytes)",
+     "annual storage growth 0% (compounded yearly)",
+     "daily changed data 3.00% of data per day",
+     "incremental snapshot retention 7 days",
+     "workload network_traffic_gib_per_month treated as internet egress; free tier not applied",
+     "budget compared per the workload's budget_period and budget_cost_view (default: monthly, amortized); operations and migration excluded",
+     "Linux/UNIX price-list rows with 'No License required' (OS licence included in the hourly rate)"
+    ]
+   },
+   "capacity": [
+    {
+     "dimension": "vcpu",
+     "unit": "vCPU",
+     "required": "16",
+     "provisioned": "32"
+    },
+    {
+     "dimension": "memory",
+     "unit": "GiB",
+     "required": "64",
+     "provisioned": "64"
+    },
+    {
+     "dimension": "storage",
+     "unit": "GiB",
+     "required": "8192",
+     "provisioned": "8192"
+    },
+    {
+     "dimension": "volume_iops",
+     "unit": "IOPS",
+     "required": "6000",
+     "provisioned": "9000"
+    },
+    {
+     "dimension": "volume_throughput",
+     "unit": "MiB/s",
+     "required": "250",
+     "provisioned": "375"
+    },
+    {
+     "dimension": "instance_ebs_throughput",
+     "unit": "MiB/s",
+     "required": "250",
+     "provisioned": "1192.09"
+    }
+   ],
+   "monthly_run_rate_known_usd": "1808.06",
+   "term_known_usd": {
+    "36": "65090.29",
+    "60": "108483.81"
+   },
+   "unknown_cost_items": [
+    "operations, monitoring and support labour",
+    "migration effort and cut-over"
+   ],
+   "rate_ids": [
+    "verified_public:us-east-1:64272PWRRRVEB4CX:reserved_3yr_no_upfront:hourly",
+    "verified_public:us-east-1:7Q58NR58VQEASA4W:iops",
+    "verified_public:us-east-1:7U7TWP44UP36AT3R:snapshot",
+    "verified_public:us-east-1:HQEH3ZWJVT46JHRG:egress:0",
+    "verified_public:us-east-1:HQEH3ZWJVT46JHRG:egress:10240",
+    "verified_public:us-east-1:HQEH3ZWJVT46JHRG:egress:153600",
+    "verified_public:us-east-1:HQEH3ZWJVT46JHRG:egress:51200",
+    "verified_public:us-east-1:JG3KUJMBRGHV3N8G:storage",
+    "verified_public:us-east-1:SQUFRQX4K92S4SBB:throughput"
+   ],
+   "matches_search_tco": true,
+   "notes": []
+  },
+  {
+   "candidate_id": "balanced-resilience-1.2.1",
+   "revision": 0,
+   "tco": {
+    "pricing_bases": [
+     "verified_public"
+    ],
+    "monthly_run_rate_known_usd": "2988.73",
+    "month_one_cash_known_usd": "3152.57",
+    "upfront_commitment_usd": "0.00",
+    "run_rate_unknown_items": [],
+    "lines": [
+     {
+      "category": "compute",
+      "description": "primary compute: 1 x m6i.4xlarge (reserved_3yr_no_upfront) in us-east-1",
+      "status": "calculated",
+      "monthly_usd": "254.30",
+      "one_time_usd": null,
+      "commitment_months": 36,
+      "in_run_rate": true,
+      "compute": true,
+      "grows_with_storage": false,
+      "rate_ids": [
+       "verified_public:us-east-1:RXNCKVEZBNE693G4:reserved_3yr_no_upfront:hourly"
+      ],
+      "formula": "1 x 0.3483600000 USD/h x 730 h",
+      "reason_unknown": null
+     },
+     {
+      "category": "storage",
+      "description": "primary: gp3 storage 1 x 8192 GiB in us-east-1",
+      "status": "calculated",
+      "monthly_usd": "655.36",
+      "one_time_usd": null,
+      "commitment_months": null,
+      "in_run_rate": true,
+      "compute": false,
+      "grows_with_storage": true,
+      "rate_ids": [
+       "verified_public:us-east-1:JG3KUJMBRGHV3N8G:storage"
+      ],
+      "formula": "max(provisioned 8192 GiB, grown data) x 0.0800000000 USD/GiB-month",
+      "reason_unknown": null
+     },
+     {
+      "category": "storage_performance",
+      "description": "primary: gp3 IOPS above baseline (3000 per volume x 1)",
+      "status": "calculated",
+      "monthly_usd": "15.00",
+      "one_time_usd": null,
+      "commitment_months": null,
+      "in_run_rate": true,
+      "compute": false,
+      "grows_with_storage": false,
+      "rate_ids": [
+       "verified_public:us-east-1:7Q58NR58VQEASA4W:iops"
+      ],
+      "formula": "(6000 - baseline 3000 [aws-gp3-iops-1]) x 1 x 0.0050000000",
+      "reason_unknown": null
+     },
+     {
+      "category": "storage_performance",
+      "description": "primary: gp3 throughput MiB/s above baseline (125 per volume x 1)",
+      "status": "calculated",
+      "monthly_usd": "5.00",
+      "one_time_usd": null,
+      "commitment_months": null,
+      "in_run_rate": true,
+      "compute": false,
+      "grows_with_storage": false,
+      "rate_ids": [
+       "verified_public:us-east-1:SQUFRQX4K92S4SBB:throughput"
+      ],
+      "formula": "(250 - baseline 125 [aws-gp3-throughput-1]) x 1 x 0.0400000000",
+      "reason_unknown": null
+     },
+     {
+      "category": "backup",
+      "description": "EBS snapshot baseline (full copy of data) in us-east-1",
+      "status": "calculated",
+      "monthly_usd": "409.60",
+      "one_time_usd": null,
+      "commitment_months": null,
+      "in_run_rate": true,
+      "compute": false,
+      "grows_with_storage": true,
+      "rate_ids": [
+       "verified_public:us-east-1:7U7TWP44UP36AT3R:snapshot"
+      ],
+      "formula": "grown data GiB x 0.0500000000 USD/GiB-month",
+      "reason_unknown": null
+     },
+     {
+      "category": "backup",
+      "description": "incremental snapshot storage (7-day retention)",
+      "status": "calculated",
+      "monthly_usd": "86.02",
+      "one_time_usd": null,
+      "commitment_months": null,
+      "in_run_rate": true,
+      "compute": false,
+      "grows_with_storage": true,
+      "rate_ids": [
+       "verified_public:us-east-1:7U7TWP44UP36AT3R:snapshot"
+      ],
+      "formula": "grown data x 0.03 x 7 days x 0.0500000000",
+      "reason_unknown": null
+     },
+     {
+      "category": "dr",
+      "description": "initial full copy us-east-1 -> us-west-2 (one-time)",
+      "status": "calculated",
+      "monthly_usd": null,
+      "one_time_usd": "163.84",
+      "commitment_months": null,
+      "in_run_rate": false,
+      "compute": false,
+      "grows_with_storage": false,
+      "rate_ids": [
+       "verified_public:us-east-1:XGXYRYWGNXSSEUVT:interregion:us-west-2"
+      ],
+      "formula": "data GiB x 0.0200000000 USD/GiB",
+      "reason_unknown": null
+     },
+     {
+      "category": "dr",
+      "description": "ongoing change transfer us-east-1 -> us-west-2",
+      "status": "calculated",
+      "monthly_usd": "147.46",
+      "one_time_usd": null,
+      "commitment_months": null,
+      "in_run_rate": true,
+      "compute": false,
+      "grows_with_storage": true,
+      "rate_ids": [
+       "verified_public:us-east-1:XGXYRYWGNXSSEUVT:interregion:us-west-2"
+      ],
+      "formula": "changed GiB/month x 1 x 0.0200000000 USD/GiB",
+      "reason_unknown": null
+     },
+     {
+      "category": "dr",
+      "description": "warm-standby compute: 1 x m6i.4xlarge (on_demand) in us-west-2",
+      "status": "calculated",
+      "monthly_usd": "560.64",
+      "one_time_usd": null,
+      "commitment_months": null,
+      "in_run_rate": true,
+      "compute": true,
+      "grows_with_storage": false,
+      "rate_ids": [
+       "verified_public:us-west-2:RN79269VZGEGXY89:on_demand:hourly"
+      ],
+      "formula": "1 x 0.7680000000 USD/h x 730 h",
+      "reason_unknown": null
+     },
+     {
+      "category": "dr",
+      "description": "warm-standby replica in us-west-2: gp3 storage 1 x 8192 GiB in us-west-2",
+      "status": "calculated",
+      "monthly_usd": "655.36",
+      "one_time_usd": null,
+      "commitment_months": null,
+      "in_run_rate": true,
+      "compute": false,
+      "grows_with_storage": true,
+      "rate_ids": [
+       "verified_public:us-west-2:BB8UJWJ4XPFJB95G:storage"
+      ],
+      "formula": "max(provisioned 8192 GiB, grown data) x 0.0800000000 USD/GiB-month",
+      "reason_unknown": null
+     },
+     {
+      "category": "dr",
+      "description": "warm-standby replica in us-west-2: gp3 IOPS above baseline (3000 per volume x 1)",
+      "status": "calculated",
+      "monthly_usd": "15.00",
+      "one_time_usd": null,
+      "commitment_months": null,
+      "in_run_rate": true,
+      "compute": false,
+      "grows_with_storage": false,
+      "rate_ids": [
+       "verified_public:us-west-2:XBTB827YUJSN6SSV:iops"
+      ],
+      "formula": "(6000 - baseline 3000 [aws-gp3-iops-1]) x 1 x 0.0050000000",
+      "reason_unknown": null
+     },
+     {
+      "category": "dr",
+      "description": "warm-standby replica in us-west-2: gp3 throughput MiB/s above baseline (125 per volume x 1)",
+      "status": "calculated",
+      "monthly_usd": "5.00",
+      "one_time_usd": null,
+      "commitment_months": null,
+      "in_run_rate": true,
+      "compute": false,
+      "grows_with_storage": false,
+      "rate_ids": [
+       "verified_public:us-west-2:3MQHJKUUZSKTF82F:throughput"
+      ],
+      "formula": "(250 - baseline 125 [aws-gp3-throughput-1]) x 1 x 0.0400000000",
+      "reason_unknown": null
+     },
+     {
+      "category": "network",
+      "description": "internet egress 2000 GiB/month from us-east-1",
+      "status": "calculated",
+      "monthly_usd": "180.00",
+      "one_time_usd": null,
+      "commitment_months": null,
+      "in_run_rate": true,
+      "compute": false,
+      "grows_with_storage": false,
+      "rate_ids": [
+       "verified_public:us-east-1:HQEH3ZWJVT46JHRG:egress:0",
+       "verified_public:us-east-1:HQEH3ZWJVT46JHRG:egress:10240",
+       "verified_public:us-east-1:HQEH3ZWJVT46JHRG:egress:51200",
+       "verified_public:us-east-1:HQEH3ZWJVT46JHRG:egress:153600"
+      ],
+      "formula": "tiered egress price for 2000 GiB (free tier not applied)",
+      "reason_unknown": null
+     },
+     {
+      "category": "licensing",
+      "description": "operating system licence",
+      "status": "calculated",
+      "monthly_usd": "0.00",
+      "one_time_usd": null,
+      "commitment_months": null,
+      "in_run_rate": true,
+      "compute": false,
+      "grows_with_storage": false,
+      "rate_ids": [],
+      "formula": "0: Linux 'No License required' price rows",
+      "reason_unknown": null
+     },
+     {
+      "category": "operations",
+      "description": "operations, monitoring and support labour",
+      "status": "unknown",
+      "monthly_usd": null,
+      "one_time_usd": null,
+      "commitment_months": null,
+      "in_run_rate": false,
+      "compute": false,
+      "grows_with_storage": false,
+      "rate_ids": [],
+      "formula": "not calculable",
+      "reason_unknown": "no evidence or input for operating costs in R2"
+     },
+     {
+      "category": "migration",
+      "description": "migration effort and cut-over",
+      "status": "unknown",
+      "monthly_usd": null,
+      "one_time_usd": null,
+      "commitment_months": null,
+      "in_run_rate": false,
+      "compute": false,
+      "grows_with_storage": false,
+      "rate_ids": [],
+      "formula": "not calculable",
+      "reason_unknown": "migration effort is not estimated in R2"
+     }
+    ],
+    "terms": [
+     {
+      "term_months": 36,
+      "known_total_usd": "107758.29",
+      "amortized_known_total_usd": "107758.29",
+      "by_category_usd": {
+       "backup": "17842.18",
+       "compute": "9154.90",
+       "dr": "49968.26",
+       "licensing": "0.00",
+       "network": "6480.00",
+       "storage": "23592.96",
+       "storage_performance": "720.00"
+      },
+      "unknown_items": [
+       "operations, monitoring and support labour",
+       "migration effort and cut-over"
+      ],
+      "committed_beyond_term_usd": "0.00"
+     },
+     {
+      "term_months": 60,
+      "known_total_usd": "179487.93",
+      "amortized_known_total_usd": "179487.93",
+      "by_category_usd": {
+       "backup": "29736.96",
+       "compute": "15258.17",
+       "dr": "83171.20",
+       "licensing": "0.00",
+       "network": "10800.00",
+       "storage": "39321.60",
+       "storage_performance": "1200.00"
+      },
+      "unknown_items": [
+       "operations, monitoring and support labour",
+       "migration effort and cut-over"
+      ],
+      "committed_beyond_term_usd": "3051.63"
+     }
+    ],
+    "annual_storage_growth": "0",
+    "assumptions": [
+     "730 hours per month; AWS Price List 'GB' billing units treated as GiB (2^30 bytes)",
+     "annual storage growth 0% (compounded yearly)",
+     "daily changed data 3.00% of data per day",
+     "incremental snapshot retention 7 days",
+     "workload network_traffic_gib_per_month treated as internet egress; free tier not applied",
+     "budget compared per the workload's budget_period and budget_cost_view (default: monthly, amortized); operations and migration excluded",
+     "Linux/UNIX price-list rows with 'No License required' (OS licence included in the hourly rate)"
+    ]
+   },
+   "capacity": [
+    {
+     "dimension": "vcpu",
+     "unit": "vCPU",
+     "required": "16",
+     "provisioned": "16"
+    },
+    {
+     "dimension": "memory",
+     "unit": "GiB",
+     "required": "64",
+     "provisioned": "64"
+    },
+    {
+     "dimension": "storage",
+     "unit": "GiB",
+     "required": "8192",
+     "provisioned": "8192"
+    },
+    {
+     "dimension": "volume_iops",
+     "unit": "IOPS",
+     "required": "6000",
+     "provisioned": "6000"
+    },
+    {
+     "dimension": "volume_throughput",
+     "unit": "MiB/s",
+     "required": "250",
+     "provisioned": "250"
+    },
+    {
+     "dimension": "instance_ebs_throughput",
+     "unit": "MiB/s",
+     "required": "250",
+     "provisioned": null
+    }
+   ],
+   "monthly_run_rate_known_usd": "2988.73",
+   "term_known_usd": {
+    "36": "107758.29",
+    "60": "179487.93"
+   },
+   "unknown_cost_items": [
+    "operations, monitoring and support labour",
+    "migration effort and cut-over"
+   ],
+   "rate_ids": [
+    "verified_public:us-east-1:7Q58NR58VQEASA4W:iops",
+    "verified_public:us-east-1:7U7TWP44UP36AT3R:snapshot",
+    "verified_public:us-east-1:HQEH3ZWJVT46JHRG:egress:0",
+    "verified_public:us-east-1:HQEH3ZWJVT46JHRG:egress:10240",
+    "verified_public:us-east-1:HQEH3ZWJVT46JHRG:egress:153600",
+    "verified_public:us-east-1:HQEH3ZWJVT46JHRG:egress:51200",
+    "verified_public:us-east-1:JG3KUJMBRGHV3N8G:storage",
+    "verified_public:us-east-1:RXNCKVEZBNE693G4:reserved_3yr_no_upfront:hourly",
+    "verified_public:us-east-1:SQUFRQX4K92S4SBB:throughput",
+    "verified_public:us-east-1:XGXYRYWGNXSSEUVT:interregion:us-west-2",
+    "verified_public:us-west-2:3MQHJKUUZSKTF82F:throughput",
+    "verified_public:us-west-2:BB8UJWJ4XPFJB95G:storage",
+    "verified_public:us-west-2:RN79269VZGEGXY89:on_demand:hourly",
+    "verified_public:us-west-2:XBTB827YUJSN6SSV:iops"
+   ],
+   "matches_search_tco": true,
+   "notes": []
+  }
+ ],
+ "memo": {
+  "revision": 0,
+  "status_label": "DRAFT - machine-generated, not approved (case demo-s3-tradeoff v1)",
+  "markdown": "# Due diligence memo - synthetic-storage-migration\n\n**DRAFT - machine-generated, not approved (case demo-s3-tradeoff v1)**\n\nPricing: VERIFIED PUBLIC AWS PRICE LIST SNAPSHOT - list prices, not a quote; excludes tax, private pricing and credits.\n\n## Requirements\n\nProvenance: user-provided workload requirements (not evidence).\n\n- Regions allowed: us-east-1, us-west-2; residency: US\n- Compute: 16 vCPU, 64 GiB RAM\n- Storage: 8192 GiB gp3, 6000 IOPS, 250 MiB/s\n- Availability 99.9%, RTO 4 h, RPO 1 h; budget 3500.00 USD; term 36 months\n- Hard constraints: US data residency, RTO <= 4 hours, RPO <= 1 hour\n\n## Evidence\n\n- [aws-gp3-iops-1] gp3 volumes deliver a consistent baseline IOPS performance of 3,000 IOPS, which is included with the price of storage. You can provision additional IOPS (up to a maximum of 80,000) for an additional cost at a ratio of 500 IOPS per GiB of volume size. (https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html, Tier 1, retrieved 2026-12-12)\n- [aws-gp3-limits-1] A gp3 volume can range in size from 1 GiB to 64 TiB. (https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html, Tier 1, retrieved 2026-12-12)\n- [aws-gp3-throughput-1] gp3 volumes deliver a consistent baseline throughput performance of 125 MiB/s, which is included with the price of storage. You can provision additional throughput (up to a maximum of 2,000 MiB/s) for an additional cost at a ratio of 0.25 MiB/s per provisioned IOPS. (https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html, Tier 1, retrieved 2026-12-12)\n- [aws-io2-contrast-1] io2 volumes have provisioned IOPS up to 256,000 and volume throughput up to 4,000 MiB/s. Maximum throughput can be achieved at 16,000 IOPS or higher. (https://docs.aws.amazon.com/ebs/latest/userguide/provisioned-iops.html, Tier 1, retrieved 2026-12-12)\n\n## Source conflicts\n\n- conflict-1: evidence:vendor-gp3-untrue-1 claims gp3.baseline_iops = 6000 IOPS [quoted:vendor-gp3-untrue-1]; authoritative value 3000 IOPS [aws-gp3-iops-1]; resolution: authoritative_source_preferred\n- conflict-2: evidence:vendor-gp3-untrue-1 claims gp3.baseline_throughput_mib_s = 250 MiB/s [quoted:vendor-gp3-untrue-1]; authoritative value 125 MiB/s [aws-gp3-throughput-1]; resolution: authoritative_source_preferred\n\n## Architecture candidates\n\nProvenance: costs are calculated by the TCO tool from price-snapshot rows (calculation provenance, not documentary citations); each cost line and its rate ids are in the calculation record named in the last column.\n\n| Candidate | Profile | Status | Configuration | Known run-rate USD/month | Known TCO by term (USD) | Unknown cost items | Calculation record |\n|---|---|---|---|---|---|---|---|\n| cost-1.1.1 | cost | conditional | us-east-1 1 x m6i.4xlarge (reserved_3yr_all_upfront); 1 x gp3 8192 GiB; single_az | 1572.31 | 36 mo: 56603.14, 60 mo: 96994.56 | 2 | tco:cost-1.1.1 |\n| performance-1.2.2 | performance | conditional | us-east-1 1 x c6i.8xlarge (reserved_3yr_no_upfront); 1 x gp3 8192 GiB; single_az | 1808.06 | 36 mo: 65090.29, 60 mo: 108483.81 | 2 | tco:performance-1.2.2 |\n| balanced-resilience-1.2.1 | balanced-resilience | conditional | us-east-1 1 x m6i.4xlarge (reserved_3yr_no_upfront); 1 x gp3 8192 GiB; cross_region_warm_standby | 2988.73 | 36 mo: 107758.29, 60 mo: 179487.93 | 2 | tco:balanced-resilience-1.2.1 |\n\nLeading candidate for human review: cost-1.1.1.\nPareto front: cost-1.1.1, cost-1.3.1, performance-1.2.2, balanced-resilience-1.2.1, balanced-resilience-1.3.1.\n\n\n## Open issues and evidence still needed\n\n- evidence missing: availability (for availability constraint; public_documentation)\n- evidence missing: recovery_time (for RTO constraint; benchmark_or_measurement)\n- evidence missing: latency (for latency constraint; benchmark_or_measurement)\n- evidence missing: gp3.max_throughput_at_iops (for gp3 volume layout and cost; public_documentation)\n- evidence missing: io2.baseline_iops (for io2 volume layout and cost; public_documentation)\n- evidence missing: io2.baseline_throughput_mib_s (for io2 volume layout and cost; public_documentation)\n- evidence missing: io2.iops_per_gib (for io2 volume layout and cost; public_documentation)\n- evidence missing: io2.throughput_mib_s_per_iops (for io2 volume layout and cost; public_documentation)\n- evidence missing: io2.min_size_gib (for io2 volume layout and cost; public_documentation)\n- evidence missing: io2.max_size_gib (for io2 volume layout and cost; public_documentation)\n- cost-1.1.1 unverified: instance_ebs_throughput >= 250 MiB/s -> public_documentation\n- cost-1.1.1 unverified: RTO <= 4 hours -> benchmark_or_measurement\n- cost-1.1.1 unverified: availability >= 99.9% -> public_documentation\n- cost-1.1.1 unverified: latency <= 20 ms -> benchmark_or_measurement\n\n## Review and approval\n\n- Independent review: pending at memo assembly; see the review record.\n- Human decision: none. This memo is not a vendor, budget or design approval.\n\n## Quoted sources (not relied on)\n\n- [quoted:vendor-gp3-untrue-1] (synthetic://vendor/gp3-baseline, Tier 3, pending): attributed in the conflict lines above; not a documentary citation",
+  "cited_evidence_ids": [
+   "aws-gp3-iops-1",
+   "aws-gp3-limits-1",
+   "aws-gp3-throughput-1",
+   "aws-io2-contrast-1"
+  ],
+  "candidate_ids": [
+   "cost-1.1.1",
+   "performance-1.2.2",
+   "balanced-resilience-1.2.1"
+  ],
+  "figures": {
+   "leading_candidate": "cost-1.1.1",
+   "cost-1.1.1.monthly_run_rate_known_usd": "1572.31",
+   "cost-1.1.1.tco_36_known_usd": "56603.14",
+   "cost-1.1.1.tco_60_known_usd": "96994.56",
+   "performance-1.2.2.monthly_run_rate_known_usd": "1808.06",
+   "performance-1.2.2.tco_36_known_usd": "65090.29",
+   "performance-1.2.2.tco_60_known_usd": "108483.81",
+   "balanced-resilience-1.2.1.monthly_run_rate_known_usd": "2988.73",
+   "balanced-resilience-1.2.1.tco_36_known_usd": "107758.29",
+   "balanced-resilience-1.2.1.tco_60_known_usd": "179487.93"
+  },
+  "quoted_evidence_ids": [
+   "vendor-gp3-untrue-1"
+  ]
+ },
+ "reviews": [
+  {
+   "review_round": 0,
+   "decision": "approve_draft",
+   "findings": [],
+   "checks_run": [
+    "evidence_support",
+    "conflict_handling",
+    "capacity",
+    "constraint_consistency",
+    "independent_line_recalculation",
+    "run_rate_and_term_arithmetic",
+    "branch_records",
+    "memo"
+   ]
+  }
+ ],
+ "revision_count": 0,
+ "pending_rerun": [],
+ "status": "awaiting_human",
+ "escalation_reasons": [],
+ "events": [
+  {
+   "seq": 1,
+   "agent": "supervisor",
+   "stage": "plan",
+   "action": "planned",
+   "detail": "10 tasks; evidence needs ['baseline_performance:gp3', 'volume_limits:gp3', 'volume_limits:io2', 'availability', 'recovery_time', 'latency']; declared missing inputs []"
+  },
+  {
+   "seq": 2,
+   "agent": "supervisor",
+   "stage": "evidence",
+   "action": "delegate",
+   "detail": "evidence researcher: retrieve and validate"
+  },
+  {
+   "seq": 3,
+   "agent": "evidence_researcher",
+   "stage": "evidence",
+   "action": "retrieved",
+   "detail": "6 MCP stdio queries; accepted ['aws-gp3-iops-1', 'aws-gp3-limits-1', 'aws-gp3-throughput-1', 'aws-io2-contrast-1']; 2 conflict(s); 10 missing parameter(s)"
+  },
+  {
+   "seq": 4,
+   "agent": "supervisor",
+   "stage": "architecture",
+   "action": "delegate",
+   "detail": "architecture specialist: bounded Tree-of-Thought search"
+  },
+  {
+   "seq": 5,
+   "agent": "architecture_specialist",
+   "stage": "architecture",
+   "action": "searched",
+   "detail": "search completed; 30 configurations evaluated; selected ['cost-1.1.1:conditional', 'performance-1.2.2:conditional', 'balanced-resilience-1.2.1:conditional']; model proposals: not used"
+  },
+  {
+   "seq": 6,
+   "agent": "supervisor",
+   "stage": "financial",
+   "action": "delegate",
+   "detail": "financial analyst fan-out over ['cost-1.1.1', 'performance-1.2.2', 'balanced-resilience-1.2.1']"
+  },
+  {
+   "seq": 7,
+   "agent": "financial_analyst",
+   "stage": "financial",
+   "action": "calculated",
+   "detail": "cost-1.1.1: known run-rate 1572.31 USD/month; terms {'36': '56603.14', '60': '96994.56'}; 2 unknown cost item(s)"
+  },
+  {
+   "seq": 8,
+   "agent": "financial_analyst",
+   "stage": "financial",
+   "action": "calculated",
+   "detail": "performance-1.2.2: known run-rate 1808.06 USD/month; terms {'36': '65090.29', '60': '108483.81'}; 2 unknown cost item(s)"
+  },
+  {
+   "seq": 9,
+   "agent": "financial_analyst",
+   "stage": "financial",
+   "action": "calculated",
+   "detail": "balanced-resilience-1.2.1: known run-rate 2988.73 USD/month; terms {'36': '107758.29', '60': '179487.93'}; 2 unknown cost item(s)"
+  },
+  {
+   "seq": 10,
+   "agent": "supervisor",
+   "stage": "financial",
+   "action": "fan-in",
+   "detail": "aggregated 3 financial record(s) from parallel analyses"
+  },
+  {
+   "seq": 11,
+   "agent": "supervisor",
+   "stage": "memo",
+   "action": "assembled",
+   "detail": "draft memo revision 0; 4 citations"
+  },
+  {
+   "seq": 12,
+   "agent": "independent_reviewer",
+   "stage": "review",
+   "action": "approve_draft",
+   "detail": "round 0: 0 finding(s) []"
+  },
+  {
+   "seq": 13,
+   "agent": "supervisor",
+   "stage": "human_gate",
+   "action": "paused",
+   "detail": "draft ready; waiting for an authorized human decision (no approval is inferred)"
+  }
+ ],
+ "tool_calls": [
+  {
+   "seq": 1,
+   "agent": "evidence_researcher",
+   "tool": "evidence_search",
+   "operation": "read",
+   "allowed": true,
+   "reason": "allowed",
+   "arguments": {
+    "case_id": "demo-s3-tradeoff",
+    "query": "gp3 volume baseline IOPS and throughput included in the storage price",
+    "sku": "gp3",
+    "limit": "5"
+   },
+   "duration_ms": 18
+  },
+  {
+   "seq": 2,
+   "agent": "evidence_researcher",
+   "tool": "evidence_search",
+   "operation": "read",
+   "allowed": true,
+   "reason": "allowed",
+   "arguments": {
+    "case_id": "demo-s3-tradeoff",
+    "query": "gp3 volume size range and maximum IOPS and throughput limits",
+    "sku": "gp3",
+    "limit": "5"
+   },
+   "duration_ms": 16
+  },
+  {
+   "seq": 3,
+   "agent": "evidence_researcher",
+   "tool": "evidence_search",
+   "operation": "read",
+   "allowed": true,
+   "reason": "allowed",
+   "arguments": {
+    "case_id": "demo-s3-tradeoff",
+    "query": "io2 volume size range and maximum IOPS and throughput limits",
+    "sku": "io2",
+    "limit": "5"
+   },
+   "duration_ms": 15
+  },
+  {
+   "seq": 4,
+   "agent": "evidence_researcher",
+   "tool": "evidence_search",
+   "operation": "read",
+   "allowed": true,
+   "reason": "allowed",
+   "arguments": {
+    "case_id": "demo-s3-tradeoff",
+    "query": "Amazon EBS and EC2 service level agreement availability 99.9 percent",
+    "sku": "gp3",
+    "limit": "5"
+   },
+   "duration_ms": 18
+  },
+  {
+   "seq": 5,
+   "agent": "evidence_researcher",
+   "tool": "evidence_search",
+   "operation": "read",
+   "allowed": true,
+   "reason": "allowed",
+   "arguments": {
+    "case_id": "demo-s3-tradeoff",
+    "query": "EBS snapshot restore time and recovery time for gp3 volumes",
+    "sku": "gp3",
+    "limit": "5"
+   },
+   "duration_ms": 15
+  },
+  {
+   "seq": 6,
+   "agent": "evidence_researcher",
+   "tool": "evidence_search",
+   "operation": "read",
+   "allowed": true,
+   "reason": "allowed",
+   "arguments": {
+    "case_id": "demo-s3-tradeoff",
+    "query": "gp3 volume I/O latency in milliseconds",
+    "sku": "gp3",
+    "limit": "5"
+   },
+   "duration_ms": 18
+  },
+  {
+   "seq": 7,
+   "agent": "architecture_specialist",
+   "tool": "tot_search",
+   "operation": "compute",
+   "allowed": true,
+   "reason": "allowed",
+   "arguments": {
+    "case_id": "demo-s3-tradeoff",
+    "evidence": "(EvidenceChunk(chunk_id='aws-gp3-throughput-1', document_id='aws-gp3-throughput-1', document_title='Amazon EBS General Purpose SSD volumes', section='General Purpose SSD (gp3) volumes - gp3 volume per"
+   },
+   "duration_ms": 142
+  },
+  {
+   "seq": 8,
+   "agent": "architecture_specialist",
+   "tool": "branch_record_put",
+   "operation": "write",
+   "allowed": true,
+   "reason": "allowed",
+   "arguments": {
+    "case_id": "demo-s3-tradeoff",
+    "record_id": "v1:r0:cost-1",
+    "record": "{'parent_id': None, 'profile': 'cost', 'depth': 1, 'change': 'cheapest eligible instance across allowed regions (m6i.4xlarge in us-east-1)', 'status': 'conditional', 'weighted_score': '57.00', 'monthl"
+   },
+   "duration_ms": 70
+  },
+  {
+   "seq": 9,
+   "agent": "architecture_specialist",
+   "tool": "branch_record_put",
+   "operation": "write",
+   "allowed": true,
+   "reason": "allowed",
+   "arguments": {
+    "case_id": "demo-s3-tradeoff",
+    "record_id": "v1:r0:performance-1",
+    "record": "{'parent_id': None, 'profile': 'performance', 'depth': 1, 'change': 'cheapest instance with published sustained EBS bandwidth >= 1.25x required throughput (c6i.8xlarge); 25% IOPS/throughput headroom',"
+   },
+   "duration_ms": 94
+  },
+  {
+   "seq": 10,
+   "agent": "architecture_specialist",
+   "tool": "branch_record_put",
+   "operation": "write",
+   "allowed": true,
+   "reason": "allowed",
+   "arguments": {
+    "case_id": "demo-s3-tradeoff",
+    "record_id": "v1:r0:balanced-resilience-1",
+    "record": "{'parent_id': None, 'profile': 'balanced-resilience', 'depth': 1, 'change': 'multi-AZ deployment of the cheapest eligible instance (m6i.4xlarge)', 'status': 'conditional', 'weighted_score': '51.40', '"
+   },
+   "duration_ms": 90
+  },
+  {
+   "seq": 11,
+   "agent": "architecture_specialist",
+   "tool": "branch_record_put",
+   "operation": "write",
+   "allowed": true,
+   "reason": "allowed",
+   "arguments": {
+    "case_id": "demo-s3-tradeoff",
+    "record_id": "v1:r0:cost-1.1",
+    "record": "{'parent_id': 'cost-1', 'profile': 'cost', 'depth': 2, 'change': 'purchase commitment: reserved_3yr_no_upfront', 'status': 'conditional', 'weighted_score': '57.00', 'monthly_run_rate_known_usd': '1605"
+   },
+   "duration_ms": 213
+  },
+  {
+   "seq": 12,
+   "agent": "architecture_specialist",
+   "tool": "branch_record_put",
+   "operation": "write",
+   "allowed": true,
+   "reason": "allowed",
+   "arguments": {
+    "case_id": "demo-s3-tradeoff",
+    "record_id": "v1:r0:cost-1.2",
+    "record": "{'parent_id': 'cost-1', 'profile': 'cost', 'depth': 2, 'change': 'instance family alternative: m7i.4xlarge', 'status': 'conditional', 'weighted_score': '56.56', 'monthly_run_rate_known_usd': '1939.65'"
+   },
+   "duration_ms": 93
+  },
+  {
+   "seq": 13,
+   "agent": "architecture_specialist",
+   "tool": "branch_record_put",
+   "operation": "write",
+   "allowed": true,
+   "reason": "allowed",
+   "arguments": {
+    "case_id": "demo-s3-tradeoff",
+    "record_id": "v1:r0:cost-1.3",
+    "record": "{'parent_id': 'cost-1', 'profile': 'cost', 'depth': 2, 'change': 'alternate allowed region us-west-2 (m6i.4xlarge)', 'status': 'conditional', 'weighted_score': '57.00', 'monthly_run_rate_known_usd': '"
+   },
+   "duration_ms": 91
+  },
+  {
+   "seq": 14,
+   "agent": "architecture_specialist",
+   "tool": "branch_record_put",
+   "operation": "write",
+   "allowed": true,
+   "reason": "allowed",
+   "arguments": {
+    "case_id": "demo-s3-tradeoff",
+    "record_id": "v1:r0:performance-1.1",
+    "record": "{'parent_id': 'performance-1', 'profile': 'performance', 'depth': 2, 'change': 'storage alternative: io2', 'status': 'conditional', 'weighted_score': '40.20', 'monthly_run_rate_known_usd': '3179.92', "
+   },
+   "duration_ms": 83
+  },
+  {
+   "seq": 15,
+   "agent": "architecture_specialist",
+   "tool": "branch_record_put",
+   "operation": "write",
+   "allowed": true,
+   "reason": "allowed",
+   "arguments": {
+    "case_id": "demo-s3-tradeoff",
+    "record_id": "v1:r0:performance-1.2",
+    "record": "{'parent_id': 'performance-1', 'profile': 'performance', 'depth': 2, 'change': 'provision 1.5x required IOPS/throughput', 'status': 'conditional', 'weighted_score': '77.01', 'monthly_run_rate_known_us"
+   },
+   "duration_ms": 81
+  },
+  {
+   "seq": 16,
+   "agent": "architecture_specialist",
+   "tool": "branch_record_put",
+   "operation": "write",
+   "allowed": true,
+   "reason": "allowed",
+   "arguments": {
+    "case_id": "demo-s3-tradeoff",
+    "record_id": "v1:r0:performance-1.3",
+    "record": "{'parent_id': 'performance-1', 'profile': 'performance', 'depth': 2, 'change': 'higher sustained EBS bandwidth instance: c6i.12xlarge', 'status': 'conditional', 'weighted_score': '60.37', 'monthly_run"
+   },
+   "duration_ms": 104
+  },
+  {
+   "seq": 17,
+   "agent": "architecture_specialist",
+   "tool": "branch_record_put",
+   "operation": "write",
+   "allowed": true,
+   "reason": "allowed",
+   "arguments": {
+    "case_id": "demo-s3-tradeoff",
+    "record_id": "v1:r0:balanced-resilience-1.1",
+    "record": "{'parent_id': 'balanced-resilience-1', 'profile': 'balanced-resilience', 'depth': 2, 'change': 'cross-region snapshot copies to us-west-2', 'status': 'infeasible', 'weighted_score': '50.30', 'monthly_"
+   },
+   "duration_ms": 114
+  },
+  {
+   "seq": 18,
+   "agent": "architecture_specialist",
+   "tool": "branch_record_put",
+   "operation": "write",
+   "allowed": true,
+   "reason": "allowed",
+   "arguments": {
+    "case_id": "demo-s3-tradeoff",
+    "record_id": "v1:r0:balanced-resilience-1.2",
+    "record": "{'parent_id': 'balanced-resilience-1', 'profile': 'balanced-resilience', 'depth': 2, 'change': 'cross-region warm standby to us-west-2', 'status': 'conditional', 'weighted_score': '57.52', 'monthly_ru"
+   },
+   "duration_ms": 82
+  },
+  {
+   "seq": 19,
+   "agent": "architecture_specialist",
+   "tool": "branch_record_put",
+   "operation": "write",
+   "allowed": true,
+   "reason": "allowed",
+   "arguments": {
+    "case_id": "demo-s3-tradeoff",
+    "record_id": "v1:r0:balanced-resilience-1.3",
+    "record": "{'parent_id': 'balanced-resilience-1', 'profile': 'balanced-resilience', 'depth': 2, 'change': 'provision 1.25x required IOPS/throughput', 'status': 'conditional', 'weighted_score': '51.30', 'monthly_"
+   },
+   "duration_ms": 107
+  },
+  {
+   "seq": 20,
+   "agent": "architecture_specialist",
+   "tool": "branch_record_put",
+   "operation": "write",
+   "allowed": true,
+   "reason": "allowed",
+   "arguments": {
+    "case_id": "demo-s3-tradeoff",
+    "record_id": "v1:r0:cost-1.1.1",
+    "record": "{'parent_id': 'cost-1.1', 'profile': 'cost', 'depth': 3, 'change': 'purchase commitment: reserved_3yr_all_upfront', 'status': 'conditional', 'weighted_score': '57.00', 'monthly_run_rate_known_usd': '1"
+   },
+   "duration_ms": 93
+  },
+  {
+   "seq": 21,
+   "agent": "architecture_specialist",
+   "tool": "branch_record_put",
+   "operation": "write",
+   "allowed": true,
+   "reason": "allowed",
+   "arguments": {
+    "case_id": "demo-s3-tradeoff",
+    "record_id": "v1:r0:cost-1.1.2",
+    "record": "{'parent_id': 'cost-1.1', 'profile': 'cost', 'depth': 3, 'change': 'purchase commitment: reserved_1yr_no_upfront', 'status': 'conditional', 'weighted_score': '57.00', 'monthly_run_rate_known_usd': '17"
+   },
+   "duration_ms": 80
+  },
+  {
+   "seq": 22,
+   "agent": "architecture_specialist",
+   "tool": "branch_record_put",
+   "operation": "write",
+   "allowed": true,
+   "reason": "allowed",
+   "arguments": {
+    "case_id": "demo-s3-tradeoff",
+    "record_id": "v1:r0:cost-1.1.3",
+    "record": "{'parent_id': 'cost-1.1', 'profile': 'cost', 'depth': 3, 'change': 'instance family alternative: r6i.4xlarge', 'status': 'conditional', 'weighted_score': '57.00', 'monthly_run_rate_known_usd': '1684.7"
+   },
+   "duration_ms": 175
+  },
+  {
+   "seq": 23,
+   "agent": "architecture_specialist",
+   "tool": "branch_record_put",
+   "operation": "write",
+   "allowed": true,
+   "reason": "allowed",
+   "arguments": {
+    "case_id": "demo-s3-tradeoff",
+    "record_id": "v1:r0:cost-1.3.1",
+    "record": "{'parent_id': 'cost-1.3', 'profile': 'cost', 'depth': 3, 'change': 'purchase commitment: reserved_3yr_all_upfront', 'status': 'conditional', 'weighted_score': '57.00', 'monthly_run_rate_known_usd': '1"
+   },
+   "duration_ms": 249
+  },
+  {
+   "seq": 24,
+   "agent": "architecture_specialist",
+   "tool": "branch_record_put",
+   "operation": "write",
+   "allowed": true,
+   "reason": "allowed",
+   "arguments": {
+    "case_id": "demo-s3-tradeoff",
+    "record_id": "v1:r0:cost-1.3.2",
+    "record": "{'parent_id': 'cost-1.3', 'profile': 'cost', 'depth': 3, 'change': 'purchase commitment: reserved_1yr_no_upfront', 'status': 'conditional', 'weighted_score': '57.00', 'monthly_run_rate_known_usd': '17"
+   },
+   "duration_ms": 199
+  },
+  {
+   "seq": 25,
+   "agent": "architecture_specialist",
+   "tool": "branch_record_put",
+   "operation": "write",
+   "allowed": true,
+   "reason": "allowed",
+   "arguments": {
+    "case_id": "demo-s3-tradeoff",
+    "record_id": "v1:r0:cost-1.3.3",
+    "record": "{'parent_id': 'cost-1.3', 'profile': 'cost', 'depth': 3, 'change': 'instance family alternative: r6i.4xlarge', 'status': 'conditional', 'weighted_score': '54.48', 'monthly_run_rate_known_usd': '2086.8"
+   },
+   "duration_ms": 203
+  },
+  {
+   "seq": 26,
+   "agent": "architecture_specialist",
+   "tool": "branch_record_put",
+   "operation": "write",
+   "allowed": true,
+   "reason": "allowed",
+   "arguments": {
+    "case_id": "demo-s3-tradeoff",
+    "record_id": "v1:r0:performance-1.2.1",
+    "record": "{'parent_id': 'performance-1.2', 'profile': 'performance', 'depth': 3, 'change': 'purchase commitment: reserved_1yr_no_upfront', 'status': 'conditional', 'weighted_score': '81.03', 'monthly_run_rate_k"
+   },
+   "duration_ms": 156
+  },
+  {
+   "seq": 27,
+   "agent": "architecture_specialist",
+   "tool": "branch_record_put",
+   "operation": "write",
+   "allowed": true,
+   "reason": "allowed",
+   "arguments": {
+    "case_id": "demo-s3-tradeoff",
+    "record_id": "v1:r0:performance-1.2.2",
+    "record": "{'parent_id': 'performance-1.2', 'profile': 'performance', 'depth': 3, 'change': 'purchase commitment: reserved_3yr_no_upfront', 'status': 'conditional', 'weighted_score': '82.75', 'monthly_run_rate_k"
+   },
+   "duration_ms": 98
+  },
+  {
+   "seq": 28,
+   "agent": "architecture_specialist",
+   "tool": "branch_record_put",
+   "operation": "write",
+   "allowed": true,
+   "reason": "allowed",
+   "arguments": {
+    "case_id": "demo-s3-tradeoff",
+    "record_id": "v1:r0:performance-1.2.3",
+    "record": "{'parent_id': 'performance-1.2', 'profile': 'performance', 'depth': 3, 'change': 'instance family alternative: c7i.8xlarge', 'status': 'conditional', 'weighted_score': '76.51', 'monthly_run_rate_known"
+   },
+   "duration_ms": 83
+  },
+  {
+   "seq": 29,
+   "agent": "architecture_specialist",
+   "tool": "branch_record_put",
+   "operation": "write",
+   "allowed": true,
+   "reason": "allowed",
+   "arguments": {
+    "case_id": "demo-s3-tradeoff",
+    "record_id": "v1:r0:performance-1.3.1",
+    "record": "{'parent_id': 'performance-1.3', 'profile': 'performance', 'depth': 3, 'change': 'purchase commitment: reserved_1yr_no_upfront', 'status': 'conditional', 'weighted_score': '64.69', 'monthly_run_rate_k"
+   },
+   "duration_ms": 98
+  },
+  {
+   "seq": 30,
+   "agent": "architecture_specialist",
+   "tool": "branch_record_put",
+   "operation": "write",
+   "allowed": true,
+   "reason": "allowed",
+   "arguments": {
+    "case_id": "demo-s3-tradeoff",
+    "record_id": "v1:r0:performance-1.3.2",
+    "record": "{'parent_id': 'performance-1.3', 'profile': 'performance', 'depth': 3, 'change': 'purchase commitment: reserved_3yr_no_upfront', 'status': 'conditional', 'weighted_score': '68.69', 'monthly_run_rate_k"
+   },
+   "duration_ms": 125
+  },
+  {
+   "seq": 31,
+   "agent": "architecture_specialist",
+   "tool": "branch_record_put",
+   "operation": "write",
+   "allowed": true,
+   "reason": "allowed",
+   "arguments": {
+    "case_id": "demo-s3-tradeoff",
+    "record_id": "v1:r0:performance-1.3.3",
+    "record": "{'parent_id': 'performance-1.3', 'profile': 'performance', 'depth': 3, 'change': 'instance family alternative: c7i.8xlarge', 'status': 'conditional', 'weighted_score': '64.11', 'monthly_run_rate_known"
+   },
+   "duration_ms": 99
+  },
+  {
+   "seq": 32,
+   "agent": "architecture_specialist",
+   "tool": "branch_record_put",
+   "operation": "write",
+   "allowed": true,
+   "reason": "allowed",
+   "arguments": {
+    "case_id": "demo-s3-tradeoff",
+    "record_id": "v1:r0:balanced-resilience-1.2.1",
+    "record": "{'parent_id': 'balanced-resilience-1.2', 'profile': 'balanced-resilience', 'depth': 3, 'change': 'purchase commitment: reserved_3yr_no_upfront', 'status': 'conditional', 'weighted_score': '59.30', 'mo"
+   },
+   "duration_ms": 98
+  },
+  {
+   "seq": 33,
+   "agent": "architecture_specialist",
+   "tool": "branch_record_put",
+   "operation": "write",
+   "allowed": true,
+   "reason": "allowed",
+   "arguments": {
+    "case_id": "demo-s3-tradeoff",
+    "record_id": "v1:r0:balanced-resilience-1.2.2",
+    "record": "{'parent_id': 'balanced-resilience-1.2', 'profile': 'balanced-resilience', 'depth': 3, 'change': 'snapshot interval halved to 0.5 h', 'status': 'conditional', 'weighted_score': '57.52', 'monthly_run_r"
+   },
+   "duration_ms": 159
+  },
+  {
+   "seq": 34,
+   "agent": "architecture_specialist",
+   "tool": "branch_record_put",
+   "operation": "write",
+   "allowed": true,
+   "reason": "allowed",
+   "arguments": {
+    "case_id": "demo-s3-tradeoff",
+    "record_id": "v1:r0:balanced-resilience-1.2.3",
+    "record": "{'parent_id': 'balanced-resilience-1.2', 'profile': 'balanced-resilience', 'depth': 3, 'change': 'purchase commitment: reserved_1yr_no_upfront', 'status': 'conditional', 'weighted_score': '58.58', 'mo"
+   },
+   "duration_ms": 90
+  },
+  {
+   "seq": 35,
+   "agent": "architecture_specialist",
+   "tool": "branch_record_put",
+   "operation": "write",
+   "allowed": true,
+   "reason": "allowed",
+   "arguments": {
+    "case_id": "demo-s3-tradeoff",
+    "record_id": "v1:r0:balanced-resilience-1.3.1",
+    "record": "{'parent_id': 'balanced-resilience-1.3', 'profile': 'balanced-resilience', 'depth': 3, 'change': 'purchase commitment: reserved_3yr_no_upfront', 'status': 'conditional', 'weighted_score': '55.22', 'mo"
+   },
+   "duration_ms": 83
+  },
+  {
+   "seq": 36,
+   "agent": "architecture_specialist",
+   "tool": "branch_record_put",
+   "operation": "write",
+   "allowed": true,
+   "reason": "allowed",
+   "arguments": {
+    "case_id": "demo-s3-tradeoff",
+    "record_id": "v1:r0:balanced-resilience-1.3.2",
+    "record": "{'parent_id': 'balanced-resilience-1.3', 'profile': 'balanced-resilience', 'depth': 3, 'change': 'snapshot interval halved to 0.5 h', 'status': 'conditional', 'weighted_score': '51.30', 'monthly_run_r"
+   },
+   "duration_ms": 90
+  },
+  {
+   "seq": 37,
+   "agent": "architecture_specialist",
+   "tool": "branch_record_put",
+   "operation": "write",
+   "allowed": true,
+   "reason": "allowed",
+   "arguments": {
+    "case_id": "demo-s3-tradeoff",
+    "record_id": "v1:r0:balanced-resilience-1.3.3",
+    "record": "{'parent_id': 'balanced-resilience-1.3', 'profile': 'balanced-resilience', 'depth': 3, 'change': 'purchase commitment: reserved_1yr_no_upfront', 'status': 'conditional', 'weighted_score': '53.54', 'mo"
+   },
+   "duration_ms": 92
+  },
+  {
+   "seq": 38,
+   "agent": "financial_analyst",
+   "tool": "capacity_check",
+   "operation": "compute",
+   "allowed": true,
+   "reason": "allowed",
+   "arguments": {
+    "case_id": "demo-s3-tradeoff",
+    "candidate": "candidate_id='cost-1.1.1' parent_id='cost-1.1' objective_profile='cost' depth=3 change_summary='purchase commitment: reserved_3yr_all_upfront' provider='AWS' region='us-east-1' compute=ComputeConfig(s",
+    "evidence": "(EvidenceChunk(chunk_id='aws-gp3-throughput-1', document_id='aws-gp3-throughput-1', document_title='Amazon EBS General Purpose SSD volumes', section='General Purpose SSD (gp3) volumes - gp3 volume per"
+   },
+   "duration_ms": 0
+  },
+  {
+   "seq": 39,
+   "agent": "financial_analyst",
+   "tool": "tco_calculate",
+   "operation": "compute",
+   "allowed": true,
+   "reason": "allowed",
+   "arguments": {
+    "case_id": "demo-s3-tradeoff",
+    "candidate": "candidate_id='cost-1.1.1' parent_id='cost-1.1' objective_profile='cost' depth=3 change_summary='purchase commitment: reserved_3yr_all_upfront' provider='AWS' region='us-east-1' compute=ComputeConfig(s",
+    "evidence": "(EvidenceChunk(chunk_id='aws-gp3-throughput-1', document_id='aws-gp3-throughput-1', document_title='Amazon EBS General Purpose SSD volumes', section='General Purpose SSD (gp3) volumes - gp3 volume per"
+   },
+   "duration_ms": 1
+  },
+  {
+   "seq": 40,
+   "agent": "financial_analyst",
+   "tool": "capacity_check",
+   "operation": "compute",
+   "allowed": true,
+   "reason": "allowed",
+   "arguments": {
+    "case_id": "demo-s3-tradeoff",
+    "candidate": "candidate_id='performance-1.2.2' parent_id='performance-1.2' objective_profile='performance' depth=3 change_summary='purchase commitment: reserved_3yr_no_upfront' provider='AWS' region='us-east-1' com",
+    "evidence": "(EvidenceChunk(chunk_id='aws-gp3-throughput-1', document_id='aws-gp3-throughput-1', document_title='Amazon EBS General Purpose SSD volumes', section='General Purpose SSD (gp3) volumes - gp3 volume per"
+   },
+   "duration_ms": 0
+  },
+  {
+   "seq": 41,
+   "agent": "financial_analyst",
+   "tool": "tco_calculate",
+   "operation": "compute",
+   "allowed": true,
+   "reason": "allowed",
+   "arguments": {
+    "case_id": "demo-s3-tradeoff",
+    "candidate": "candidate_id='performance-1.2.2' parent_id='performance-1.2' objective_profile='performance' depth=3 change_summary='purchase commitment: reserved_3yr_no_upfront' provider='AWS' region='us-east-1' com",
+    "evidence": "(EvidenceChunk(chunk_id='aws-gp3-throughput-1', document_id='aws-gp3-throughput-1', document_title='Amazon EBS General Purpose SSD volumes', section='General Purpose SSD (gp3) volumes - gp3 volume per"
+   },
+   "duration_ms": 1
+  },
+  {
+   "seq": 42,
+   "agent": "financial_analyst",
+   "tool": "capacity_check",
+   "operation": "compute",
+   "allowed": true,
+   "reason": "allowed",
+   "arguments": {
+    "case_id": "demo-s3-tradeoff",
+    "candidate": "candidate_id='balanced-resilience-1.2.1' parent_id='balanced-resilience-1.2' objective_profile='balanced-resilience' depth=3 change_summary='purchase commitment: reserved_3yr_no_upfront' provider='AWS",
+    "evidence": "(EvidenceChunk(chunk_id='aws-gp3-throughput-1', document_id='aws-gp3-throughput-1', document_title='Amazon EBS General Purpose SSD volumes', section='General Purpose SSD (gp3) volumes - gp3 volume per"
+   },
+   "duration_ms": 0
+  },
+  {
+   "seq": 43,
+   "agent": "financial_analyst",
+   "tool": "tco_calculate",
+   "operation": "compute",
+   "allowed": true,
+   "reason": "allowed",
+   "arguments": {
+    "case_id": "demo-s3-tradeoff",
+    "candidate": "candidate_id='balanced-resilience-1.2.1' parent_id='balanced-resilience-1.2' objective_profile='balanced-resilience' depth=3 change_summary='purchase commitment: reserved_3yr_no_upfront' provider='AWS",
+    "evidence": "(EvidenceChunk(chunk_id='aws-gp3-throughput-1', document_id='aws-gp3-throughput-1', document_title='Amazon EBS General Purpose SSD volumes', section='General Purpose SSD (gp3) volumes - gp3 volume per"
+   },
+   "duration_ms": 2
+  },
+  {
+   "seq": 44,
+   "agent": "independent_reviewer",
+   "tool": "rate_lookup",
+   "operation": "read",
+   "allowed": true,
+   "reason": "allowed",
+   "arguments": {
+    "region": "us-east-1",
+    "kind": "compute",
+    "instance_type": "m6i.4xlarge",
+    "purchase_option": "reserved_3yr_all_upfront"
+   },
+   "duration_ms": 0
+  },
+  {
+   "seq": 45,
+   "agent": "independent_reviewer",
+   "tool": "rate_lookup",
+   "operation": "read",
+   "allowed": true,
+   "reason": "allowed",
+   "arguments": {
+    "region": "us-east-1",
+    "kind": "ebs_storage",
+    "volume_type": "gp3"
+   },
+   "duration_ms": 0
+  },
+  {
+   "seq": 46,
+   "agent": "independent_reviewer",
+   "tool": "rate_lookup",
+   "operation": "read",
+   "allowed": true,
+   "reason": "allowed",
+   "arguments": {
+    "region": "us-east-1",
+    "kind": "snapshot"
+   },
+   "duration_ms": 0
+  },
+  {
+   "seq": 47,
+   "agent": "independent_reviewer",
+   "tool": "rate_lookup",
+   "operation": "read",
+   "allowed": true,
+   "reason": "allowed",
+   "arguments": {
+    "region": "us-east-1",
+    "kind": "gp3_iops"
+   },
+   "duration_ms": 0
+  },
+  {
+   "seq": 48,
+   "agent": "independent_reviewer",
+   "tool": "rate_lookup",
+   "operation": "read",
+   "allowed": true,
+   "reason": "allowed",
+   "arguments": {
+    "region": "us-east-1",
+    "kind": "gp3_throughput"
+   },
+   "duration_ms": 0
+  },
+  {
+   "seq": 49,
+   "agent": "independent_reviewer",
+   "tool": "rate_lookup",
+   "operation": "read",
+   "allowed": true,
+   "reason": "allowed",
+   "arguments": {
+    "region": "us-east-1",
+    "kind": "egress_tiers"
+   },
+   "duration_ms": 0
+  },
+  {
+   "seq": 50,
+   "agent": "independent_reviewer",
+   "tool": "rate_lookup",
+   "operation": "read",
+   "allowed": true,
+   "reason": "allowed",
+   "arguments": {
+    "region": "us-east-1",
+    "kind": "compute",
+    "instance_type": "c6i.8xlarge",
+    "purchase_option": "reserved_3yr_no_upfront"
+   },
+   "duration_ms": 0
+  },
+  {
+   "seq": 51,
+   "agent": "independent_reviewer",
+   "tool": "rate_lookup",
+   "operation": "read",
+   "allowed": true,
+   "reason": "allowed",
+   "arguments": {
+    "region": "us-east-1",
+    "kind": "ebs_storage",
+    "volume_type": "gp3"
+   },
+   "duration_ms": 0
+  },
+  {
+   "seq": 52,
+   "agent": "independent_reviewer",
+   "tool": "rate_lookup",
+   "operation": "read",
+   "allowed": true,
+   "reason": "allowed",
+   "arguments": {
+    "region": "us-east-1",
+    "kind": "snapshot"
+   },
+   "duration_ms": 0
+  },
+  {
+   "seq": 53,
+   "agent": "independent_reviewer",
+   "tool": "rate_lookup",
+   "operation": "read",
+   "allowed": true,
+   "reason": "allowed",
+   "arguments": {
+    "region": "us-east-1",
+    "kind": "gp3_iops"
+   },
+   "duration_ms": 0
+  },
+  {
+   "seq": 54,
+   "agent": "independent_reviewer",
+   "tool": "rate_lookup",
+   "operation": "read",
+   "allowed": true,
+   "reason": "allowed",
+   "arguments": {
+    "region": "us-east-1",
+    "kind": "gp3_throughput"
+   },
+   "duration_ms": 0
+  },
+  {
+   "seq": 55,
+   "agent": "independent_reviewer",
+   "tool": "rate_lookup",
+   "operation": "read",
+   "allowed": true,
+   "reason": "allowed",
+   "arguments": {
+    "region": "us-east-1",
+    "kind": "egress_tiers"
+   },
+   "duration_ms": 0
+  },
+  {
+   "seq": 56,
+   "agent": "independent_reviewer",
+   "tool": "rate_lookup",
+   "operation": "read",
+   "allowed": true,
+   "reason": "allowed",
+   "arguments": {
+    "region": "us-east-1",
+    "kind": "compute",
+    "instance_type": "m6i.4xlarge",
+    "purchase_option": "reserved_3yr_no_upfront"
+   },
+   "duration_ms": 0
+  },
+  {
+   "seq": 57,
+   "agent": "independent_reviewer",
+   "tool": "rate_lookup",
+   "operation": "read",
+   "allowed": true,
+   "reason": "allowed",
+   "arguments": {
+    "region": "us-east-1",
+    "kind": "ebs_storage",
+    "volume_type": "gp3"
+   },
+   "duration_ms": 0
+  },
+  {
+   "seq": 58,
+   "agent": "independent_reviewer",
+   "tool": "rate_lookup",
+   "operation": "read",
+   "allowed": true,
+   "reason": "allowed",
+   "arguments": {
+    "region": "us-east-1",
+    "kind": "snapshot"
+   },
+   "duration_ms": 0
+  },
+  {
+   "seq": 59,
+   "agent": "independent_reviewer",
+   "tool": "rate_lookup",
+   "operation": "read",
+   "allowed": true,
+   "reason": "allowed",
+   "arguments": {
+    "region": "us-east-1",
+    "kind": "gp3_iops"
+   },
+   "duration_ms": 0
+  },
+  {
+   "seq": 60,
+   "agent": "independent_reviewer",
+   "tool": "rate_lookup",
+   "operation": "read",
+   "allowed": true,
+   "reason": "allowed",
+   "arguments": {
+    "region": "us-east-1",
+    "kind": "gp3_throughput"
+   },
+   "duration_ms": 0
+  },
+  {
+   "seq": 61,
+   "agent": "independent_reviewer",
+   "tool": "rate_lookup",
+   "operation": "read",
+   "allowed": true,
+   "reason": "allowed",
+   "arguments": {
+    "region": "us-east-1",
+    "kind": "egress_tiers"
+   },
+   "duration_ms": 0
+  },
+  {
+   "seq": 62,
+   "agent": "independent_reviewer",
+   "tool": "branch_records_list",
+   "operation": "read",
+   "allowed": true,
+   "reason": "allowed",
+   "arguments": {
+    "case_id": "demo-s3-tradeoff"
+   },
+   "duration_ms": 6
+  }
+ ],
+ "review_request": null,
+ "human_decision": null
+}

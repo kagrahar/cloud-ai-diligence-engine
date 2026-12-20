@@ -46,6 +46,16 @@ Inference options, assessed without changing the frozen baseline:
 
 ## 3. Startup
 
+**One command (recommended for recording):**
+
+```powershell
+.\demo\start_demo.ps1 -Reset          # preflight, reset and pre-execute S2/S3/S4b, start on http://localhost:8501
+.\demo\start_demo.ps1 -Port 8502      # if port 8501 is busy; -CheckOnly runs only preflight and preparation
+```
+
+Setup, timings and troubleshooting: [demo-readiness/DEMO-SETUP-GUIDE.md](demo-readiness/DEMO-SETUP-GUIDE.md).
+The manual steps below remain available:
+
 ```powershell
 cd <repository>
 & .\.venv\Scripts\python.exe -m pip install -e ".[dev]"      # once
@@ -86,11 +96,17 @@ The sidebar shows an LLM health indicator on every page (refreshed every 15 s).
 
 | Page | Mode | Shows |
 |---|---|---|
-| Preflight and LLM health | checks run now | The checks above, available modes, freeze identity |
+| Presentation (default) | per section: LIVE-DETERMINISTIC, PRE-EXECUTED, RECORDED | The 3-minute demo in four sections: 1 vendor claim verification (S2 run live, with a pre-executed fallback); 2 architecture and cost comparison (S3, pre-executed); 3 safety and escalation (S4b, pre-executed, with a real approval attempt that is refused); 4 recorded LLM evaluation (r61-h07 across modes A/B/C, the known failure r61-h22, headline figures read from the result file) |
+| Live assessment (the frozen R4 app) | LIVE-DETERMINISTIC, or PRE-EXECUTED for prepared cases | Requirements form, agent execution trace, retrieved evidence and citations, conflicts, three alternatives with candidate-specific sizing and 36/60-month TCO, Pareto front, vendor-design findings, open issues, escalation decision, human review (approve/reject/revise, separation of duties), edit and rerun, memo export (Markdown/DOCX) |
 | Demo scenarios | LIVE-DETERMINISTIC (or LIVE with proposals) | Each scenario's inputs, talking points and last verification; "Run now and open it" runs the scenario and opens the assessment |
-| Assessment (the frozen R4 app) | LIVE-DETERMINISTIC | Requirements form, agent execution trace, retrieved evidence and citations, conflicts, three alternatives with candidate-specific sizing and 36/60-month TCO, Pareto front, vendor-design findings, open issues, escalation decision, human review (approve/reject/revise, separation of duties), edit and rerun, memo export (Markdown/DOCX) |
-| Live single agent | LIVE-LLM | Each model decision with its stated reason, every tool call and observation, the validated typed claims and the rendered draft; JSON export |
+| Live single agent (LLM) | LIVE-LLM | Each model decision with its stated reason, every tool call and observation, the validated typed claims and the rendered draft; JSON export |
 | Recorded runs | RECORDED | R6.1 holdout cases with input, author-written label, and modes A/B/C side by side (status, conflicts, oversights, citations, candidates, model proposals, judge verdicts); known-failure filter; export with a RECORDED header. R1 traces with model rationales |
+| Preflight & LLM health | checks run now | The checks above (plus knowledge-base integrity and an MCP stdio evidence search), available modes, freeze identity |
+
+**PRE-EXECUTED** means a LIVE-DETERMINISTIC run made by `demo/prepare_demo.py` before recording, stored in
+`.data/demo.sqlite3` and shown later with its timestamp, duration, commit and check results
+(`.data/demo-prepared.json`). It is genuine output of the frozen graph, not a constructed object, but it did not run
+during the recording and must be described that way.
 
 ## 6. Scenarios
 
@@ -112,21 +128,22 @@ Use K1 together with the RECORDED page (known-failure filter, r61-h22 to h25) to
 Rerun `demo/run_scenarios.py` on the recording machine before recording; if any check fails, do not record that
 scenario as shown here.
 
-## 7. Suggested recording plan (about 4 minutes of the 8–10 minute video)
+## 7. Recording plan (3-minute demo segment)
 
-1. **Preflight page** (15 s): show the checks, the freeze identity and the available modes; point out that the LLM
-   is not available locally and that live LLM output will be shown from the recorded Colab run.
-2. **S1** (60 s): run it; on the assessment page show the agent trace, evidence and citations, the three
-   alternatives with TCO and the Pareto front; export the memo.
-3. **S2** (40 s): the conflict table and the authoritative resolution.
-4. **S3** (30 s): the cross-region warm standby option and its cost.
-5. **S4a and S4b** (40 s): both escalate; show the reason; show that approval is impossible for an escalated case.
-6. **Edit and rerun** (20 s): change a requirement on S1 and rerun; show version 2.
-7. **RECORDED page** (40 s): one holdout case across modes A, B and C; then the known-failure filter and K1.
+The timed plan, with page, control, expected result, highlight, narration and fallback for every step, is
+[demo-readiness/DEMO-CLICK-BY-CLICK-SCRIPT.md](demo-readiness/DEMO-CLICK-BY-CLICK-SCRIPT.md):
+
+1. 0:00–0:55 — section 1: S2 run live (fallback: pre-executed run).
+2. 0:55–1:35 — section 2: S3 alternatives with monthly, 36- and 60-month costs.
+3. 1:35–2:10 — section 3: S4b escalation and the refused approval.
+4. 2:10–3:00 — section 4: recorded r61-h07 across modes A/B/C, headline figures, known failure r61-h22.
+
+S1, S4a, K1, the edit-and-rerun flow and the full assessment page remain available for questions. Rehearsal
+results: [demo-readiness/DEMO-REHEARSAL-RESULTS.md](demo-readiness/DEMO-REHEARSAL-RESULTS.md).
 
 ## 8. What not to claim
 
-- Do not call RECORDED output live, or LIVE-DETERMINISTIC output LLM reasoning: the graph's agents are rule-based.
+- Do not call RECORDED or PRE-EXECUTED output live, or LIVE-DETERMINISTIC output LLM reasoning: the graph's agents are rule-based.
 - Do not present demo scenario results as evaluation results.
 - Do not say the system is production-ready or that the release gate passed: it is BLOCKED.
 - Do not show judged faithfulness as verified: judge–human agreement is pending.

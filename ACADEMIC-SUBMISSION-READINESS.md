@@ -117,7 +117,8 @@ executed: **0** in every mode of every live run.
 | Demo app | `demo/`; all 5 pages render without exceptions (Streamlit AppTest); scenario button runs S2 end to end and opens the assessment |
 | Scenarios S1–S4b, K1 | Verified: all checks passed at `b4a1814` |
 | Live LLM in the demo | Not available on the development laptop (CPU only; `qwen3.5:9b` not installed). The LIVE-LLM page was exercised with `qwen3:4b` (550 s, 3 calls, completed, flagged as not the evaluated model). Real `qwen3.5:9b` behaviour is shown from the RECORDED run |
-| Video | Not recorded. Re-run `demo/run_scenarios.py` on the recording machine first |
+| 3-minute demo segment | Ready for recording after one narrated dry run: presentation mode (4 sections), one-command start `.\demo\start_demo.ps1 -Reset`, S2/S3/S4b re-verified, two browser rehearsals at 1920×1080 including a restart. See [docs/academic/demo-readiness/](docs/academic/demo-readiness/DEMO-READINESS-REPORT.md) (added 19 December 2026) |
+| Video | Not recorded. Use `.\demo\start_demo.ps1 -Reset` on the recording machine first |
 
 ## 8. Recommended final submission artifacts
 

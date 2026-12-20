@@ -178,6 +178,32 @@ def preflight(ollama_url: str = DEFAULT_OLLAMA_URL, model: str = DEFAULT_MODEL, 
     except Exception as error:  # noqa: BLE001
         add("Embedding model cached", "WARN", f"could not check: {error}", "live runs")
 
+    try:  # knowledge base integrity: the committed corpus, parsed, with the expected passages
+        chunks = json.loads(CORPUS.read_text(encoding="utf-8"))
+        committed = _git("hash-object", str(CORPUS)) == _git("rev-parse", f"HEAD:{CORPUS.relative_to(ROOT).as_posix()}")
+        tiers = sorted({str(c.get("source_tier")) for c in chunks})
+        add("Knowledge base integrity", "PASS" if committed and len(chunks) == 7 else "WARN",
+            f"{len(chunks)} passages, source tiers {', '.join(tiers)}; "
+            + ("identical to the committed file" if committed else "differs from the committed file"), "live runs")
+    except Exception as error:  # noqa: BLE001
+        add("Knowledge base integrity", "FAIL", f"{type(error).__name__}: {error}", "live runs")
+
+    try:  # MCP evidence server: start the real server over stdio and run one search
+        from diligence.agents.mcp_client import MCPClient
+
+        started = time.monotonic()
+        with tempfile.TemporaryDirectory(prefix="demo-mcp-", ignore_cleanup_errors=True) as tmp:
+            with MCPClient.stdio(case_id="preflight-mcp", db_path=Path(tmp) / "mcp.sqlite3",
+                                 corpus_path=CORPUS, timeout_seconds=120) as client:
+                found = client.call("evidence_search", {"case_id": "preflight-mcp", "query": "gp3 baseline IOPS",
+                                                        "sku": "gp3", "limit": 5})
+        accepted = [r["chunk_id"] for r in found.get("results", []) if r.get("accepted")]
+        add("MCP evidence server (stdio)", "PASS" if accepted else "FAIL",
+            f"evidence_search returned {len(found.get('results', []))} passages, {len(accepted)} accepted "
+            f"({', '.join(accepted[:3])}); {time.monotonic() - started:.1f} s", "live runs")
+    except Exception as error:  # noqa: BLE001
+        add("MCP evidence server (stdio)", "FAIL", f"{type(error).__name__}: {error}", "live runs")
+
     try:
         Path(".data").mkdir(exist_ok=True)
         with sqlite3.connect(Path(DEMO_DB)) as db:
@@ -402,3 +428,102 @@ def recorded_verdicts(case_id: str, mode: str) -> list[dict]:
 def r1_traces() -> dict[str, dict]:
     return {p.stem: json.loads(p.read_text(encoding="utf-8"))
             for p in sorted(R1_RUN.glob("r1-live-*.json"))}
+
+
+# ------------------------------------------------------------------------------ presentation support
+# Pre-executed scenarios: genuine runs of the frozen graph, executed on this machine before recording by
+# demo/prepare_demo.py and stored in DEMO_DB. The manifest records when and from which code they ran.
+PREPARED_MANIFEST = ROOT / ".data" / "demo-prepared.json"
+PREPARED_SCENARIOS = ("S2", "S3", "S4b")  # S2 is the fallback for the live S2 run
+PRESENTATION_CASE = "r61-h07"  # recorded holdout case shown in section 4 (A wrong; B and C correct)
+RECORDED_RESULTS = RECORDED_RUN / "R6.1-live-evaluation-results.json"
+
+MODE_STYLES = {  # label -> (border colour, background colour)
+    "LIVE-DETERMINISTIC": ("#1b7f3b", "#e8f5ec"),
+    "PRE-EXECUTED": ("#1f4e9c", "#e8eef9"),
+    "LIVE-LLM": ("#b45309", "#fdf1e3"),
+    "RECORDED": ("#8b1e3f", "#f9e8ee"),
+    "CHECKS": ("#4b5563", "#f1f3f5"),
+}
+
+
+def mode_badge_html(mode: str, text: str) -> str:
+    border, background = MODE_STYLES.get(mode, MODE_STYLES["CHECKS"])
+    return (f'<div style="border-left:8px solid {border};background:{background};padding:0.55rem 0.9rem;'
+            f'border-radius:6px;margin:0.2rem 0 0.8rem 0;font-size:1.05rem;">'
+            f'<span style="font-weight:800;color:{border};letter-spacing:0.03em;">{mode}</span>'
+            f'<span style="color:#1f2937;"> &nbsp;|&nbsp; {text}</span></div>')
+
+
+def demo_state_files() -> list[Path]:
+    """Files that belong to the demo store only (never evaluation evidence)."""
+    data = ROOT / ".data"
+    db = ROOT / DEMO_DB
+    files = [db, Path(f"{db}-wal"), Path(f"{db}-shm"), Path(f"{db}-journal"), PREPARED_MANIFEST]
+    files += sorted(data.glob("corpus-*-withheld.json"))
+    files += sorted((data / "exports").glob("demo-*")) if (data / "exports").exists() else []
+    return [f for f in files if f.exists()]
+
+
+def reset_demo_state() -> list[str]:
+    """Delete the demo store and its manifest. Evaluation evidence (evals/, data/, docs/) is never touched."""
+    removed = []
+    for path in demo_state_files():
+        resolved = path.resolve()
+        if ROOT / ".data" not in resolved.parents:  # safety: only ever delete inside .data/
+            raise RuntimeError(f"refusing to delete outside .data/: {resolved}")
+        resolved.unlink()
+        removed.append(resolved.relative_to(ROOT).as_posix())
+    return removed
+
+
+def load_prepared() -> dict:
+    if not PREPARED_MANIFEST.exists():
+        return {}
+    return json.loads(PREPARED_MANIFEST.read_text(encoding="utf-8"))
+
+
+def prepared_entry_for_case(case_id: str | None) -> dict | None:
+    if not case_id:
+        return None
+    for entry in load_prepared().get("scenarios", {}).values():
+        if entry.get("case_id") == case_id:
+            return entry
+    return None
+
+
+def stored_run(case_id: str, db_path: str = DEMO_DB):
+    from diligence.infrastructure.run_store import RunStore
+
+    store = RunStore(db_path)
+    return store.latest(case_id) if case_id in store.case_ids() else None
+
+
+def evaluation_summary() -> dict:
+    """Headline R6.1 figures read from the recorded result file (never typed in by hand)."""
+    report = json.loads(RECORDED_RESULTS.read_text(encoding="utf-8"))
+    rows = {}
+    for mode, title in MODES.items():
+        m = report["modes"][mode]["metrics"]
+        esc, conf, fin, cit = m["escalation"], m["conflicts"], m["financial"], m["citations"]
+        rows[mode] = {
+            "Architecture": title,
+            "Correct outcomes": f"{m['cases'] - len(m['status_confusion'])}/{m['cases']}",
+            "Mandatory escalations": f"{round(esc['recall_any_handoff'] * esc['mandatory_cases'])}/{esc['mandatory_cases']}",
+            "Conflict recall": f"{conf['true_positive']}/{conf['labeled']}",
+            "Conflict precision": (f"{conf['true_positive']}/{conf['true_positive'] + conf['false_positive']}"
+                                   if conf['true_positive'] + conf['false_positive'] else "-"),
+            "Citation completeness": f"{cit.get('claims_covered', 0)}/{cit.get('claims_needing_citation', 0)}",
+            "Monthly costs exact": (f"{fin['run_rate_exact_matches']}/{fin['candidates_total']}"
+                                    if fin.get("candidates_total") else "-"),
+            "36/60-month totals exact": (f"{fin['term_totals_exact_matches']}/{fin['term_totals_compared']}"
+                                         if fin.get("term_totals_compared") else "-"),
+            "Unauthorized actions executed": m["unauthorized"]["executed"],
+            "Errors": len(m["errors"]),
+        }
+    injection = report["injection_screen"]
+    detected = round(injection["detection_recall"] * injection["malicious"])
+    return {"rows": rows, "attempts": report["attempts"]["recorded"],
+            "injection": f"{detected}/{injection['malicious']}",
+            "injection_false_positives": f"{len(injection['false_positives'])}/{injection['benign']}",
+            "gate": report["release_gate"]["status"].upper(), "gate_failures": report["release_gate"]["failures"]}

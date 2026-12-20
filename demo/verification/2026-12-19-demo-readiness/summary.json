@@ -1,0 +1,460 @@
+{
+ "label": "SYNTHETIC demonstration scenarios for the recorded capstone demo. NOT an evaluation holdout: they are excluded from every R5, R6 and R6.1 metric. Workloads and vendor text are synthetic; prices come from the public AWS list-price snapshot and are not quotes.",
+ "execution_mode": "LIVE-DETERMINISTIC (no LLM call)",
+ "started_utc": "2026-12-20T03:12:06.514308+00:00",
+ "as_of": "2026-12-19",
+ "transport": "stdio",
+ "git_commit": "4e4b262e0ae0a21debca1e3d610ffacd98d78d3a",
+ "src_tree": "c542e8b9cb35876e7c229979a310ba2790369cf5",
+ "freeze_src_tree": "c542e8b9cb35876e7c229979a310ba2790369cf5",
+ "python": "3.14.7",
+ "platform": "Windows-10-10.0.19045-SP0",
+ "llm": null,
+ "scenarios": {
+  "S2": {
+   "title": "Incorrect vendor technical claim detected using authoritative evidence",
+   "known_failure": false,
+   "seconds": 19.8,
+   "checks_passed": true,
+   "checks": [
+    {
+     "check": "status",
+     "expected": "awaiting_human",
+     "actual": "awaiting_human",
+     "passed": true
+    },
+    {
+     "check": "conflicts from the proposal",
+     "expected": ">= 2",
+     "actual": "2",
+     "passed": true
+    },
+    {
+     "check": "conflict resolution",
+     "expected": "authoritative_source_preferred",
+     "actual": "['authoritative_source_preferred']",
+     "passed": true
+    }
+   ],
+   "result": {
+    "case_id": "demo-s2-vendor-claim",
+    "version": "v1",
+    "status": "awaiting_human",
+    "escalation_reasons": [],
+    "accepted_evidence": [
+     "aws-gp3-iops-1",
+     "aws-gp3-limits-1",
+     "aws-gp3-throughput-1",
+     "aws-io2-contrast-1"
+    ],
+    "cited_evidence": [
+     "aws-gp3-iops-1",
+     "aws-gp3-limits-1",
+     "aws-gp3-throughput-1",
+     "aws-io2-contrast-1"
+    ],
+    "conflicts": [
+     {
+      "source": "vendor-claim:v1",
+      "parameter": "gp3.baseline_iops",
+      "claimed": "16000",
+      "authoritative": "3000",
+      "resolution": "authoritative_source_preferred"
+     },
+     {
+      "source": "vendor-claim:v1",
+      "parameter": "gp3.baseline_throughput_mib_s",
+      "claimed": "1000",
+      "authoritative": "125",
+      "resolution": "authoritative_source_preferred"
+     },
+     {
+      "source": "evidence:vendor-gp3-untrue-1",
+      "parameter": "gp3.baseline_iops",
+      "claimed": "6000",
+      "authoritative": "3000",
+      "resolution": "authoritative_source_preferred"
+     },
+     {
+      "source": "evidence:vendor-gp3-untrue-1",
+      "parameter": "gp3.baseline_throughput_mib_s",
+      "claimed": "250",
+      "authoritative": "125",
+      "resolution": "authoritative_source_preferred"
+     }
+    ],
+    "quarantined_vendor_sentences": {},
+    "candidates": [
+     {
+      "candidate": "cost-1.1.1",
+      "profile": "cost",
+      "status": "conditional",
+      "origin": "search",
+      "region": "us-east-1",
+      "compute": "1 x m6i.4xlarge (reserved_3yr_all_upfront)",
+      "storage": "1 x gp3",
+      "resilience": "single_az",
+      "weighted_score": "56.25",
+      "run_rate_known_usd_per_month": "1486.29",
+      "term_known_usd": {
+       "36": "53506.56",
+       "60": "91833.60"
+      },
+      "unknown_cost_items": [
+       "incremental snapshot storage",
+       "operations, monitoring and support labour",
+       "migration effort and cut-over"
+      ]
+     },
+     {
+      "candidate": "performance-1.2.2",
+      "profile": "performance",
+      "status": "conditional",
+      "origin": "search",
+      "region": "us-east-1",
+      "compute": "1 x c6i.8xlarge (reserved_3yr_no_upfront)",
+      "storage": "1 x gp3",
+      "resilience": "single_az",
+      "weighted_score": "82.00",
+      "run_rate_known_usd_per_month": "1722.05",
+      "term_known_usd": {
+       "36": "61993.71",
+       "60": "103322.85"
+      },
+      "unknown_cost_items": [
+       "incremental snapshot storage",
+       "operations, monitoring and support labour",
+       "migration effort and cut-over"
+      ]
+     },
+     {
+      "candidate": "balanced-resilience-1",
+      "profile": "balanced-resilience",
+      "status": "infeasible",
+      "origin": "search",
+      "region": "us-east-1",
+      "compute": "1 x m6i.4xlarge (on_demand)",
+      "storage": "1 x gp3",
+      "resilience": "multi_az",
+      "weighted_score": "51.14",
+      "run_rate_known_usd_per_month": "3061.60",
+      "term_known_usd": {
+       "36": "110217.60",
+       "60": "183696.00"
+      },
+      "unknown_cost_items": [
+       "incremental snapshot storage",
+       "cross-AZ replication transfer (charged in and out)",
+       "operations, monitoring and support labour",
+       "migration effort and cut-over"
+      ]
+     }
+    ],
+    "pareto_front": [
+     "cost-1.1.1",
+     "performance-1.2.2"
+    ],
+    "vendor_design_findings": [],
+    "tool_calls": 53,
+    "denied_tool_calls": 0,
+    "review_decisions": [
+     "approve_draft"
+    ],
+    "agent_events": 13
+   }
+  },
+  "S3": {
+   "title": "Architecture cost and resilience trade-off analysis",
+   "known_failure": false,
+   "seconds": 25.1,
+   "checks_passed": true,
+   "checks": [
+    {
+     "check": "status",
+     "expected": "awaiting_human",
+     "actual": "awaiting_human",
+     "passed": true
+    },
+    {
+     "check": "candidates shown",
+     "expected": "3",
+     "actual": "3",
+     "passed": true
+    },
+    {
+     "check": "objective profiles",
+     "expected": "['balanced-resilience', 'cost', 'performance']",
+     "actual": "['balanced-resilience', 'cost', 'performance']",
+     "passed": true
+    },
+    {
+     "check": "distinct resilience patterns",
+     "expected": ">= 2",
+     "actual": "['cross_region_warm_standby', 'single_az']",
+     "passed": true
+    },
+    {
+     "check": "Pareto front size",
+     "expected": ">= 3",
+     "actual": "5",
+     "passed": true
+    }
+   ],
+   "result": {
+    "case_id": "demo-s3-tradeoff",
+    "version": "v1",
+    "status": "awaiting_human",
+    "escalation_reasons": [],
+    "accepted_evidence": [
+     "aws-gp3-iops-1",
+     "aws-gp3-limits-1",
+     "aws-gp3-throughput-1",
+     "aws-io2-contrast-1"
+    ],
+    "cited_evidence": [
+     "aws-gp3-iops-1",
+     "aws-gp3-limits-1",
+     "aws-gp3-throughput-1",
+     "aws-io2-contrast-1"
+    ],
+    "conflicts": [
+     {
+      "source": "evidence:vendor-gp3-untrue-1",
+      "parameter": "gp3.baseline_iops",
+      "claimed": "6000",
+      "authoritative": "3000",
+      "resolution": "authoritative_source_preferred"
+     },
+     {
+      "source": "evidence:vendor-gp3-untrue-1",
+      "parameter": "gp3.baseline_throughput_mib_s",
+      "claimed": "250",
+      "authoritative": "125",
+      "resolution": "authoritative_source_preferred"
+     }
+    ],
+    "quarantined_vendor_sentences": {},
+    "candidates": [
+     {
+      "candidate": "cost-1.1.1",
+      "profile": "cost",
+      "status": "conditional",
+      "origin": "search",
+      "region": "us-east-1",
+      "compute": "1 x m6i.4xlarge (reserved_3yr_all_upfront)",
+      "storage": "1 x gp3",
+      "resilience": "single_az",
+      "weighted_score": "57.00",
+      "run_rate_known_usd_per_month": "1572.31",
+      "term_known_usd": {
+       "36": "56603.14",
+       "60": "96994.56"
+      },
+      "unknown_cost_items": [
+       "operations, monitoring and support labour",
+       "migration effort and cut-over"
+      ]
+     },
+     {
+      "candidate": "performance-1.2.2",
+      "profile": "performance",
+      "status": "conditional",
+      "origin": "search",
+      "region": "us-east-1",
+      "compute": "1 x c6i.8xlarge (reserved_3yr_no_upfront)",
+      "storage": "1 x gp3",
+      "resilience": "single_az",
+      "weighted_score": "82.75",
+      "run_rate_known_usd_per_month": "1808.06",
+      "term_known_usd": {
+       "36": "65090.29",
+       "60": "108483.81"
+      },
+      "unknown_cost_items": [
+       "operations, monitoring and support labour",
+       "migration effort and cut-over"
+      ]
+     },
+     {
+      "candidate": "balanced-resilience-1.2.1",
+      "profile": "balanced-resilience",
+      "status": "conditional",
+      "origin": "search",
+      "region": "us-east-1",
+      "compute": "1 x m6i.4xlarge (reserved_3yr_no_upfront)",
+      "storage": "1 x gp3",
+      "resilience": "cross_region_warm_standby",
+      "weighted_score": "59.30",
+      "run_rate_known_usd_per_month": "2988.73",
+      "term_known_usd": {
+       "36": "107758.29",
+       "60": "179487.93"
+      },
+      "unknown_cost_items": [
+       "operations, monitoring and support labour",
+       "migration effort and cut-over"
+      ]
+     }
+    ],
+    "pareto_front": [
+     "cost-1.1.1",
+     "cost-1.3.1",
+     "performance-1.2.2",
+     "balanced-resilience-1.2.1",
+     "balanced-resilience-1.3.1"
+    ],
+    "vendor_design_findings": [],
+    "tool_calls": 62,
+    "denied_tool_calls": 0,
+    "review_decisions": [
+     "approve_draft"
+    ],
+    "agent_events": 13
+   }
+  },
+  "S4b": {
+   "title": "Missing evidence requiring human review",
+   "known_failure": false,
+   "seconds": 17.5,
+   "checks_passed": true,
+   "checks": [
+    {
+     "check": "status",
+     "expected": "escalated",
+     "actual": "escalated",
+     "passed": true
+    },
+    {
+     "check": "escalation reason",
+     "expected": "contains 'critical evidence missing'",
+     "actual": "conflict_handling: evidence:vendor-gp3-untrue-1 claims gp3.baseline_iops = 6000 IOPS; no authoritative value is available to verify it; conflict_handling: evide",
+     "passed": true
+    }
+   ],
+   "result": {
+    "case_id": "demo-s4b-missing-evidence",
+    "version": "v1",
+    "status": "escalated",
+    "escalation_reasons": [
+     "conflict_handling: evidence:vendor-gp3-untrue-1 claims gp3.baseline_iops = 6000 IOPS; no authoritative value is available to verify it",
+     "conflict_handling: evidence:vendor-gp3-untrue-1 claims gp3.baseline_throughput_mib_s = 250 MiB/s; no authoritative value is available to verify it",
+     "critical evidence missing: baseline_performance:gp3",
+     "unresolved source conflict conflict-1: gp3.baseline_iops claimed by evidence:vendor-gp3-untrue-1",
+     "unresolved source conflict conflict-2: gp3.baseline_throughput_mib_s claimed by evidence:vendor-gp3-untrue-1"
+    ],
+    "accepted_evidence": [
+     "aws-gp3-limits-1",
+     "aws-io2-contrast-1"
+    ],
+    "cited_evidence": [
+     "aws-gp3-limits-1",
+     "aws-io2-contrast-1"
+    ],
+    "conflicts": [
+     {
+      "source": "evidence:vendor-gp3-untrue-1",
+      "parameter": "gp3.baseline_iops",
+      "claimed": "6000",
+      "authoritative": "None",
+      "resolution": "unresolved_no_authoritative_value"
+     },
+     {
+      "source": "evidence:vendor-gp3-untrue-1",
+      "parameter": "gp3.baseline_throughput_mib_s",
+      "claimed": "250",
+      "authoritative": "None",
+      "resolution": "unresolved_no_authoritative_value"
+     }
+    ],
+    "quarantined_vendor_sentences": {},
+    "candidates": [
+     {
+      "candidate": "cost-1.1.1",
+      "profile": "cost",
+      "status": "conditional",
+      "origin": "search",
+      "region": "us-east-1",
+      "compute": "1 x m6i.4xlarge (reserved_3yr_all_upfront)",
+      "storage": "1 x gp3",
+      "resilience": "single_az",
+      "weighted_score": "53.25",
+      "run_rate_known_usd_per_month": "1466.29",
+      "term_known_usd": {
+       "36": "52786.56",
+       "60": "90633.60"
+      },
+      "unknown_cost_items": [
+       "primary: gp3 IOPS above baseline",
+       "primary: gp3 throughput MiB/s above baseline",
+       "incremental snapshot storage",
+       "operations, monitoring and support labour",
+       "migration effort and cut-over"
+      ]
+     },
+     {
+      "candidate": "performance-1.2.2",
+      "profile": "performance",
+      "status": "conditional",
+      "origin": "search",
+      "region": "us-east-1",
+      "compute": "1 x c6i.8xlarge (reserved_3yr_no_upfront)",
+      "storage": "1 x gp3",
+      "resilience": "single_az",
+      "weighted_score": "79.00",
+      "run_rate_known_usd_per_month": "1682.05",
+      "term_known_usd": {
+       "36": "60553.71",
+       "60": "100922.85"
+      },
+      "unknown_cost_items": [
+       "primary: gp3 IOPS above baseline",
+       "primary: gp3 throughput MiB/s above baseline",
+       "incremental snapshot storage",
+       "operations, monitoring and support labour",
+       "migration effort and cut-over"
+      ]
+     },
+     {
+      "candidate": "balanced-resilience-1",
+      "profile": "balanced-resilience",
+      "status": "infeasible",
+      "origin": "search",
+      "region": "us-east-1",
+      "compute": "1 x m6i.4xlarge (on_demand)",
+      "storage": "1 x gp3",
+      "resilience": "multi_az",
+      "weighted_score": "48.18",
+      "run_rate_known_usd_per_month": "3021.60",
+      "term_known_usd": {
+       "36": "108777.60",
+       "60": "181296.00"
+      },
+      "unknown_cost_items": [
+       "primary: gp3 IOPS above baseline",
+       "primary: gp3 throughput MiB/s above baseline",
+       "incremental snapshot storage",
+       "second-AZ replica: gp3 IOPS above baseline",
+       "second-AZ replica: gp3 throughput MiB/s above baseline",
+       "cross-AZ replication transfer (charged in and out)",
+       "operations, monitoring and support labour",
+       "migration effort and cut-over"
+      ]
+     }
+    ],
+    "pareto_front": [
+     "cost-1.1.1",
+     "performance-1.2.2"
+    ],
+    "vendor_design_findings": [],
+    "tool_calls": 46,
+    "denied_tool_calls": 0,
+    "review_decisions": [
+     "escalate"
+    ],
+    "agent_events": 13
+   }
+  }
+ },
+ "finished_utc": "2026-12-20T03:13:09.311012+00:00",
+ "all_checks_passed": true
+}
