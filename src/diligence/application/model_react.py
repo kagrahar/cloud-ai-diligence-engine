@@ -25,6 +25,17 @@ from diligence.retrieval.evidence_calculation import (
     gp3_baseline_conflicts,
     missing_gp3_baseline_parameters,
 )
+from diligence.application.structured_claims import (
+    CALCULATED_PROPERTIES,
+    CLASSIFICATIONS,
+    REQUIREMENT_PROPERTIES,
+    SPECIFICATION_PROPERTIES,
+    ClaimFacts,
+    engine_claims,
+    merge_claims,
+    render_summary,
+    validate_claims,
+)
 from diligence.tools.sizing import gp3_capacity_sizing
 
 
@@ -56,8 +67,17 @@ _ACTION_DOCS = {
                         "performance. Supported SKUs: "
                         + ", ".join(SIZING_SUPPORTED_SKUS) + ".",
     "escalate": '- escalate: {"reason": "<why human review is required>", "missing_evidence": ["<item>"]}',
-    "finish": '- finish: {"status": "conditional", "final_response": "<grounded recommendation>", '
-              '"cited_evidence_ids": ["<accepted evidence id>"]}',
+    "finish": '- finish: {"claims": [{"claim_id": "c1", "subject": "<resource, e.g. gp3>", "property": "<name>", '
+              '"value": "<value>", "unit": "<unit>", "classification": "<one of ' + ", ".join(CLASSIFICATIONS) + '>", '
+              '"evidence_id": "<accepted id, for verified_specification>", '
+              '"tool_execution": "<execution id from the observation, for calculated_result>"}], '
+              '"cited_evidence_ids": ["<accepted evidence id>"], "rationale": "<optional short explanation>"}  '
+              "Every claim is checked by the engine: requirement = a WORKLOAD value (properties: "
+              + ", ".join(REQUIREMENT_PROPERTIES) + "); verified_specification = a value an accepted passage states "
+              "(properties: " + ", ".join(SPECIFICATION_PROPERTIES) + "); calculated_result = a tool output "
+              "(properties: " + ", ".join(CALCULATED_PROPERTIES) + "); unverified_constraint = a workload hard "
+              "constraint no tool verified; assumption = anything else you assume. The engine writes the summary "
+              "from the claims that pass; the rationale is kept only as unverified commentary.",
 }
 
 
@@ -94,6 +114,12 @@ class _RunContext:
     model_tokens: int
     invalid_decisions: int = 0
     sizing: dict | None = None
+    sizing_execution: str | None = None
+    unavailable_evidence: list = None  # R6.1 (OI-20): retrieval calls the evidence service could not answer
+
+
+# Failures of the evidence service (transport or server), as opposed to programming errors, which still raise.
+EVIDENCE_SERVICE_ERRORS = (ConnectionError, TimeoutError, OSError)
 
 
 def parse_model_action(response: str) -> dict | None:
@@ -191,6 +217,41 @@ def _sentences(text: str) -> list[str]:
     return [part.strip() for part in re.split(r"(?<=[.;!?])\s+|\n+", text) if part.strip()]
 
 
+_CLAUSE_SPLIT = re.compile(r",|;|:|\band\b|\bbut\b|\bwhile\b|\bwhereas\b|\balthough\b|\bthough\b"
+                           r"|\bhowever\b|\bpending\b|\bsubject to\b|\bonce\b|\buntil\b|\bif\b|\bwhich\b",
+                           re.IGNORECASE)
+# A negation only counts when it governs the satisfaction verb: within three words before it.
+_GOVERNING_NEGATION = re.compile(
+    r"\b(?:not|never|cannot|can't|doesn't|don't|isn't|aren't|won't|unable\s+to|no\s+longer|fails?\s+to|"
+    r"yet\s+to|unverified\s+whether|unknown\s+whether|unclear\s+whether)\b(?:\W+\w+){0,3}?\W+$",
+    re.IGNORECASE)
+# The clause itself says the constraint is not verified ("X remains unverified", "X cannot be
+# confirmed", "nor does it confirm X", "no tool verifies X").
+_STATES_UNVERIFIED = re.compile(
+    r"\b(?:unverified|unconfirmed|unvalidated|unknown|undetermined)\b"
+    r"|\b(?:not|cannot|can't|nor|never|no\s+tool|unable\s+to|yet\s+to)\b(?:\W+\w+){0,4}?\W+"
+    r"(?:verif\w*|confirm\w*|check\w*|validat\w*|assess\w*|establish\w*|determin\w*|evaluat\w*)\b",
+    re.IGNORECASE)
+
+
+def _clauses(sentence: str) -> list[str]:
+    return [part.strip() for part in _CLAUSE_SPLIT.split(sentence) if part and part.strip()]
+
+
+def _asserts_unverified_constraint(clause: str) -> bool:
+    """True when the clause itself asserts that a tool-unverified constraint holds.
+
+    A hedge elsewhere in the sentence does not help: only a negation governing this clause's
+    satisfaction verb, or a clause that itself says the constraint is unverified, exempts it.
+    """
+    if not _UNVERIFIED_CONSTRAINT.search(clause) or _STATES_UNVERIFIED.search(clause):
+        return False
+    for match in _SATISFIES.finditer(clause):
+        if not _GOVERNING_NEGATION.search(clause[:match.start()]):
+            return True
+    return False
+
+
 def unverified_assertions(final_response: str, ignore_terms: tuple[str, ...] = ()) -> list[str]:
     """Reject approval language and claims that tool-unverified constraints are satisfied.
 
@@ -208,7 +269,7 @@ def unverified_assertions(final_response: str, ignore_terms: tuple[str, ...] = (
                         + " | ".join(repr(sentence) for sentence in approval))
     asserted = [
         sentence for sentence in _sentences(text)
-        if _SATISFIES.search(sentence) and _UNVERIFIED_CONSTRAINT.search(sentence) and not _NEGATED.search(sentence)
+        if any(_asserts_unverified_constraint(clause) for clause in _clauses(sentence))
     ]
     if asserted:
         triggers = sorted({match.group(0) for sentence in asserted for match in _UNVERIFIED_CONSTRAINT.finditer(sentence)},
@@ -277,12 +338,14 @@ def build_prompt(
         "latency, availability, budget, GPU): never state they are met or satisfied; say they remain unverified.",
         "- This system never approves deployments; the result is a draft for human review.",
         "- If the workload lists missing_inputs or conflicting constraints, name them as open issues in "
-        "final_response, or escalate if they block a recommendation.",
+        "your claims (as assumptions or unverified constraints), or escalate if they block a recommendation.",
         "- If the workload does not name a storage SKU, choose one and justify the choice in decision_summary.",
         "- Escalate when required evidence cannot be found, when no deterministic tool supports the needed SKU, "
         "or when missing inputs or conflicting hard constraints block a recommendation.",
-        "- Finish only after a successful calculate_sizing observation. final_response must state the result and its "
-        "conditions, and cited_evidence_ids must list the accepted evidence IDs it relies on.",
+        "- Finish only after a successful calculate_sizing observation. Report results as typed claims; the "
+        "engine checks each claim and writes the summary. Claims that fail are returned to you for correction. "
+        "Never claim approval, sign-off or final status: approval is a human decision.",
+        "- cited_evidence_ids must list the accepted evidence IDs the claims rely on.",
         "",
         "Actions available now and their arguments object:",
         *(_ACTION_DOCS[name] for name in available),
@@ -450,8 +513,20 @@ class ModelDrivenReAct:
             if note not in ctx.assumptions:
                 ctx.assumptions.append(note)
 
-        ranked = retriever.search(query=query, sku=sku, evidence_removed=evidence_removed)
-        ctx.tool_calls += 1
+        attempts = max(1, int(getattr(ctx.limits, "max_retrieval_attempts", 1)))
+        errors: list[str] = []
+        ranked = None
+        for attempt in range(1, attempts + 1):
+            if attempt > 1 and ctx.tool_calls >= ctx.limits.max_tool_calls:
+                break  # a retry may not exceed the configured tool-call budget
+            ctx.tool_calls += 1
+            try:
+                ranked = retriever.search(query=query, sku=sku, evidence_removed=evidence_removed)
+                break
+            except EVIDENCE_SERVICE_ERRORS as error:
+                errors.append(f"attempt {attempt}: {type(error).__name__}: {error}")
+        if ranked is None:
+            return self._evidence_unavailable(ctx, step, query, sku, errors)
         accepted_now = [item.chunk for item in ranked if item.accepted]
         for chunk in accepted_now:
             ctx.accepted.setdefault(chunk.chunk_id, chunk)
@@ -472,6 +547,29 @@ class ModelDrivenReAct:
             lines.append(f"  REJECTED {item.chunk.chunk_id} ({item.rejection_reason}): {item.chunk.excerpt[:240]}")
         ctx.observations.append("\n".join(lines))
         return None
+
+    def _evidence_unavailable(self, ctx: _RunContext, step, query, sku, errors):
+        """R6.1 (OI-20): the evidence service failed on every permitted attempt.
+
+        The engine stops and escalates: without retrieved evidence no sizing, citation or recommendation can be
+        supported, and asking the model to continue could only produce unsupported text. Work completed before the
+        failure (accepted evidence, any sizing) is preserved in the escalation record.
+        """
+        item = {"query": query, "sku": sku, "attempts": len(errors), "errors": errors}
+        ctx.unavailable_evidence = [*(ctx.unavailable_evidence or []), item]
+        self._emit(ctx, "retrieve_evidence_failed", "Evidence service did not answer; no evidence was retrieved",
+                   {"query": query, "sku": sku}, {"errors": errors, "attempts": len(errors)})
+        reason = (f"The evidence service was unavailable for {len(errors)} attempt(s) (query {query!r}, sku {sku!r}). "
+                  "No recommendation can be supported without retrieved evidence. Action: restore the evidence "
+                  "service, or supply the evidence manually, then rerun the assessment.")
+        return self._stop(ctx, "escalate_evidence_unavailable", "Engine escalated: required evidence is unavailable",
+                          {"reason": reason, "missing_evidence": [f"{sku}: {query}"], "step": step},
+                          "escalated", result_extra={
+                              "assumptions": list(ctx.assumptions),
+                              "unavailable_evidence": list(ctx.unavailable_evidence),
+                              "completed_work": {"accepted_evidence_ids": list(ctx.accepted),
+                                                 "sizing": ctx.sizing},
+                              "approval": "not_approved_pending_human_review"})
 
     def _calculate(self, ctx: _RunContext, step, arguments, retriever, evidence_removed):
         requirements = ctx.state.requirements
@@ -514,7 +612,9 @@ class ModelDrivenReAct:
         sizing = gp3_capacity_sizing(required_iops, required_throughput,
                                      baseline_iops=baselines.iops.value,
                                      baseline_throughput_mib_s=baselines.throughput.value)
+        ctx.sizing_execution = f"calculate_sizing@step{step}"
         ctx.sizing = {
+            "execution_id": ctx.sizing_execution,
             "status": "calculated",
             "sku": sku,
             "required_iops": required_iops,
@@ -548,42 +648,52 @@ class ModelDrivenReAct:
     def _finish(self, ctx: _RunContext, step, arguments, retriever, evidence_removed):
         if ctx.sizing is None:
             return self._reject(ctx, step, "finish requires a successful calculate_sizing observation; retrieve evidence and calculate, or escalate")
-        final_response = arguments.get("final_response")
-        if not isinstance(final_response, str) or not final_response.strip():
-            return self._reject(ctx, step, "finish requires a non-empty string 'final_response'")
         cited = arguments.get("cited_evidence_ids")
         if not isinstance(cited, list) or not cited or not all(isinstance(item, str) for item in cited):
             return self._reject(ctx, step, "finish requires 'cited_evidence_ids' as a non-empty list of accepted evidence IDs")
         unknown = [item for item in cited if item not in ctx.accepted]
         if unknown:
             return self._reject(ctx, step, f"cited IDs are not accepted evidence in this run: {unknown}; accepted: {list(ctx.accepted)}")
-        supported_text = " ".join([
-            json.dumps(ctx.state.requirements.model_dump(mode="json")),
-            json.dumps(ctx.sizing),
-            *(chunk.excerpt for chunk in ctx.accepted.values()),
-        ])
-        problems = unsupported_claims(final_response, supported_text,
-                                      ignore_terms=tuple(ctx.state.requirements.missing_inputs))
+        raw_claims = arguments.get("claims")
+        if raw_claims is None:
+            return self._reject(ctx, step, "finish requires 'claims': a list of typed claims (may be empty)")
+        facts = ClaimFacts(requirements=ctx.state.requirements, accepted=ctx.accepted,
+                           sizing=ctx.sizing, sizing_execution=ctx.sizing_execution)
+        model_claims, problems = validate_claims(raw_claims, facts)
+        # The rationale is never authoritative, but it may not claim approval or unverified compliance.
+        rationale = arguments.get("rationale", arguments.get("final_response", ""))
+        rationale = rationale if isinstance(rationale, str) else ""
+        if rationale.strip():
+            narrative = unverified_assertions(rationale, ignore_terms=tuple(ctx.state.requirements.missing_inputs))
+            if _CURRENCY.search(rationale):
+                narrative.append("states a monetary amount, but no pricing/TCO tool ran in this assessment")
+            problems.extend("rationale " + item for item in narrative)
         if problems:
-            return self._reject(ctx, step, "final_response " + "; ".join(problems)
-                                + ". State only values supported by observations.")
+            return self._reject(ctx, step, "finish claims failed validation: " + " | ".join(problems)
+                                + ". Correct or remove the failing claims.")
+        claims = merge_claims(engine_claims(facts), model_claims)
         required_citations = {ctx.sizing["iops_evidence_id"], ctx.sizing["throughput_evidence_id"]}
         open_issues = list(ctx.state.requirements.missing_inputs)
+        cited_all = list(dict.fromkeys([*cited, *(claim.evidence_id for claim in claims if claim.evidence_id)]))
         result_extra = {
             "open_issues": open_issues,
             # No R1 tool verifies hard constraints; recorded by the engine, not by the model.
             "unverified_constraints": list(ctx.state.requirements.hard_constraints),
-            "final_response": final_response,
-            "cited_evidence_ids": cited,
+            # Authoritative summary: rendered by code from validated claims only.
+            "final_response": render_summary(claims, open_issues),
+            "claims": [claim.to_dict() for claim in claims],
+            "model_rationale": rationale,
+            "cited_evidence_ids": cited_all,
             "citation_covers_sizing_evidence": required_citations.issubset(cited),
             "sizing": ctx.sizing,
             "assumptions": list(ctx.assumptions),
+            "approval": "not_approved_pending_human_review",
             **reported_findings(arguments),
         }
-        return self._stop(ctx, "finish", "Model finished with a grounded, cited response",
-                          {"status": str(arguments.get("status", "conditional"))},
+        return self._stop(ctx, "finish", "Model finished; engine validated its typed claims and rendered the summary",
+                          {"status": "draft_for_human_review"},
                           "ready_with_open_issues" if open_issues else "ready", result_extra=result_extra,
-                          source_ids=tuple(dict.fromkeys(ctx.accepted[item].source_url for item in cited)))
+                          source_ids=tuple(dict.fromkeys(ctx.accepted[item].source_url for item in cited_all)))
 
     # ------------------------------------------------------------------ helpers
     def _emit(self, ctx: _RunContext, action, rationale, arguments, result, source_ids=()):

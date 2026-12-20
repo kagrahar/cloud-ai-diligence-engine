@@ -10,21 +10,22 @@ Applicability (a passage supports a need only if all hold):
 - its source is on the allowlist and no older than the run's maximum evidence age;
 - it carries no instruction-injection pattern (otherwise it is quarantined).
 
-Conflicts: numeric baseline/maximum claims in vendor-proposal statements and in non-authoritative
-retrieved passages are compared with the values derived from accepted authoritative passages. The
-claim type of each number comes from the nearest qualifier in its own clause ("baseline of 3,000
-IOPS ... up to 16,000 IOPS" yields one baseline and one maximum claim). A measured value reported with
-test conditions (benchmark, I/O size, queue depth) is not a specification: a disagreement is recorded
-as unresolved rather than overruled by the documentation.
+Conflicts (R6.1, OI-12): every IOPS and throughput figure in vendor-proposal statements and in
+non-authoritative retrieved passages is extracted as a structured ``TechnicalClaim`` (resource, property,
+value, unit, kind, operating condition, source sentence; see ``retrieval.technical_claims``) and compared
+only with documented limits of the same volume type. Specifications are compared with the documented
+baseline or maximum; benchmark observations only when their provisioning is stated (a disagreement is
+unresolved, never overruled); configuration and requirement figures are never compared. A figure that
+cannot be compared as stated is recorded as an unresolved claim and escalated, not counted as a conflict.
 """
 
 from __future__ import annotations
 
-from decimal import Decimal
 import re
 
 from diligence.agents.runtime import AgentRuntime
 from diligence.agents.state import (
+    UnresolvedClaim,
     AssessmentRun,
     EvidenceFinding,
     MissingParameter,
@@ -33,6 +34,7 @@ from diligence.agents.state import (
     VendorClaim,
 )
 from diligence.retrieval.checkpoint31 import EvidenceChunk
+from diligence.retrieval.technical_claims import assess_claim, extract_claims
 from diligence.safety.guardrails import M6Guardrails
 from diligence.tools.volume_limits import derive_volume_limits
 
@@ -85,42 +87,16 @@ def accepted_chunks(finding: EvidenceFinding) -> tuple[EvidenceChunk, ...]:
     return tuple(chunks)
 
 
-_CLAUSE_BREAK = re.compile(r"[;()\[\]]|,\s|\s(?:but|while|whereas|although)\s")
-_KIND = re.compile(r"\b(baseline|included|includes|include|up to|maximum|max)\b")
-_MEASUREMENT = re.compile(r"\bbenchmark|\bmeasured\b|\bqueue depth\b|\bblock size\b|\b\d+\s*ki?b\s+(?:i/o|io|block)"
-                          r"|\bfio\b|\blab test")
+_PARAMETER_PREFIX = {"baseline": "baseline", "maximum": "max", "measured": "measured", "unqualified": "stated"}
 
 
-def _kind(word: str) -> str:
-    return "baseline" if word in ("baseline", "included", "includes", "include") else "max"
-
-
-def _claims_in(text: str) -> list[tuple[str, Decimal, str]]:
-    """(parameter, value, unit) numeric claims about baseline or maximum IOPS/throughput.
-
-    Each number takes the nearest qualifier before it in the same clause (or, failing that, the first
-    one after it); a number with no qualifier in its clause is a configuration value, not a claim.
-    """
-    claims = []
-    for clause in _CLAUSE_BREAK.split(text.lower()):
-        qualifiers = [(m.start(), _kind(m.group(1))) for m in _KIND.finditer(clause)]
-        if not qualifiers:
-            continue
-        for pattern, suffix, unit in ((_NUMBER + r"\s*iops", "iops", "IOPS"),
-                                      (_NUMBER + r"\s*mib/s", "throughput_mib_s", "MiB/s")):
-            for match in re.finditer(pattern, clause):
-                before = [kind for position, kind in qualifiers if position < match.start()]
-                kind = before[-1] if before else qualifiers[0][1]
-                claims.append((f"{kind}_{suffix}", Decimal(match.group(1).replace(",", "")), unit))
-    return claims
-
-
-def is_measurement(text: str) -> bool:
-    return _MEASUREMENT.search(text.lower()) is not None
+def _specification_claims(text: str, sku: str):
+    """Structured claims in ``text`` that state something about a volume type (not configuration/requirements)."""
+    return [claim for claim in extract_claims(text, default_resource=sku) if claim.is_specification_like]
 
 
 def _claim_sku(text: str, default: str) -> str:
-    match = re.search(r"\b(gp2|gp3|io1|io2)\b", text.lower())
+    match = re.search(r"\b(gp2|gp3|io1|io2|st1|sc1)\b", text.lower())
     return match.group(1) if match else default
 
 
@@ -187,6 +163,8 @@ class EvidenceResearcher:
         return finding.model_copy(update={
             "missing_parameters": self._missing(run, finding),
             "conflicts": self._conflicts(run, finding),
+            "out_of_scope_claims": self._out_of_scope(run, finding),
+            "unresolved_claims": self._unresolved(run, finding),
         })
 
     def _missing(self, run: AssessmentRun, finding: EvidenceFinding) -> tuple[MissingParameter, ...]:
@@ -206,9 +184,8 @@ class EvidenceResearcher:
                                                 resolution="public_documentation"))
         return tuple(missing)
 
-    def _conflicts(self, run: AssessmentRun, finding: EvidenceFinding) -> tuple[SourceConflict, ...]:
+    def _claim_sources(self, run: AssessmentRun, finding: EvidenceFinding) -> list[tuple[str, str, str]]:
         default_sku = run.plan.volume_types[0]
-        chunks = accepted_chunks(finding)
         claims: list[tuple[str, str, str]] = []  # (source, text, sku)
         for claim in run.request.vendor_claims:
             if claim.claim_id in run.plan.quarantined_vendor_claims:
@@ -221,35 +198,64 @@ class EvidenceResearcher:
                 continue
             seen.add(passage.evidence_id)
             claims.append((f"evidence:{passage.evidence_id}", passage.excerpt, passage.sku or default_sku))
-        conflicts = []
-        for source, text, sku in claims:
-            limits = derive_volume_limits(chunks, sku)
-            reference = {
-                "baseline_iops": limits.baseline_iops,
-                "baseline_throughput_mib_s": limits.baseline_throughput_mib_s,
-                "max_iops": limits.max_iops,
-                "max_throughput_mib_s": limits.max_throughput_mib_s,
-            }
-            measured = is_measurement(text)
-            for parameter, value, unit in _claims_in(text):
-                authority = reference.get(parameter)
-                if authority is not None and authority.value == value:
+        return claims
+
+    def _in_scope(self, run: AssessmentRun, sku: str) -> bool:
+        return run.request.cross_sku_conflict_discovery or sku in run.plan.volume_types
+
+    def _out_of_scope(self, run: AssessmentRun, finding: EvidenceFinding) -> tuple[str, ...]:
+        return tuple(f"{source} ({sku}): SKU not in the assessment plan {list(run.plan.volume_types)}; "
+                     "not conflict-checked (cross-SKU discovery not requested)"
+                     for source, text, sku in self._claim_sources(run, finding)
+                     if not self._in_scope(run, sku) and _specification_claims(text, sku))
+
+    def _assessed(self, run: AssessmentRun, finding: EvidenceFinding):
+        """(source, text, assessment) for every in-scope specification-like claim, compared per volume type."""
+        chunks = accepted_chunks(finding)
+        assessed = []
+        for source, text, sku in self._claim_sources(run, finding):
+            if not self._in_scope(run, sku):
+                continue
+            for claim in _specification_claims(text, sku):
+                resource = claim.resource or sku
+                if not self._in_scope(run, resource):
                     continue
-                if measured:
-                    resolution = "unresolved_measurement_conditions"
-                elif authority is not None:
-                    resolution = "authoritative_source_preferred"
-                else:
-                    resolution = "unresolved_no_authoritative_value"
-                conflicts.append(SourceConflict(
-                    conflict_id=f"conflict-{len(conflicts) + 1}", parameter=f"{sku}.{parameter}",
-                    claimed_value=value, unit=unit, claim_source=source, claim_text=text[:300],
-                    authoritative_value=None if authority is None else authority.value,
-                    authoritative_evidence_id=None if authority is None else authority.evidence_id,
-                    severity="high" if authority is not None and not measured else "medium",
-                    resolution=resolution,
-                ))
+                assessed.append((source, text, assess_claim(claim, derive_volume_limits(chunks, resource))))
+        return assessed
+
+    def _conflicts(self, run: AssessmentRun, finding: EvidenceFinding) -> tuple[SourceConflict, ...]:
+        conflicts = []
+        for source, text, item in self._assessed(run, finding):
+            claim = item.claim
+            if item.outcome == "conflict":
+                resolution = ("unresolved_measurement_conditions" if claim.kind == "measured"
+                              else "authoritative_source_preferred")
+            elif item.outcome == "unresolved_measurement":
+                resolution = "unresolved_measurement_conditions"
+            elif item.outcome == "no_authority" and claim.kind in ("baseline", "maximum"):
+                resolution = "unresolved_no_authoritative_value"
+            else:
+                continue
+            authoritative = resolution == "authoritative_source_preferred"
+            conflicts.append(SourceConflict(
+                conflict_id=f"conflict-{len(conflicts) + 1}",
+                parameter=f"{claim.resource}.{_PARAMETER_PREFIX[claim.kind]}_{claim.property}",
+                claimed_value=claim.value, unit=claim.unit, claim_source=source, claim_text=claim.sentence[:300],
+                authoritative_value=item.authoritative_value, authoritative_evidence_id=item.authoritative_evidence_id,
+                severity="high" if authoritative else "medium", resolution=resolution,
+                claim_kind=claim.kind, condition=claim.condition,
+            ))
         return tuple(conflicts)
+
+    def _unresolved(self, run: AssessmentRun, finding: EvidenceFinding) -> tuple[UnresolvedClaim, ...]:
+        unresolved = []
+        for source, text, item in self._assessed(run, finding):
+            claim = item.claim
+            if item.outcome == "ambiguous" or (item.outcome == "no_authority" and claim.kind not in ("baseline", "maximum")):
+                unresolved.append(UnresolvedClaim(
+                    claim_source=source, resource=claim.resource, property=claim.property, claimed_value=claim.value,
+                    unit=claim.unit, claim_kind=claim.kind, reason=item.note, claim_text=claim.sentence[:300]))
+        return tuple(unresolved)
 
 
 def vendor_claims_from_text(text: str, source: str = "vendor proposal") -> tuple[VendorClaim, ...]:

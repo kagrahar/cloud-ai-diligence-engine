@@ -224,14 +224,20 @@ def build_parser() -> argparse.ArgumentParser:
     evaluate.add_argument("--provider", choices=("ollama", "openai", "anthropic"), default="ollama")
     evaluate.add_argument("--model", default=None, help="Model for prompt_only and single_agent_react_rag")
     evaluate.add_argument("--base-url", default=None)
-    evaluate.add_argument("--judge-model", default=None, help="Ollama model for Ragas-style claim judging (optional)")
-    evaluate.add_argument("--judge-max-claims", type=int, default=15, help="Claims judged per case (first N)")
+    evaluate.add_argument("--judge-model", default=None,
+                          help="Ollama model for Ragas-style claim judging; use a different model family from --model")
+    evaluate.add_argument("--judge-max-claims", type=int, default=None,
+                          help="Cap per case; above it a seeded stratified sample is judged (default: all claims)")
     evaluate.add_argument("--transport", choices=("memory", "stdio"), default="memory")
     evaluate.add_argument("--multi-agent-model-proposals", action="store_true",
                           help="Give full_multi_agent the live model for its model-proposal step")
     evaluate.add_argument("--max-steps", type=int, default=8)
-    evaluate.add_argument("--manual-citation-audit", default=None, help="JSON file with the manual audit result")
-    evaluate.add_argument("--manual-review-baseline", default=None, help="JSON file with an independent review baseline")
+    evaluate.add_argument("--resume", action="store_true",
+                          help="Keep the predictions already checkpointed in --output-dir (failures included) and run only the missing cases")
+    evaluate.add_argument("--manual-citation-audit", default=None,
+                          help="Completed manual-citation-audit.xlsx (validated before use)")
+    evaluate.add_argument("--manual-review-baseline", default=None,
+                          help="Completed manual-architecture-review.xlsx (validated and scored against the labels)")
 
     r1 = subcommands.add_parser("r1-react", help="Run the R1 model-driven ReAct assessment (live model inference)")
     source = r1.add_mutually_exclusive_group()
@@ -257,20 +263,33 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 class _FixedOllamaJudge:
-    """Judge adapter pinned to one Ollama model, independent of DILIGENCE_MODEL/OLLAMA_MODEL."""
+    """Judge adapter pinned to one Ollama model, independent of DILIGENCE_MODEL/OLLAMA_MODEL.
 
-    def __init__(self, model: str, base_url: str | None):
-        self.model, self.base_url = model, base_url
+    ``context_window`` (when set) pins the judge's num_ctx. A prompt longer than
+    ``MIN_CHARS_PER_TOKEN`` characters per context token could be cut by Ollama without an error, so it
+    is refused instead and recorded as an undecided verdict (it lowers coverage; it is never truncated).
+    """
+
+    MIN_CHARS_PER_TOKEN = 2
+
+    def __init__(self, model: str, base_url: str | None, context_window: int | None = None):
+        self.model, self.base_url, self.context_window = model, base_url, context_window
 
     def complete(self, prompt: str, response_schema: dict | None = None):
         import os
 
-        from diligence.infrastructure.model_adapters import ConfiguredModelAdapter
+        from diligence.infrastructure.model_adapters import ConfiguredModelAdapter, ModelExecution
 
-        saved = {key: os.environ.get(key) for key in ("DILIGENCE_MODEL", "OLLAMA_MODEL", "OLLAMA_BASE_URL")}
+        if self.context_window and len(prompt) > self.context_window * self.MIN_CHARS_PER_TOKEN:
+            return ModelExecution(mode="live", provider="ollama", model=self.model, response="",
+                                  status="blocked:prompt_exceeds_judge_context", latency_ms=0, attempts=0)
+        keys = ("DILIGENCE_MODEL", "OLLAMA_MODEL", "OLLAMA_BASE_URL", "OLLAMA_CONTEXT_WINDOW")
+        saved = {key: os.environ.get(key) for key in keys}
         os.environ["DILIGENCE_MODEL"], os.environ["OLLAMA_MODEL"] = "ollama", self.model
         if self.base_url:
             os.environ["OLLAMA_BASE_URL"] = self.base_url
+        if self.context_window:
+            os.environ["OLLAMA_CONTEXT_WINDOW"] = str(self.context_window)
         try:
             return ConfiguredModelAdapter().complete(prompt, response_schema=response_schema)
         finally:
@@ -398,8 +417,9 @@ def main() -> int:
             judge_name = f"ollama:{args.judge_model}"
         predicted = predict(tuple(args.modes), args.cases, model=model, judge=judge, transport=args.transport,
                             case_ids=tuple(args.case_id), settings=SingleAgentSettings(max_steps=args.max_steps),
-                            judge_max_claims=args.judge_max_claims,
-                            multi_agent_model=model if args.multi_agent_model_proposals else None)
+                            judge_max_claims=args.judge_max_claims, judge_name=judge_name,
+                            multi_agent_model=model if args.multi_agent_model_proposals else None,
+                            checkpoint_dir=args.output_dir, resume=args.resume)
         live = tuple(mode for mode in args.modes
                      if mode != "full_multi_agent" or args.multi_agent_model_proposals) if model is not None else ()
         for directory in args.merge_dir:
@@ -411,9 +431,10 @@ def main() -> int:
                 earlier_report = json.loads(info_path.read_text(encoding="utf-8"))
                 live += tuple(m for m, v in earlier_report.get("modes", {}).items() if v.get("live_model"))
         read = lambda path: json.loads(Path(path).read_text(encoding="utf-8")) if path else None
+        artifact = lambda path: (path if path and str(path).endswith(".xlsx") else read(path))
         report = score(predicted, args.labels, live_modes=tuple(dict.fromkeys(live)),
-                       manual_citation_audit=read(args.manual_citation_audit),
-                       manual_review_baseline=read(args.manual_review_baseline),
+                       manual_citation_audit=artifact(args.manual_citation_audit),
+                       manual_review_baseline=artifact(args.manual_review_baseline),
                        run_info=run_info(model_name, judge_name, args.transport))
         for path in write_outputs(args.output_dir, predicted, report):
             print(f"wrote {path}")

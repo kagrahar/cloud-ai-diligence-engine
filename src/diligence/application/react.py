@@ -16,6 +16,8 @@ class ExecutionLimits:
     max_tool_calls: int = 4
     max_seconds: int = 120
     max_invalid_decisions: int = 2
+    # R6.1 (OI-20): attempts per retrieval call when the evidence service fails (1 = no retry).
+    max_retrieval_attempts: int = 2
 
 
 @dataclass(frozen=True)

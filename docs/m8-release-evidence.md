@@ -1,5 +1,10 @@
 # M8 Release Evidence
 
+> **SUPERSEDED — INVALID RESULTS.** The figures below came from the M8 runner, which copied `expected_escalation`
+> and `expected_conflict` from the labels into its predictions, so every "1.0" is label leakage, not a measurement.
+> Valid evaluations: the December 14, 2026 live run (`docs/remediation/final-verification.md`, section 9) and R6
+> (`docs/remediation/R6-verification.md`). Kept unchanged below for history.
+
 ## Actual offline evidence
 
 - Dataset: 18 labeled synthetic cases

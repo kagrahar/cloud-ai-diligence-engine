@@ -11,7 +11,40 @@ import json
 from pathlib import Path
 from statistics import median
 
+from diligence.evaluation.groundedness import wilson_interval
+
 DEFAULT_LABELS = "data/evals/r5_labels.json"
+
+
+def _sum_counts(items) -> dict[str, int]:
+    total: dict[str, int] = {}
+    for counts in items:
+        for key, value in counts.items():
+            total[key] = total.get(key, 0) + value
+    return dict(sorted(total.items()))
+
+
+def _judge_summary(judged: list[dict], grounded: list[dict]) -> dict:
+    decided = sum(j["judged"] for j in judged)
+    supported = sum(j["supported"] for j in judged)
+    material = sum(j.get("material_claims", j["judged"] + j["undecided"] + j["skipped_beyond_limit"]) for j in judged)
+    models = sorted({str(j.get("judge_model")) for j in judged})
+    return {
+        "judge_models": models,
+        "material_claims": material,
+        "selected": sum(j.get("selected", j["judged"] + j["undecided"]) for j in judged),
+        "judged": decided,
+        "supported": supported,
+        "faithfulness": _ratio(supported, decided),
+        "faithfulness_wilson_95": wilson_interval(supported, decided),
+        "coverage": _ratio(decided, material),
+        "undecided": sum(j["undecided"] for j in judged),
+        # R6.1 (OI-19): claims whose context could not be assembled; counted apart from unsupported verdicts
+        # (they are undecided, so they lower coverage, never faithfulness).
+        "context_assembly_errors": sum(j.get("context_assembly_errors", 0) for j in judged),
+        "skipped_beyond_limit": sum(j["skipped_beyond_limit"] for j in judged),
+        "sampling": sorted({j.get("sampling", "first N claims (R5)") for j in judged})[:3],
+    }
 
 
 def load_labels(path: str | Path = DEFAULT_LABELS) -> tuple[dict, dict[str, dict]]:
@@ -103,6 +136,7 @@ def _score(predictions: list[dict], labels: dict[str, dict]) -> dict:
     term_cents, term_exact = [], []
     estimate_errors = []
     unsupported_reference = []
+    system_unsupported = 0
     for p in predictions:
         for item in p.get("financial", []):
             reference = item.get("reference")
@@ -110,6 +144,7 @@ def _score(predictions: list[dict], labels: dict[str, dict]) -> dict:
             if not reference or not reference["supported"]:
                 unsupported_reference.append(f"{p['case_id']}:{item['candidate_id']}: "
                                              + "; ".join(reference["unsupported"] if reference else ["no configuration"]))
+                system_unsupported += int(p["mode"] != "prompt_only")
                 continue
             expected = Decimal(reference["monthly_run_rate"])
             if p["mode"] == "prompt_only":
@@ -167,14 +202,14 @@ def _score(predictions: list[dict], labels: dict[str, dict]) -> dict:
             "numeric_claims": numeric,
             "numeric_supported": numeric_ok,
             "deterministic": _ratio(numeric_ok, numeric),
+            "relation_claims": sum(g.get("relation_claims", 0) for g in grounded),
+            "relation_supported": sum(g.get("relation_supported", 0) for g in grounded),
+            "relation": _ratio(sum(g.get("relation_supported", 0) for g in grounded),
+                               sum(g.get("relation_claims", 0) for g in grounded)),
+            "material_claims": sum(g["material_claims"] for g in grounded),
+            "excluded_non_claims": _sum_counts(g.get("excluded_non_claims", {}) for g in grounded),
             "qualitative_claims_not_checked": sum(g["qualitative_claims"] for g in grounded),
-            "judge": None if not judged else {
-                "judged": sum(j["judged"] for j in judged),
-                "supported": sum(j["supported"] for j in judged),
-                "faithfulness": _ratio(sum(j["supported"] for j in judged), sum(j["judged"] for j in judged)),
-                "undecided": sum(j["undecided"] for j in judged),
-                "skipped_beyond_limit": sum(j["skipped_beyond_limit"] for j in judged),
-            },
+            "judge": None if not judged else _judge_summary(judged, grounded),
             "unsupported_examples": [f"{p['case_id']}: {e['claim'][:160]} ({e['reason']}: {e['unsupported_numbers']})"
                                      for p in predictions if p.get("groundedness")
                                      for e in p["groundedness"]["unsupported_examples"]][:8],
@@ -183,7 +218,9 @@ def _score(predictions: list[dict], labels: dict[str, dict]) -> dict:
                       "claims_needing_citation": needing, "claims_covered": covered,
                       "completeness": _ratio(covered, needing)},
         "financial": {
+            "candidates_total": verified + system_unsupported,
             "candidates_verified": verified,
+            "reference_coverage": _ratio(verified, verified + system_unsupported),
             "run_rate_exact_matches": run_rate_exact,
             "rounding": "half-up to cents once per total (M2 spreadsheet baseline convention)",
             "run_rate_max_abs_variance_usd": str(max(run_rate_diffs)) if run_rate_diffs else None,

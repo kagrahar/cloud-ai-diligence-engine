@@ -94,6 +94,38 @@ RESILIENCE_SCORE = {
     "cross_region_warm_standby": Decimal("100"),
 }
 RESILIENCE_RANK = {"single_az": 1, "multi_az": 2, "multi_az_cross_region_backup": 3, "cross_region_warm_standby": 4}
+
+# What a configuration must have to belong to an objective profile (R6, OI-03). The search's own
+# seeds and moves always satisfy these; model proposals that do not are rejected.
+PROFILE_MIN_RESILIENCE_RANK = {"balanced-resilience": RESILIENCE_RANK["multi_az"]}
+PROFILE_MIN_HEADROOM = {"performance": Decimal("1.25")}
+
+
+def profile_violation(profile: str, pattern: str, performance_headroom: Decimal | None = None) -> str | None:
+    """Why a configuration does not fit the profile it is labelled with, or None."""
+    minimum = PROFILE_MIN_RESILIENCE_RANK.get(profile)
+    if minimum is not None and RESILIENCE_RANK.get(pattern, 0) < minimum:
+        return (f"{profile} requires a multi-AZ or stronger pattern (multi_az, multi_az_cross_region_backup, "
+                f"cross_region_warm_standby); {pattern} is not")
+    headroom = PROFILE_MIN_HEADROOM.get(profile)
+    if headroom is not None and performance_headroom is not None and performance_headroom < headroom:
+        return f"{profile} requires performance_headroom >= {headroom}; got {performance_headroom}"
+    return None
+
+
+def candidate_profile_violation(candidate) -> str | None:
+    return profile_violation(candidate.objective_profile, candidate.resilience.pattern)
+
+
+def material_key(candidate) -> tuple:
+    """Configuration elements that make two displayed alternatives meaningfully different.
+
+    Provisioned IOPS/throughput headroom and snapshot interval alone are not: two candidates that
+    differ only there are shown once (R6, OI-03).
+    """
+    return (candidate.region, candidate.compute.spec.instance_type, candidate.compute.instance_count,
+            candidate.compute.purchase_option, candidate.storage.volume_type, candidate.resilience.pattern,
+            candidate.resilience.dr_region)
 PRUNE_BELOW = Decimal("60")
 STATUS_RANK = {"feasible": 0, "conditional": 1, "infeasible": 2}
 PERFORMANCE_DIMENSIONS = frozenset({"volume_iops", "volume_throughput", "instance_ebs_throughput"})
@@ -384,7 +416,10 @@ def rank_key(candidate: ArchitectureCandidate) -> tuple:
     )
 
 
-REPAIRABLE_CATEGORIES = frozenset({"budget", "performance"})
+# Failures a later move can repair: budget (purchase options, other families), performance (io2,
+# headroom, sustained bandwidth) and recovery (cross-region patterns, tighter snapshots; R6, OI-08).
+# Region and residency failures are structural.
+REPAIRABLE_CATEGORIES = frozenset({"budget", "performance", "recovery"})
 
 
 def should_prune(candidate: ArchitectureCandidate) -> str | None:

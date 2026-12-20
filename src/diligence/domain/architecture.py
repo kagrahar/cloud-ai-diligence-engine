@@ -213,3 +213,6 @@ class ArchitectureCandidate(FrozenModel):
     weighted_score: Decimal
     status: CandidateStatus
     commitment_dependency: str | None = None
+    # Where the configuration came from: the deterministic search, or a model proposal that the same
+    # deterministic tools sized, priced and checked (R6, OI-03). Shown in the memo and UI.
+    origin: Literal["search", "model_proposal"] = "search"

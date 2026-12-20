@@ -16,7 +16,7 @@ import pytest
 
 os.environ.setdefault("HF_HUB_OFFLINE", "1")
 
-from diligence.agents.evidence_researcher import _claims_in, is_measurement  # noqa: E402
+from diligence.retrieval.technical_claims import extract_claims  # noqa: E402
 from diligence.agents.state import AssessmentRequest, VendorClaim  # noqa: E402
 from diligence.agents.supervisor import quote  # noqa: E402
 from diligence.agents.evidence_researcher import vendor_claims_from_text  # noqa: E402
@@ -95,17 +95,19 @@ def test_unsupported_storage_type_escalates(tmp_path):
 # 4 and 7 -- claim types per clause; benchmarks under stated conditions -----------------------------
 def test_claim_type_comes_from_the_numbers_own_clause():
     text = "gp3 delivers a baseline of 3,000 IOPS and can scale up to 16,000 IOPS and 1,000 MiB/s."
-    assert _claims_in(text) == [("baseline_iops", Decimal("3000"), "IOPS"), ("max_iops", Decimal("16000"), "IOPS"),
-                                ("max_throughput_mib_s", Decimal("1000"), "MiB/s")]
+    # R6.1: the qualifier-dependent _claims_in was replaced by structured extraction (OI-12); same expectations.
+    assert [(c.kind, c.property, c.value, c.unit) for c in extract_claims(text, "gp3")] == [
+        ("baseline", "iops", Decimal("3000"), "IOPS"), ("maximum", "iops", Decimal("16000"), "IOPS"),
+        ("maximum", "throughput_mib_s", Decimal("1000"), "MiB/s")]
     configuration = ("one m6i.4xlarge (dedicated EBS throughput up to 10,000 Mbps) with a gp3 volume "
                      "provisioned at 16,000 IOPS and 1,000 MiB/s.")
-    assert _claims_in(configuration) == []
+    assert not [c for c in extract_claims(configuration, "gp3") if c.is_specification_like]
 
 
 def test_benchmark_conflict_is_unresolved_and_escalates(tmp_path):
     proposal = ("Our lab benchmark of a gp3 volume with 64 KiB I/O and queue depth 32 measured a baseline of "
                 "1,950 IOPS.")
-    assert is_measurement(proposal)
+    assert [c.kind for c in extract_claims(proposal, "gp3")] == ["measured"]
     run = run_assessment(_request("bench", proposal=proposal), AssessmentConfig(db_path=tmp_path / "b.sqlite3"))
     conflict = next(c for c in run.evidence.conflicts if c.claim_source.startswith("vendor-claim"))
     assert conflict.claimed_value == Decimal("1950") and conflict.authoritative_value == Decimal("3000")

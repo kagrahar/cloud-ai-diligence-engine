@@ -22,7 +22,20 @@ Reference specification (written for R5, from AWS public pricing semantics):
 - Internet egress: the workload's monthly GiB through the "AWS Outbound / External" tiers; the free
   tier is not applied. No traffic stated -> unknown.
 - multi_az: a second-AZ copy of the primary compute, storage and performance with the same purchase
-  option. Cross-region patterns are outside this reference and are reported as unsupported.
+  option.
+- multi_az_cross_region_backup (R6): multi_az plus one full snapshot copy of the data in the DR region
+  (data GiB x the DR region's snapshot GB-month rate).
+- cross_region_warm_standby (R6, OI-10): ceil(instance count x standby fraction), at least one,
+  On-Demand instances of the same type in the DR region (the documented standby purchase option),
+  plus a full replica of the primary volumes in the DR region at DR-region rates.
+- Cross-region data transfer (R6.1, OI-13): the initial full copy of the data to the DR region is a one-time
+  charge: data GiB x the source region's standard inter-region outbound rate to the DR region (the price row
+  whose usageType ends in "-AWS-Out-Bytes", unit GB; the price list's GB is applied to the workload's GiB, the
+  same unit assumption as every other storage line). It is outside the monthly run-rate and counted once in each
+  36/60-month total (it is not a commitment and does not renew). Verified against the snapshot row
+  USE1-USW2-AWS-Out-Bytes, "$0.02 per GB - US East (Northern Virginia) data transfer to US West (Oregon)".
+  Ongoing change transfer needs a daily change rate and stays unknown, not priced. (R6 listed the initial copy as
+  unknown; R6 scores are preserved and the corrected rescoring is a separate analysis.)
 - Rounding: full precision, rounded half-up to cents once per total. This is the convention of the
   independent M2 spreadsheet baseline (evals/m2_tco_spreadsheet_baseline.json: one formula, then
   ROUND_HALF_UP to 2 decimals). Totals of cent-rounded lines are reported as well, because a reader
@@ -58,6 +71,13 @@ class ReferenceCost:
     unsupported: list[str] = field(default_factory=list)
     lines: list[dict] = field(default_factory=list)  # {item, monthly, upfront, commitment_months}
     unknown: list[str] = field(default_factory=list)
+    one_time: list[dict] = field(default_factory=list)  # {item, amount}: paid once, outside the run-rate (R6.1)
+
+    def add_one_time(self, item: str, amount: Decimal) -> None:
+        self.one_time.append({"item": item, "amount": _cents(amount), "amount_exact": amount})
+
+    def _one_time_total(self, per_line_cents: bool) -> Decimal:
+        return sum((line["amount" if per_line_cents else "amount_exact"] for line in self.one_time), Decimal("0"))
 
     def add(self, item: str, monthly: Decimal = Decimal("0"), upfront: Decimal = Decimal("0"),
             commitment_months: int | None = None) -> None:
@@ -86,10 +106,11 @@ class ReferenceCost:
         """Cash paid within a term with no growth: recurring x months plus every upfront fee whose
         commitment starts within the term (commitments renew when they expire); rounded once."""
         return _cents(sum((line["monthly_exact"] for line in self.lines), Decimal("0")) * months
-                      + self._upfront_cash(months))
+                      + self._upfront_cash(months) + self._one_time_total(False))
 
     def term_cash_per_line_cents(self, months: int) -> Decimal:
-        return sum((line["monthly"] for line in self.lines), Decimal("0")) * months + self._upfront_cash(months)
+        return (sum((line["monthly"] for line in self.lines), Decimal("0")) * months + self._upfront_cash(months)
+                + self._one_time_total(True))
 
     def as_dict(self) -> dict:
         return {
@@ -98,6 +119,7 @@ class ReferenceCost:
             "unknown": list(self.unknown),
             "lines": [{"item": line["item"], "monthly": str(line["monthly"]), "upfront": str(line["upfront"]),
                        "commitment_months": line["commitment_months"]} for line in self.lines],
+            "one_time": [{"item": line["item"], "amount": str(line["amount"])} for line in self.one_time],
             "monthly_run_rate": str(self.monthly_run_rate),
             "monthly_run_rate_per_line_cents": str(self.monthly_run_rate_per_line_cents),
             "term_cash": {str(m): str(self.term_cash(m)) for m in (36, 60)},
@@ -160,6 +182,15 @@ class PriceBook:
         if len(rows) != 1:
             raise LookupError(f"snapshot rows in {region}: {len(rows)}")
         return Decimal(rows[0]["PricePerUnit"])
+
+    def inter_region_outbound(self, region: str, to_region: str) -> Decimal:
+        """Standard inter-region transfer out of ``region`` to ``to_region``, per GB (usageType *-AWS-Out-Bytes)."""
+        rows = [row for row in self._region(region)["data_transfer"]["rows"]
+                if row["transferType"] == "InterRegion Outbound" and row.get("toRegionCode") == to_region
+                and row.get("usageType", "").endswith("-AWS-Out-Bytes") and row.get("unit") == "GB"]
+        if len(rows) != 1:
+            raise LookupError(f"standard inter-region rows {region} -> {to_region}: {len(rows)}")
+        return Decimal(rows[0]["pricePerUnit_USD"])
 
     def egress_tiers(self, region: str) -> list[tuple[Decimal, Decimal | None, Decimal]]:
         rows = [row for row in self._region(region)["data_transfer"]["rows"]
@@ -234,12 +265,13 @@ def reference_cost(configuration: dict, workload: dict, snapshot_path: str | Pat
         count = int(compute["instance_count"])
         option = compute.get("purchase_option", "on_demand")
         pattern = configuration.get("resilience", {}).get("pattern", "single_az")
-        if pattern not in ("single_az", "multi_az"):
+        if pattern not in ("single_az", "multi_az", "multi_az_cross_region_backup", "cross_region_warm_standby"):
             cost.supported = False
             cost.unsupported.append(f"resilience pattern {pattern} is outside the reference")
             return cost
 
-        copies = [("", 1)] + ([("second-AZ ", 1)] if pattern == "multi_az" else [])
+        second_az = pattern in ("multi_az", "multi_az_cross_region_backup")
+        copies = [("", 1)] + ([("second-AZ ", 1)] if second_az else [])
         for prefix, _ in copies:
             hourly, upfront, months = book.ec2(region, instance_type, option)
             cost.add(f"{prefix}compute {count} x {instance_type} {option}", hourly * HOURS_PER_MONTH * count,
@@ -249,6 +281,23 @@ def reference_cost(configuration: dict, workload: dict, snapshot_path: str | Pat
         data_gib = Decimal(str(workload["storage_gib"]["value"]))
         cost.add("snapshot baseline (full copy of data)", book.snapshot_rate(region) * data_gib)
         cost.unknown.append("incremental snapshots (no daily change rate)")
+
+        if pattern in ("multi_az_cross_region_backup", "cross_region_warm_standby"):
+            dr_region = configuration["resilience"]["dr_region"]
+            if not dr_region or dr_region == region:
+                raise ValueError(f"{pattern} needs a DR region different from {region}")
+            cost.add_one_time(f"initial full copy {region} -> {dr_region} (one-time)",
+                              book.inter_region_outbound(region, dr_region) * data_gib)
+            cost.unknown.append(f"ongoing change transfer {region} -> {dr_region} (no daily change rate)")
+            if pattern == "multi_az_cross_region_backup":
+                cost.add(f"DR snapshot copy in {dr_region}", book.snapshot_rate(dr_region) * data_gib)
+            else:
+                fraction = Decimal(str(configuration["resilience"].get("standby_compute_fraction", "0.5")))
+                standby = max(1, ceil(Decimal(count) * fraction))
+                hourly, _upfront, _months = book.ec2(dr_region, instance_type, "on_demand")
+                cost.add(f"warm-standby compute {standby} x {instance_type} on_demand in {dr_region}",
+                         hourly * HOURS_PER_MONTH * standby)
+                _storage_lines(cost, book, dr_region, configuration["storage"], "warm-standby ")
 
         traffic = workload.get("network_traffic_gib_per_month")
         if traffic is None:
@@ -263,4 +312,8 @@ def reference_cost(configuration: dict, workload: dict, snapshot_path: str | Pat
         cost.unknown += [f"excluded (unknown in the system under test): {line['item']}"
                          for line in cost.lines if line not in kept]
         cost.lines = kept
+        kept_once = [line for line in cost.one_time if not any(name.lower() in line["item"].lower() for name in exclude)]
+        cost.unknown += [f"excluded (unknown in the system under test): {line['item']}"
+                         for line in cost.one_time if line not in kept_once]
+        cost.one_time = kept_once
     return cost

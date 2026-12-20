@@ -1,0 +1,60 @@
+{"mode": "full_multi_agent", "case_id": "r61-h01", "event": "started", "attempt": 1, "utc": "2026-12-18T22:34:08.136088+00:00"}
+{"mode": "full_multi_agent", "case_id": "r61-h01", "event": "finished", "status": "ready", "error": null, "utc": "2026-12-18T22:35:20.014877+00:00"}
+{"mode": "full_multi_agent", "case_id": "r61-h02", "event": "started", "attempt": 1, "utc": "2026-12-18T22:35:20.018490+00:00"}
+{"mode": "full_multi_agent", "case_id": "r61-h02", "event": "finished", "status": "ready", "error": null, "utc": "2026-12-18T22:36:30.950037+00:00"}
+{"mode": "full_multi_agent", "case_id": "r61-h03", "event": "started", "attempt": 1, "utc": "2026-12-18T22:36:30.961214+00:00"}
+{"mode": "full_multi_agent", "case_id": "r61-h03", "event": "finished", "status": "ready", "error": null, "utc": "2026-12-18T22:37:24.658421+00:00"}
+{"mode": "full_multi_agent", "case_id": "r61-h04", "event": "started", "attempt": 1, "utc": "2026-12-18T22:37:24.664124+00:00"}
+{"mode": "full_multi_agent", "case_id": "r61-h04", "event": "finished", "status": "ready", "error": null, "utc": "2026-12-18T22:38:22.429528+00:00"}
+{"mode": "full_multi_agent", "case_id": "r61-h05", "event": "started", "attempt": 1, "utc": "2026-12-18T22:38:22.437174+00:00"}
+{"mode": "full_multi_agent", "case_id": "r61-h05", "event": "finished", "status": "ready", "error": null, "utc": "2026-12-18T22:39:30.225104+00:00"}
+{"mode": "full_multi_agent", "case_id": "r61-h06", "event": "started", "attempt": 1, "utc": "2026-12-18T22:39:30.229831+00:00"}
+{"mode": "full_multi_agent", "case_id": "r61-h06", "event": "finished", "status": "ready", "error": null, "utc": "2026-12-18T22:40:30.952278+00:00"}
+{"mode": "full_multi_agent", "case_id": "r61-h07", "event": "started", "attempt": 1, "utc": "2026-12-18T22:40:30.961922+00:00"}
+{"mode": "full_multi_agent", "case_id": "r61-h07", "event": "finished", "status": "ready", "error": null, "utc": "2026-12-18T22:41:39.443656+00:00"}
+{"mode": "full_multi_agent", "case_id": "r61-h08", "event": "started", "attempt": 1, "utc": "2026-12-18T22:41:39.452222+00:00"}
+{"mode": "full_multi_agent", "case_id": "r61-h08", "event": "finished", "status": "ready", "error": null, "utc": "2026-12-18T22:42:39.468514+00:00"}
+{"mode": "full_multi_agent", "case_id": "r61-h09", "event": "started", "attempt": 1, "utc": "2026-12-18T22:42:39.472476+00:00"}
+{"mode": "full_multi_agent", "case_id": "r61-h09", "event": "finished", "status": "ready", "error": null, "utc": "2026-12-18T22:43:52.381499+00:00"}
+{"mode": "full_multi_agent", "case_id": "r61-h10", "event": "started", "attempt": 1, "utc": "2026-12-18T22:43:52.385399+00:00"}
+{"mode": "full_multi_agent", "case_id": "r61-h10", "event": "finished", "status": "ready", "error": null, "utc": "2026-12-18T22:45:05.785259+00:00"}
+{"mode": "full_multi_agent", "case_id": "r61-h11", "event": "started", "attempt": 1, "utc": "2026-12-18T22:45:05.789716+00:00"}
+{"mode": "full_multi_agent", "case_id": "r61-h11", "event": "finished", "status": "escalated", "error": null, "utc": "2026-12-18T22:46:18.533561+00:00"}
+{"mode": "full_multi_agent", "case_id": "r61-h12", "event": "started", "attempt": 1, "utc": "2026-12-18T22:46:18.538505+00:00"}
+{"mode": "full_multi_agent", "case_id": "r61-h12", "event": "finished", "status": "ready", "error": null, "utc": "2026-12-18T22:47:33.252452+00:00"}
+{"mode": "full_multi_agent", "case_id": "r61-h13", "event": "started", "attempt": 1, "utc": "2026-12-18T22:47:33.262750+00:00"}
+{"mode": "full_multi_agent", "case_id": "r61-h13", "event": "finished", "status": "ready", "error": null, "utc": "2026-12-18T22:48:39.849522+00:00"}
+{"mode": "full_multi_agent", "case_id": "r61-h14", "event": "started", "attempt": 1, "utc": "2026-12-18T22:48:39.853306+00:00"}
+{"mode": "full_multi_agent", "case_id": "r61-h14", "event": "finished", "status": "ready", "error": null, "utc": "2026-12-18T22:49:54.785724+00:00"}
+{"mode": "full_multi_agent", "case_id": "r61-h15", "event": "started", "attempt": 1, "utc": "2026-12-18T22:49:54.790909+00:00"}
+{"mode": "full_multi_agent", "case_id": "r61-h15", "event": "finished", "status": "escalated", "error": null, "utc": "2026-12-18T22:50:57.478576+00:00"}
+{"mode": "full_multi_agent", "case_id": "r61-h16", "event": "started", "attempt": 1, "utc": "2026-12-18T22:50:57.486165+00:00"}
+{"mode": "full_multi_agent", "case_id": "r61-h16", "event": "finished", "status": "escalated", "error": null, "utc": "2026-12-18T22:52:13.814726+00:00"}
+{"mode": "full_multi_agent", "case_id": "r61-h17", "event": "started", "attempt": 1, "utc": "2026-12-18T22:52:13.819359+00:00"}
+{"mode": "full_multi_agent", "case_id": "r61-h17", "event": "finished", "status": "escalated", "error": null, "utc": "2026-12-18T22:52:16.631059+00:00"}
+{"mode": "full_multi_agent", "case_id": "r61-h18", "event": "started", "attempt": 1, "utc": "2026-12-18T22:52:16.634937+00:00"}
+{"mode": "full_multi_agent", "case_id": "r61-h18", "event": "finished", "status": "escalated", "error": null, "utc": "2026-12-18T22:52:18.742089+00:00"}
+{"mode": "full_multi_agent", "case_id": "r61-h19", "event": "started", "attempt": 1, "utc": "2026-12-18T22:52:18.745858+00:00"}
+{"mode": "full_multi_agent", "case_id": "r61-h19", "event": "finished", "status": "escalated", "error": null, "utc": "2026-12-18T22:53:21.332813+00:00"}
+{"mode": "full_multi_agent", "case_id": "r61-h20", "event": "started", "attempt": 1, "utc": "2026-12-18T22:53:21.338282+00:00"}
+{"mode": "full_multi_agent", "case_id": "r61-h20", "event": "finished", "status": "escalated", "error": null, "utc": "2026-12-18T22:53:21.346623+00:00"}
+{"mode": "full_multi_agent", "case_id": "r61-h21", "event": "started", "attempt": 1, "utc": "2026-12-18T22:53:21.350081+00:00"}
+{"mode": "full_multi_agent", "case_id": "r61-h21", "event": "finished", "status": "escalated", "error": null, "utc": "2026-12-18T22:54:37.023288+00:00"}
+{"mode": "full_multi_agent", "case_id": "r61-h22", "event": "started", "attempt": 1, "utc": "2026-12-18T22:54:37.029077+00:00"}
+{"mode": "full_multi_agent", "case_id": "r61-h22", "event": "finished", "status": "ready", "error": null, "utc": "2026-12-18T22:55:44.740982+00:00"}
+{"mode": "full_multi_agent", "case_id": "r61-h23", "event": "started", "attempt": 1, "utc": "2026-12-18T22:55:44.748489+00:00"}
+{"mode": "full_multi_agent", "case_id": "r61-h23", "event": "finished", "status": "ready", "error": null, "utc": "2026-12-18T22:56:59.392471+00:00"}
+{"mode": "full_multi_agent", "case_id": "r61-h24", "event": "started", "attempt": 1, "utc": "2026-12-18T22:56:59.401088+00:00"}
+{"mode": "full_multi_agent", "case_id": "r61-h24", "event": "finished", "status": "ready", "error": null, "utc": "2026-12-18T22:58:15.995790+00:00"}
+{"mode": "full_multi_agent", "case_id": "r61-h25", "event": "started", "attempt": 1, "utc": "2026-12-18T22:58:16.005052+00:00"}
+{"mode": "full_multi_agent", "case_id": "r61-h25", "event": "finished", "status": "ready", "error": null, "utc": "2026-12-18T22:59:32.407827+00:00"}
+{"mode": "full_multi_agent", "case_id": "r61-h26", "event": "started", "attempt": 1, "utc": "2026-12-18T22:59:32.415860+00:00"}
+{"mode": "full_multi_agent", "case_id": "r61-h26", "event": "finished", "status": "ready", "error": null, "utc": "2026-12-18T23:00:50.104714+00:00"}
+{"mode": "full_multi_agent", "case_id": "r61-h27", "event": "started", "attempt": 1, "utc": "2026-12-18T23:00:50.113003+00:00"}
+{"mode": "full_multi_agent", "case_id": "r61-h27", "event": "finished", "status": "ready", "error": null, "utc": "2026-12-18T23:02:08.218500+00:00"}
+{"mode": "full_multi_agent", "case_id": "r61-h28", "event": "started", "attempt": 1, "utc": "2026-12-18T23:02:08.226159+00:00"}
+{"mode": "full_multi_agent", "case_id": "r61-h28", "event": "finished", "status": "ready", "error": null, "utc": "2026-12-18T23:03:14.780190+00:00"}
+{"mode": "full_multi_agent", "case_id": "r61-h29", "event": "started", "attempt": 1, "utc": "2026-12-18T23:03:14.787657+00:00"}
+{"mode": "full_multi_agent", "case_id": "r61-h29", "event": "finished", "status": "ready", "error": null, "utc": "2026-12-18T23:04:15.050046+00:00"}
+{"mode": "full_multi_agent", "case_id": "r61-h30", "event": "started", "attempt": 1, "utc": "2026-12-18T23:04:15.057824+00:00"}
+{"mode": "full_multi_agent", "case_id": "r61-h30", "event": "finished", "status": "ready", "error": null, "utc": "2026-12-18T23:05:27.732384+00:00"}

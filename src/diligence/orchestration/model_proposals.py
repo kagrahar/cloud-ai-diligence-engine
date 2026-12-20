@@ -28,6 +28,7 @@ from diligence.orchestration.tot import (
     SearchResult,
     evaluate_spec,
     pareto_analysis,
+    profile_violation,
     rank_key,
     score_candidate,
 )
@@ -67,6 +68,26 @@ PROPOSAL_SCHEMA: dict = {
     },
     "required": ["proposals", "assessment"],
 }
+
+
+def allowed_patterns(context: SearchContext) -> tuple[str, ...]:
+    """Cross-region patterns are offered only when two allowed, priced regions exist (R6, OI-09)."""
+    priced = [r for r in context.requirements.allowed_regions if r in context.rate_card.regions()]
+    return PATTERNS if len(priced) >= 2 else tuple(p for p in PATTERNS if p not in CROSS_REGION)
+
+
+def proposal_schema(context: SearchContext) -> dict:
+    schema = json.loads(json.dumps(PROPOSAL_SCHEMA))
+    schema["properties"]["proposals"]["items"]["properties"]["pattern"]["enum"] = list(allowed_patterns(context))
+    return schema
+
+
+def _signature(raw: Any) -> str:
+    if not isinstance(raw, dict):
+        return repr(raw)
+    keys = ("target_profile", "region", "instance_type", "purchase_option", "volume_type",
+            "performance_headroom", "pattern", "dr_region")
+    return json.dumps({key: str(raw.get(key)) for key in keys}, sort_keys=True)
 
 
 class ModelPort(Protocol):
@@ -155,14 +176,17 @@ def build_proposal_prompt(context: SearchContext, result: SearchResult, feedback
         "ALREADY_EVALUATED; prefer proposals that could fix a failed constraint or improve a profile that has no "
         "non-infeasible candidate; set dr_region only for multi_az_cross_region_backup or "
         "cross_region_warm_standby (it must be a different allowed region); performance_headroom is a multiplier "
-        f"between 1.0 and 2.0 on required IOPS/throughput. Return at most {max_proposals} proposals as JSON; "
+        "between 1.0 and 2.0 on required IOPS/throughput. Profile rules: balanced-resilience needs pattern multi_az "
+        "or stronger; performance needs performance_headroom >= 1.25; proposals that break them are rejected. "
+        "Do not resubmit a proposal listed in FEEDBACK as rejected. "
+        f"Return at most {max_proposals} proposals as JSON; "
         "return an empty list if you have no useful proposal. Write the proposals first. Keep each rationale to "
         "one sentence and the assessment to at most two sentences; do not state prices or totals.",
         "WORKLOAD: " + json.dumps(requirements),
         "CATALOGUE (eligible instance types per allowed region, from the AWS Price List): "
         + json.dumps(_catalogue(context)),
         "OPTIONS: " + json.dumps({"purchase_option": PURCHASE_OPTIONS, "volume_type": VOLUME_TYPES,
-                                  "pattern": PATTERNS}),
+                                  "pattern": allowed_patterns(context)}),
         "SEARCH_RESULT: " + json.dumps({
             "status": result.status,
             "best_by_profile": best,
@@ -196,14 +220,17 @@ def _validate(raw: Any, context: SearchContext, seen: dict[tuple, str]) -> tuple
     if volume not in VOLUME_TYPES:
         return None, f"volume_type must be one of {list(VOLUME_TYPES)}", notes
     pattern = raw.get("pattern")
-    if pattern not in PATTERNS:
-        return None, f"pattern must be one of {list(PATTERNS)}", notes
+    if pattern not in allowed_patterns(context):
+        return None, f"pattern must be one of {list(allowed_patterns(context))}", notes
     try:
         headroom = Decimal(str(raw.get("performance_headroom"))).quantize(Decimal("0.01"))
     except (InvalidOperation, ValueError):
         return None, "performance_headroom must be a number", notes
     if not Decimal("1") <= headroom <= Decimal("2"):
         return None, "performance_headroom must be between 1.0 and 2.0", notes
+    violation = profile_violation(profile, pattern, headroom)
+    if violation:
+        return None, f"mislabelled profile: {violation}", notes
     dr_region = raw.get("dr_region") or None
     if pattern in CROSS_REGION:
         if dr_region not in priced or dr_region == region:
@@ -234,13 +261,14 @@ def run_model_proposals(context: SearchContext, result: SearchResult, model: Mod
         seen.setdefault(spec.key(), candidate_id)
     feedback: list[dict] = []
     evaluations = 0
+    rejected_before: dict[str, str] = {}
 
     for round_number in range(1, limits.max_rounds + 1):
         if time.monotonic() - started > limits.max_seconds:
             outcome.status = "budget_exhausted"
             break
         prompt = build_proposal_prompt(context, result, feedback, limits.max_proposals_per_round)
-        execution = model.complete(prompt, response_schema=PROPOSAL_SCHEMA)
+        execution = model.complete(prompt, response_schema=proposal_schema(context))
         record = {
             "round": round_number,
             "prompt": prompt,
@@ -274,7 +302,13 @@ def run_model_proposals(context: SearchContext, result: SearchResult, model: Mod
 
         round_feedback = []
         for index, raw in enumerate(proposals[: limits.max_proposals_per_round], 1):
-            spec, rejection, notes = _validate(raw, context, seen)
+            signature = _signature(raw)
+            if signature in rejected_before:
+                spec, rejection, notes = None, f"repeat of a proposal already rejected ({rejected_before[signature]})", []
+            else:
+                spec, rejection, notes = _validate(raw, context, seen)
+                if rejection:
+                    rejected_before[signature] = rejection
             entry: dict = {"index": index, "proposal": raw, "notes": notes}
             if rejection:
                 entry["accepted"] = False
@@ -288,7 +322,8 @@ def run_model_proposals(context: SearchContext, result: SearchResult, model: Mod
                 evaluations += 1
                 candidate_id = f"model-r{round_number}-{index}"
                 candidate = evaluate_spec(spec, context, candidate_id, None, 1)
-                candidate = score_candidate(candidate, result.tco_reference_usd)
+                candidate = score_candidate(candidate, result.tco_reference_usd).model_copy(
+                    update={"origin": "model_proposal"})
                 seen[spec.key()] = candidate_id
                 outcome.evaluated.append(candidate)
                 entry["accepted"] = True

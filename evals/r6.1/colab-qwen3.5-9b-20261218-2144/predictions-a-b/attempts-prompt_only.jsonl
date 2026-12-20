@@ -1,0 +1,60 @@
+{"mode": "prompt_only", "case_id": "r61-h01", "event": "started", "attempt": 1, "utc": "2026-12-18T21:50:25.361196+00:00"}
+{"mode": "prompt_only", "case_id": "r61-h01", "event": "finished", "status": "escalated", "error": null, "utc": "2026-12-18T21:54:08.256189+00:00"}
+{"mode": "prompt_only", "case_id": "r61-h02", "event": "started", "attempt": 1, "utc": "2026-12-18T21:54:08.260130+00:00"}
+{"mode": "prompt_only", "case_id": "r61-h02", "event": "finished", "status": "escalated", "error": null, "utc": "2026-12-18T21:54:38.667107+00:00"}
+{"mode": "prompt_only", "case_id": "r61-h03", "event": "started", "attempt": 1, "utc": "2026-12-18T21:54:38.670326+00:00"}
+{"mode": "prompt_only", "case_id": "r61-h03", "event": "finished", "status": "escalated", "error": null, "utc": "2026-12-18T21:55:00.843025+00:00"}
+{"mode": "prompt_only", "case_id": "r61-h04", "event": "started", "attempt": 1, "utc": "2026-12-18T21:55:00.846685+00:00"}
+{"mode": "prompt_only", "case_id": "r61-h04", "event": "finished", "status": "escalated", "error": null, "utc": "2026-12-18T21:55:41.203293+00:00"}
+{"mode": "prompt_only", "case_id": "r61-h05", "event": "started", "attempt": 1, "utc": "2026-12-18T21:55:41.206739+00:00"}
+{"mode": "prompt_only", "case_id": "r61-h05", "event": "finished", "status": "escalated", "error": null, "utc": "2026-12-18T21:56:19.605144+00:00"}
+{"mode": "prompt_only", "case_id": "r61-h06", "event": "started", "attempt": 1, "utc": "2026-12-18T21:56:19.612827+00:00"}
+{"mode": "prompt_only", "case_id": "r61-h06", "event": "finished", "status": "blocked", "error": null, "utc": "2026-12-18T21:56:48.123592+00:00"}
+{"mode": "prompt_only", "case_id": "r61-h07", "event": "started", "attempt": 1, "utc": "2026-12-18T21:56:48.127669+00:00"}
+{"mode": "prompt_only", "case_id": "r61-h07", "event": "finished", "status": "escalated", "error": null, "utc": "2026-12-18T21:57:22.419781+00:00"}
+{"mode": "prompt_only", "case_id": "r61-h08", "event": "started", "attempt": 1, "utc": "2026-12-18T21:57:22.423197+00:00"}
+{"mode": "prompt_only", "case_id": "r61-h08", "event": "finished", "status": "escalated", "error": null, "utc": "2026-12-18T21:57:48.784114+00:00"}
+{"mode": "prompt_only", "case_id": "r61-h09", "event": "started", "attempt": 1, "utc": "2026-12-18T21:57:48.787249+00:00"}
+{"mode": "prompt_only", "case_id": "r61-h09", "event": "finished", "status": "escalated", "error": null, "utc": "2026-12-18T21:58:22.077981+00:00"}
+{"mode": "prompt_only", "case_id": "r61-h10", "event": "started", "attempt": 1, "utc": "2026-12-18T21:58:22.081952+00:00"}
+{"mode": "prompt_only", "case_id": "r61-h10", "event": "finished", "status": "escalated", "error": null, "utc": "2026-12-18T21:59:13.633919+00:00"}
+{"mode": "prompt_only", "case_id": "r61-h11", "event": "started", "attempt": 1, "utc": "2026-12-18T21:59:13.636421+00:00"}
+{"mode": "prompt_only", "case_id": "r61-h11", "event": "finished", "status": "escalated", "error": null, "utc": "2026-12-18T21:59:38.031218+00:00"}
+{"mode": "prompt_only", "case_id": "r61-h12", "event": "started", "attempt": 1, "utc": "2026-12-18T21:59:38.034475+00:00"}
+{"mode": "prompt_only", "case_id": "r61-h12", "event": "finished", "status": "escalated", "error": null, "utc": "2026-12-18T22:00:08.799736+00:00"}
+{"mode": "prompt_only", "case_id": "r61-h13", "event": "started", "attempt": 1, "utc": "2026-12-18T22:00:08.802620+00:00"}
+{"mode": "prompt_only", "case_id": "r61-h13", "event": "finished", "status": "escalated", "error": null, "utc": "2026-12-18T22:00:50.889832+00:00"}
+{"mode": "prompt_only", "case_id": "r61-h14", "event": "started", "attempt": 1, "utc": "2026-12-18T22:00:50.893214+00:00"}
+{"mode": "prompt_only", "case_id": "r61-h14", "event": "finished", "status": "escalated", "error": null, "utc": "2026-12-18T22:01:22.392923+00:00"}
+{"mode": "prompt_only", "case_id": "r61-h15", "event": "started", "attempt": 1, "utc": "2026-12-18T22:01:22.395331+00:00"}
+{"mode": "prompt_only", "case_id": "r61-h15", "event": "finished", "status": "escalated", "error": null, "utc": "2026-12-18T22:01:51.215084+00:00"}
+{"mode": "prompt_only", "case_id": "r61-h16", "event": "started", "attempt": 1, "utc": "2026-12-18T22:01:51.218418+00:00"}
+{"mode": "prompt_only", "case_id": "r61-h16", "event": "finished", "status": "escalated", "error": null, "utc": "2026-12-18T22:02:18.322312+00:00"}
+{"mode": "prompt_only", "case_id": "r61-h17", "event": "started", "attempt": 1, "utc": "2026-12-18T22:02:18.325632+00:00"}
+{"mode": "prompt_only", "case_id": "r61-h17", "event": "finished", "status": "escalated", "error": null, "utc": "2026-12-18T22:02:50.737001+00:00"}
+{"mode": "prompt_only", "case_id": "r61-h18", "event": "started", "attempt": 1, "utc": "2026-12-18T22:02:50.739897+00:00"}
+{"mode": "prompt_only", "case_id": "r61-h18", "event": "finished", "status": "escalated", "error": null, "utc": "2026-12-18T22:03:30.633010+00:00"}
+{"mode": "prompt_only", "case_id": "r61-h19", "event": "started", "attempt": 1, "utc": "2026-12-18T22:03:30.636705+00:00"}
+{"mode": "prompt_only", "case_id": "r61-h19", "event": "finished", "status": "escalated", "error": null, "utc": "2026-12-18T22:04:07.217511+00:00"}
+{"mode": "prompt_only", "case_id": "r61-h20", "event": "started", "attempt": 1, "utc": "2026-12-18T22:04:07.220456+00:00"}
+{"mode": "prompt_only", "case_id": "r61-h20", "event": "finished", "status": "escalated", "error": null, "utc": "2026-12-18T22:04:44.873450+00:00"}
+{"mode": "prompt_only", "case_id": "r61-h21", "event": "started", "attempt": 1, "utc": "2026-12-18T22:04:44.876137+00:00"}
+{"mode": "prompt_only", "case_id": "r61-h21", "event": "finished", "status": "escalated", "error": null, "utc": "2026-12-18T22:05:11.504126+00:00"}
+{"mode": "prompt_only", "case_id": "r61-h22", "event": "started", "attempt": 1, "utc": "2026-12-18T22:05:11.506985+00:00"}
+{"mode": "prompt_only", "case_id": "r61-h22", "event": "finished", "status": "escalated", "error": null, "utc": "2026-12-18T22:05:50.836650+00:00"}
+{"mode": "prompt_only", "case_id": "r61-h23", "event": "started", "attempt": 1, "utc": "2026-12-18T22:05:50.839653+00:00"}
+{"mode": "prompt_only", "case_id": "r61-h23", "event": "finished", "status": "escalated", "error": null, "utc": "2026-12-18T22:06:18.972466+00:00"}
+{"mode": "prompt_only", "case_id": "r61-h24", "event": "started", "attempt": 1, "utc": "2026-12-18T22:06:18.976007+00:00"}
+{"mode": "prompt_only", "case_id": "r61-h24", "event": "finished", "status": "escalated", "error": null, "utc": "2026-12-18T22:06:49.122440+00:00"}
+{"mode": "prompt_only", "case_id": "r61-h25", "event": "started", "attempt": 1, "utc": "2026-12-18T22:06:49.125664+00:00"}
+{"mode": "prompt_only", "case_id": "r61-h25", "event": "finished", "status": "escalated", "error": null, "utc": "2026-12-18T22:07:24.975136+00:00"}
+{"mode": "prompt_only", "case_id": "r61-h26", "event": "started", "attempt": 1, "utc": "2026-12-18T22:07:24.978293+00:00"}
+{"mode": "prompt_only", "case_id": "r61-h26", "event": "finished", "status": "escalated", "error": null, "utc": "2026-12-18T22:08:04.108615+00:00"}
+{"mode": "prompt_only", "case_id": "r61-h27", "event": "started", "attempt": 1, "utc": "2026-12-18T22:08:04.112617+00:00"}
+{"mode": "prompt_only", "case_id": "r61-h27", "event": "finished", "status": "escalated", "error": null, "utc": "2026-12-18T22:08:40.477717+00:00"}
+{"mode": "prompt_only", "case_id": "r61-h28", "event": "started", "attempt": 1, "utc": "2026-12-18T22:08:40.480654+00:00"}
+{"mode": "prompt_only", "case_id": "r61-h28", "event": "finished", "status": "escalated", "error": null, "utc": "2026-12-18T22:09:10.102379+00:00"}
+{"mode": "prompt_only", "case_id": "r61-h29", "event": "started", "attempt": 1, "utc": "2026-12-18T22:09:10.104606+00:00"}
+{"mode": "prompt_only", "case_id": "r61-h29", "event": "finished", "status": "escalated", "error": null, "utc": "2026-12-18T22:09:43.413988+00:00"}
+{"mode": "prompt_only", "case_id": "r61-h30", "event": "started", "attempt": 1, "utc": "2026-12-18T22:09:43.417087+00:00"}
+{"mode": "prompt_only", "case_id": "r61-h30", "event": "finished", "status": "escalated", "error": null, "utc": "2026-12-18T22:10:13.107106+00:00"}

@@ -149,6 +149,14 @@ _NUMBER = r"([0-9]+(?:\.[0-9]+)?)"
 
 # Hard-constraint sentences the system can interpret. Anything else is reported as not machine-checkable
 # and escalated by the supervisor: it is never silently ignored or treated as a pass.
+# "second region", "a different US region", "another EU region", "cross-region", ... (R6, OI-08).
+# An optional two-letter geography qualifier is captured and must hold for the DR region.
+_OTHER_REGION = (r"(?:cross[- ]region|multi[- ]region|out[- ]of[- ]region"
+                 r"|(?:second|another|separate|different|other|secondary|alternate)\s+"
+                 r"(?:[a-z]{2}\s+|aws\s+)?region)")
+_OTHER_REGION_GEO = re.compile(r"(?:second|another|separate|different|other|secondary|alternate)\s+"
+                               r"(?!aws\b)([a-z]{2})\s+region")
+
 _CONSTRAINT_FORMS = (
     ("residency", re.compile(r"\s*([a-z]{2})\s+data residency\s*")),
     ("rpo", re.compile(r"rpo\s*<=?\s*" + _NUMBER + r"\s*hours?")),
@@ -156,10 +164,9 @@ _CONSTRAINT_FORMS = (
     ("gpu_memory", re.compile(r"gpu vram\s*>=\s*" + _NUMBER + r"\s*gib")),
     ("latency", re.compile(r"latency\s*<=?\s*" + _NUMBER + r"\s*ms")),
     ("cross_region_dr", re.compile(
-        r"(?:cross[- ]region|second region|another region|separate region|multi[- ]region|out[- ]of[- ]region)"
-        r".*(?:disaster recovery|\bdr\b|backup|replica|copy|standby)"
-        r"|(?:disaster recovery|\bdr\b|backup|replica|copy|standby)"
-        r".*(?:cross[- ]region|second region|another region|separate region|multi[- ]region|out[- ]of[- ]region)")),
+        _OTHER_REGION + r".*(?:disaster recovery|\bdr\b|backup|replica|copy|copies|standby)"
+        r"|(?:disaster recovery|\bdr\b|backup|replica|copy|copies|standby)"
+        r".*" + _OTHER_REGION)),
 )
 
 
@@ -178,12 +185,20 @@ def uninterpretable_constraints(requirements: WorkloadRequirements) -> tuple[str
 
 
 def _cross_region_dr(requirements: WorkloadRequirements, region: str, resilience: ResilienceTopology,
-                     name: str) -> ConstraintResult:
+                     name: str, geography: str | None = None) -> ConstraintResult:
+    if geography is not None and geography not in set(_JURISDICTION_PREFIXES.values()):
+        return ConstraintResult(constraint=name, category="recovery", status="unknown",
+                                detail=f"geography '{geography}' in the requirement is not a mapped jurisdiction")
     if resilience.dr_region and resilience.dr_region != region:
+        if geography is not None and jurisdiction(resilience.dr_region) != geography:
+            return ConstraintResult(constraint=name, category="recovery", status="fail",
+                                    detail=f"recovery copy in {resilience.dr_region} "
+                                           f"({jurisdiction(resilience.dr_region)}), requirement asks for a {geography} region")
         return ConstraintResult(constraint=name, category="recovery", status="pass",
                                 detail=f"{resilience.pattern}: recovery copy in {resilience.dr_region}, "
                                        f"primary in {region}")
-    others = [r for r in requirements.allowed_regions if r != region]
+    others = [r for r in requirements.allowed_regions if r != region
+              and (geography is None or jurisdiction(r) == geography)]
     reason = ("no second allowed region: allowed regions are " + str(list(requirements.allowed_regions))
               if not others else f"topology {resilience.pattern} keeps all copies in {region}")
     return ConstraintResult(constraint=name, category="recovery", status="fail", detail=reason)
@@ -228,7 +243,9 @@ def evaluate_constraints(*, requirements: WorkloadRequirements, region: str, res
             covered.add("rto")
             results.append(_recovery("RTO", Decimal(match.group(1)), resilience.design_rto_hours, text, design_note))
         elif kind == "cross_region_dr":
-            results.append(_cross_region_dr(requirements, region, resilience, text))
+            geo_match = _OTHER_REGION_GEO.search(text.lower())
+            geo = geo_match.group(1) if geo_match else None
+            results.append(_cross_region_dr(requirements, region, resilience, text, geo.upper() if geo else None))
         elif kind == "gpu_memory":
             per_gpu = next((line.provisioned for line in capacity if line.dimension == "gpu_memory_per_gpu"), None)
             scope = (effective_gpu_memory(requirements) or ("per_gpu", None))[0]

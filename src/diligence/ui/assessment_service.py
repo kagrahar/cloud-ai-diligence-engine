@@ -346,7 +346,10 @@ def vendor_design_rows(run: AssessmentRun) -> list[dict[str, str]]:
     if review is None:
         return []
     rows = [{"Status": f.status, "Category": f.category, "Finding": f.detail} for f in review.findings]
-    if review.cost_basis:
+    if "stated_terms" in review.cost_basis:
+        rows.append({"Status": "info", "Category": "stated financial terms",
+                     "Finding": review.cost_basis["stated_terms"] + " (vendor-stated, not verified)"})
+    if "monthly_lower_bound_usd" in review.cost_basis:
         rows.append({"Status": "info", "Category": "cost lower bound",
                      "Finding": f"{review.cost_basis['monthly_lower_bound_usd']} USD/month "
                                 f"({review.cost_basis['components']}; excludes {review.cost_basis['excluded']})"})
@@ -391,6 +394,7 @@ def candidate_rows(run: AssessmentRun) -> list[dict[str, Any]]:
         unknown = [r.constraint for r in c.constraints if r.status == "unknown"]
         rows.append({
             "Candidate": c.candidate_id, "Profile": c.objective_profile, "Status": c.status,
+            "Origin": "model proposal (tool-checked)" if c.origin == "model_proposal" else "search",
             "Leading": c.candidate_id == leading, "Pareto": c.candidate_id in run.architecture.pareto_front,
             "Region": c.region,
             "Compute": f"{c.compute.instance_count} x {c.compute.spec.instance_type} ({c.compute.purchase_option})",
