@@ -11,3 +11,6 @@ data/cases/
 .data/
 .env
 *.log
+
+# Microsoft Office lock files
+~$*

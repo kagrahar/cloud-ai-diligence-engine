@@ -1,0 +1,69 @@
+[
+ {
+  "step": "load presentation page",
+  "seconds": 5.8,
+  "ok": true,
+  "shot": "screenshots/01-section1-start.png"
+ },
+ {
+  "step": "S2 live run: click to results",
+  "seconds": 26.5,
+  "ok": true,
+  "running_visible_after": 0.3,
+  "shot_running": "screenshots/02-section1-running.png",
+  "shot": "screenshots/03-section1-results.png"
+ },
+ {
+  "step": "S2 results scrolled",
+  "seconds": 0,
+  "ok": true,
+  "shot": "screenshots/04-section1-results-lower.png"
+ },
+ {
+  "step": "S3 section",
+  "seconds": 0.3,
+  "ok": true,
+  "shot": "screenshots/05-section2.png"
+ },
+ {
+  "step": "S4b section + approval attempt",
+  "seconds": 0.5,
+  "ok": true,
+  "shot": "screenshots/06-section3-refused.png"
+ },
+ {
+  "step": "Recorded section r61-h07",
+  "seconds": 0.3,
+  "ok": true,
+  "shot": "screenshots/07-section4.png"
+ },
+ {
+  "step": "Recorded section lower",
+  "seconds": 0,
+  "ok": true,
+  "shot": "screenshots/08-section4-lower.png"
+ },
+ {
+  "step": "Known failure r61-h22",
+  "seconds": 0.3,
+  "ok": true,
+  "shot": "screenshots/09-known-failure.png"
+ },
+ {
+  "step": "rehearsal total (wall)",
+  "seconds": 53.7,
+  "ok": true
+ },
+ {
+  "step": "Open full live assessment",
+  "seconds": 0.0,
+  "ok": true,
+  "shot": "screenshots/10-live-page.png"
+ },
+ {
+  "step": "Live page conflicts tab",
+  "seconds": 0,
+  "ok": true,
+  "shot": "screenshots/11-live-conflicts.png"
+ }
+]
